@@ -16,7 +16,8 @@ const torchGrip=new THREE.Mesh(new THREE.CylinderGeometry(.076,.076,.13,12),mate
 const torchHead=new THREE.Mesh(new THREE.CylinderGeometry(.095,.075,.09,12),material(0x62686a,.3,.78));torchHead.rotation.x=-Math.PI/2;torchHead.position.z=-.205;flashlightProp.add(torchHead);
 const torchLens=new THREE.Mesh(new THREE.CircleGeometry(.071,16),new THREE.MeshBasicMaterial({color:0xcbdcff}));torchLens.position.z=-.253;flashlightProp.add(torchLens);
 const torchSwitch=new THREE.Mesh(new THREE.BoxGeometry(.045,.018,.055),material(0x8e252b,.45,.3));torchSwitch.position.set(0,.071,.025);flashlightProp.add(torchSwitch);
-function box(w,h,d,x,y,z,mat,cast=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;scene.add(o);return o}
+const sightBlockers=[];
+function box(w,h,d,x,y,z,mat,cast=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;scene.add(o);if(mat===concrete&&h>=2.5&&(w<=.8||d<=.8))sightBlockers.push(o);return o}
 box(9,.3,65,0,-.18,-21,floor,false);box(9,.3,65,0,3.8,-21,concrete,false);// West wall opening connects to a second walkable observation room.
 box(.35,4,8.35,-4.5,1.8,-30.425,concrete);box(.35,4,35.25,-4.5,1.8,-6.125,concrete);box(.35,4,16.1,-4.5,1.8,-45.45,concrete); 
 // The east wall has a real opening into the first accessible archive room.
@@ -236,6 +237,7 @@ for(const side of [-1,1]){
 creature.position.set(0,0,-38);scene.add(creature);
 let creatureMode='waiting',creatureClock=0,lastScare=0,creatureSearchStage=0,creatureSearchTimer=0,noiseInvestigationTimer=0,creatureStaggerTimer=0;
 let creatureModeBeforeFreeze='hunting';
+const creatureSightRay=new THREE.Raycaster();let sightCheckTimer=0,lastSightBlocked=false;
 const lastNoisePosition=new THREE.Vector3();
 // Door-aware navigation keeps the creature inside the facility layout.
 // Side rooms can only be entered through their actual corridor openings.
@@ -761,7 +763,9 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  }
  const viewDir=new THREE.Vector3();camera.getWorldDirection(viewDir);
  const toMonster=new THREE.Vector3(creature.position.x-camera.position.x,creature.position.y+1.6-camera.position.y,creature.position.z-camera.position.z).normalize();
- const illuminated=flashlight.visible&&distance<21&&viewDir.dot(toMonster)>.88;
+ const beamTarget=new THREE.Vector3(creature.position.x,creature.position.y+1.45,creature.position.z);const beamVector=beamTarget.clone().sub(camera.position);const beamDistance=beamVector.length();
+ sightCheckTimer-=dt;if(sightCheckTimer<=0){sightCheckTimer=.12;lastSightBlocked=false;if(beamDistance>0){creatureSightRay.set(camera.position,beamVector.normalize());const obstruction=creatureSightRay.intersectObjects(sightBlockers,false)[0];lastSightBlocked=!!obstruction&&obstruction.distance<beamDistance-.2;}}
+ const illuminated=flashlight.visible&&distance<21&&viewDir.dot(toMonster)>.88&&!lastSightBlocked;
  const sprinting=injuryLevel==='none'&&(!!(keys.ShiftLeft||keys.ShiftRight)||mobileSprint);
  // The beam can interrupt both pursuit and sound investigation; preserve the
  // previous state so the creature resumes the same search instead of cheating.
