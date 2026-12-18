@@ -13,7 +13,7 @@ function box(w,h,d,x,y,z,mat,cast=true){const o=new THREE.Mesh(new THREE.BoxGeom
 box(9,.3,65,0,-.18,-21,floor,false);box(9,.3,65,0,3.8,-21,concrete,false);// West wall opening connects to a second walkable observation room.
 box(.35,4,46.1,-4.5,1.8,-11.55,concrete);box(.35,4,16.1,-4.5,1.8,-45.45,concrete); 
 // The east wall has a real opening into the first accessible archive room.
-box(.35,4,26.25,4.5,1.8,-1.625,concrete);box(.35,4,36.25,4.5,1.8,-35.375,concrete);
+box(.35,4,26.25,4.5,1.8,-1.625,concrete);box(.35,4,25.3,4.5,1.8,-29.9,concrete);box(.35,4,8.05,4.5,1.8,-49.475,concrete);
 
 // ACCESSIBLE ARCHIVE ROOM 01 — an actual side room connected to the corridor.
 box(7.5,.3,9.5,8.25,-.18,-16,floor,false);
@@ -21,6 +21,34 @@ box(7.5,.3,9.5,8.25,3.8,-16,concrete,false);
 box(.3,4,9.5,12,1.8,-16,concrete);
 box(7.5,4,.3,8.25,1.8,-20.75,concrete);
 box(7.5,4,.3,8.25,1.8,-11.25,concrete);
+// ACCESSIBLE MEDICAL ROOM 03 — abandoned treatment bay with a damaged gurney.
+box(7.5,.3,9.5,8.25,-.18,-44,floor,false);
+box(7.5,.3,9.5,8.25,3.8,-44,concrete,false);
+box(.3,4,9.5,12,1.8,-44,concrete);
+box(7.5,4,.3,8.25,1.8,-48.75,concrete);
+box(7.5,4,.3,8.25,1.8,-39.25,concrete);
+box(.28,4,.22,4.5,1.8,-45.35,metal);box(.28,4,.22,4.5,1.8,-42.65,metal);
+box(.3,.28,2.9,4.5,3.72,-44,metal);
+const medicalBay=new THREE.Group();medicalBay.position.set(8.15,0,-44);scene.add(medicalBay);
+const bedFrame=new THREE.Mesh(new THREE.BoxGeometry(2.15,.16,.9),metal);bedFrame.position.set(0,.82,0);medicalBay.add(bedFrame);
+const mattress=new THREE.Mesh(new THREE.BoxGeometry(2.05,.22,.82),material(0x555653,.95));mattress.position.set(0,1.01,0);medicalBay.add(mattress);
+for(const x of [-.88,.88])for(const z of [-.3,.3]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.78,8),metal);leg.position.set(x,.39,z);medicalBay.add(leg)}
+const pillow=new THREE.Mesh(new THREE.BoxGeometry(.52,.13,.62),material(0x77756d,.98));pillow.position.set(-.62,1.19,0);medicalBay.add(pillow);
+const monitor=box(.62,.52,.12,9.95,2.05,-46.8,material(0x151b1c,.4,.3));
+const monitorScreen=box(.48,.32,.025,9.95,2.05,-46.72,material(0x5c2529,.25,.1));
+const medicalLamp=new THREE.PointLight(0xb52d37,1.05,9,2);medicalLamp.position.set(8.3,3.05,-44);scene.add(medicalLamp);
+box(1.5,.08,.42,8.3,3.56,-44,material(0x9b343b,.3),false);
+// A small framed warning image marks the former treatment bay.
+{
+ const frame=new THREE.Group();frame.position.set(11.82,2,-44);frame.rotation.y=-Math.PI/2;scene.add(frame);
+ const fm=material(0x282522,.48,.72),w=1.05,h=1.35;
+ const backing=new THREE.Mesh(new THREE.BoxGeometry(w,h,.12),dark);frame.add(backing);
+ for(const [x,y,bw,bh] of [[0,h/2-.04,w,.08],[0,-h/2+.04,w,.08],[-w/2+.04,0,.08,h],[w/2-.04,0,.08,h]]){
+  const rail=new THREE.Mesh(new THREE.BoxGeometry(bw,bh,.16),fm);rail.position.set(x,y,.035);frame.add(rail);
+ }
+ const art=new THREE.Mesh(new THREE.PlaneGeometry(w-.18,h-.18),new THREE.MeshStandardMaterial({map:makeArchiveTexture(3),roughness:.92}));
+ art.position.z=.067;frame.add(art);
+}
 // ACCESSIBLE OBSERVATION ROOM 02 — glass specimen containment bay.
 box(7.5,.3,9.5,-8.25,-.18,-36,floor,false);
 box(7.5,.3,9.5,-8.25,3.8,-36,concrete,false);
@@ -284,8 +312,10 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  const nextZ=camera.position.z+(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt;
  const inArchive=nextX>4.05&&nextZ<-11.15&&nextZ>-20.85;
  const inObservation=nextX<-4.05&&nextZ<-31.15&&nextZ>-40.85;
+ const inMedical=nextX>4.05&&nextZ<-39.15&&nextZ>-48.85;
  if(inArchive){camera.position.x=THREE.MathUtils.clamp(nextX,4.7,11.35);camera.position.z=THREE.MathUtils.clamp(nextZ,-20.25,-11.75);}
  else if(inObservation){camera.position.x=THREE.MathUtils.clamp(nextX,-11.35,-4.7);camera.position.z=THREE.MathUtils.clamp(nextZ,-40.25,-31.75);}
- else if((nextX>3.8&&nextZ<-14.55&&nextZ>-17.45)||(nextX<-3.8&&nextZ<-37.45&&nextZ>-34.55)){camera.position.x=THREE.MathUtils.clamp(nextX,-4.7,4.7);camera.position.z=THREE.MathUtils.clamp(nextZ,-49.3,7.5);}
+ else if(inMedical){camera.position.x=THREE.MathUtils.clamp(nextX,4.7,11.35);camera.position.z=THREE.MathUtils.clamp(nextZ,-48.25,-39.75);}
+ else if((nextX>3.8&&((nextZ<-14.55&&nextZ>-17.45)||(nextZ<-42.55&&nextZ>-45.45)))||(nextX<-3.8&&nextZ<-37.45&&nextZ>-34.55)){camera.position.x=THREE.MathUtils.clamp(nextX,-4.7,4.7);camera.position.z=THREE.MathUtils.clamp(nextZ,-49.3,7.5);}
  else {camera.position.x=THREE.MathUtils.clamp(nextX,-3.8,3.8);camera.position.z=THREE.MathUtils.clamp(nextZ,-49.3,7.5);}camera.position.y=1.68+Math.sin(t*.008)*.012*(Math.abs(f)+Math.abs(s))}renderer.render(scene,camera)}requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
