@@ -88,3 +88,60 @@
 #flash-state{pointer-events:auto;margin-left:14px;padding:5px 8px;background:#090c0dcc;border:1px solid #59605c;color:#ddd;font:inherit;letter-spacing:1px;cursor:pointer;touch-action:manipulation}#flash-state:active{background:#7d2028}@media(max-width:600px){#flash-state{margin-left:5px;padding:6px 7px;font-size:8px}}
 
 #mobile-run{display:none;position:fixed;z-index:4;right:18px;bottom:140px;width:78px;height:54px;border:1px solid #b94a50;border-radius:8px;background:#1a0c0ed9;color:#fff;font:700 11px 'IBM Plex Mono',monospace;letter-spacing:2px;touch-action:none;user-select:none}#mobile-run:active{background:#98252d;box-shadow:0 0 18px #9b3035}@media(pointer:coarse){#mobile-run{display:block}}@media(max-width:600px){#mobile-run{right:14px;bottom:140px}}
+
+/* NIGHTFALL MOBILE-FIRST PORTRAIT HUD */
+#intro{background:linear-gradient(180deg,#03060822 0%,#03060855 48%,#020304eF 100%);justify-content:flex-end;padding:0 22px max(34px,env(safe-area-inset-bottom));}
+#intro .menu-top{position:absolute;top:max(22px,env(safe-area-inset-top));left:18px;right:18px;display:flex;justify-content:space-between;color:#9da4a5;font-size:8px;letter-spacing:2px}
+#intro .menu-title{margin:auto 0 34px;padding-top:24vh;text-shadow:0 4px 24px #000}
+#intro .eyebrow{font-size:8px}
+#intro h1{font-size:clamp(54px,15vw,86px);line-height:.82}
+#intro .copy{font-size:10px;line-height:1.8;margin:18px 0 0;color:#c1c2bd}
+#intro #start{width:min(100%,420px);height:64px;margin:0 auto 18px;background:linear-gradient(180deg,#a52b35,#6f171e);border:1px solid #d45a61;box-shadow:0 10px 40px #0009,inset 0 1px #ffffff30;font:700 13px 'IBM Plex Mono';letter-spacing:5px}
+#intro .menu-bottom{font-size:7px;letter-spacing:3px;color:#777;margin-bottom:4px}
+#intro.leaving{opacity:0;pointer-events:none;transition:opacity .8s}
+#hud{display:none!important}
+#objective-progress,#nightfall-mini-tasks,#nightfall-inventory,#mobile-help{display:none!important}
+#nightfall-health{left:12px!important;right:auto!important;top:max(12px,env(safe-area-inset-top))!important;bottom:auto!important;width:146px!important;padding:8px 9px!important;gap:4px!important;background:#05080bd9!important;border:1px solid #7d858766!important;backdrop-filter:blur(8px)}
+#nightfall-health>b{font-size:7px;color:#b8c0c1;letter-spacing:2px}
+#nightfall-health #health-value,#nightfall-health #stamina-value{font-size:10px;color:#f0eeee}
+#nightfall-health .stamina-label{margin-top:3px}
+#nightfall-health .stamina-track em{background:#c0a76c}
+#nightfall-health #injury-state{font-size:7px!important}
+#mobile-vitals{position:fixed;z-index:10;left:12px;top:max(12px,env(safe-area-inset-top));width:146px;padding:8px 9px;background:#05080bd9;border:1px solid #7d858766;backdrop-filter:blur(8px);display:none;pointer-events:none}
+#mobile-vitals .vital-row{display:grid;grid-template-columns:52px 1fr 22px;gap:5px;align-items:center;margin:3px 0;font:7px 'IBM Plex Mono';color:#d8d8d4;letter-spacing:1px}
+#mobile-vitals i{height:5px;background:#302629;display:block;overflow:hidden}
+#mobile-vitals i b{height:100%;width:100%;display:block;background:#b73540}
+#mobile-vitals .vital-row:nth-child(2) i b{background:#b9a36b}
+#mobile-inventory{position:fixed;z-index:10;left:50%;bottom:max(15px,env(safe-area-inset-bottom));transform:translateX(-50%);display:none;gap:9px;pointer-events:none}
+.inventory-slot{width:54px;height:54px;border:1px solid #aeb5b688;background:#080b0dcc;display:grid;place-items:center;box-shadow:0 5px 18px #0008;backdrop-filter:blur(6px)}
+.inventory-slot span{font:18px 'IBM Plex Mono';color:#7c8585}
+.inventory-slot.filled{border-color:#b84a50}.inventory-slot.filled span{color:#f0d9d8}
+#joystick{z-index:12;left:14px;bottom:max(18px,env(safe-area-inset-bottom));width:108px;height:108px;border-color:#c3c9c955;background:#080b0d88;touch-action:none;display:none}
+#stick{left:32px;top:32px;width:42px;height:42px;background:#aeb8bb88;border-color:#ffffff77;pointer-events:none}
+#mobile-run{z-index:12;display:none;position:fixed;right:22px;bottom:190px;width:62px;height:62px;border-radius:50%;padding:0;background:#111a;border:1px solid #c1c7c777;font-size:8px;letter-spacing:1px;touch-action:none}
+#mobile-actions{display:none;position:fixed;z-index:13;right:14px;bottom:max(18px,env(safe-area-inset-bottom));flex-direction:column;gap:12px}
+#mobile-actions button{width:58px;height:58px;border-radius:50%;padding:0;background:#080c0edb;border:1px solid #d0d5d577;box-shadow:0 4px 18px #0009;font-size:18px;letter-spacing:0;touch-action:manipulation}
+#mobile-actions button:active,#mobile-run:active{background:#8c2029}
+#mobile-interact{font-weight:700}
+#mobile-flash{font-size:22px!important}
+#crosshair{z-index:8}
+#vignette{z-index:7}
+@media(pointer:coarse){
+ #mobile-vitals,#mobile-inventory,#mobile-actions,#joystick,#mobile-run{display:flex}
+ #nightfall-health{display:none!important}
+ #mobile-actions{display:flex}
+ #mobile-inventory{display:flex}
+ #mobile-vitals{display:block}
+ #joystick{display:block}
+ #mobile-run{display:grid;place-items:center}
+ #intro .menu-title{padding-top:18vh}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #intro .menu-title{padding-top:3vh;margin-bottom:10px}
+ #intro h1{font-size:48px}
+ #intro #start{height:48px}
+ #mobile-inventory{bottom:8px}
+ #joystick{bottom:8px}
+ #mobile-actions{bottom:8px}
+}
+#opening-cinematic{display:none!important}#mobile-help{display:none!important}#mobile-interact{touch-action:manipulation}button{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}canvas{touch-action:none}
