@@ -582,7 +582,7 @@ document.body.appendChild(medicalPanel);
 function refreshMedicalPanel(){
  const stage=currentMedicalStages[medicalStage];
  medicalPanel.querySelector('.med-status').textContent='INJURY: '+injuryLevel.toUpperCase()+' — DO NOT STOP THE PROCEDURE';
- medicalPanel.querySelector('.med-stage').textContent=(medicalStage+1)+' / 4  •  '+stage.name;
+ medicalPanel.querySelector('.med-stage').textContent=(medicalStage+1)+' / '+currentMedicalStages.length+'  •  '+stage.name;
  medicalPanel.querySelector('.med-hint').textContent=stage.hint;
  medicalPanel.querySelector('.med-track i').style.width=((medicalStageTaps/stage.target)*100)+'%';
  medicalPanel.querySelector('.med-count').textContent='PROCEDURE ACTIONS: '+medicalStageTaps+' / '+stage.target+'  |  KEEP THE DOOR SECURE';
@@ -600,7 +600,7 @@ function performMedicalStep(){
  soundPulse(medicalStage===1?260:420,.07,.045);
  if(medicalStageTaps>=stage.target){
   medicalStage++;medicalStageTaps=0;
-  if(medicalStage>=medicalStages.length){
+  if(medicalStage>=currentMedicalStages.length){
    medicalOperationActive=false;medicalPanel.style.display='none';injuryLevel='none';playerHealth=Math.max(playerHealth,85);refreshHealth();
    objectiveText.textContent='PATIENT STABILIZED — YOU CAN MOVE AGAIN';soundPulse(720,.22,.08);return;
   }
