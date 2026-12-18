@@ -190,6 +190,37 @@ for(const side of [-1,1]){
 creature.position.set(0,0,-38);scene.add(creature);
 let creatureMode='waiting',creatureClock=0,lastScare=0,creatureSearchStage=0,creatureSearchTimer=0,noiseInvestigationTimer=0;
 const lastNoisePosition=new THREE.Vector3();
+// Door-aware navigation keeps the creature inside the facility layout.
+// Side rooms can only be entered through their actual corridor openings.
+function facilityZone(x,z){
+ if(x>4.65&&z<-11.6&&z>-20.4)return 'archive';
+ if(x>4.65&&z<-39.6&&z>-48.4)return 'medical';
+ if(x<-4.65&&z<-31.6&&z>-40.4)return 'observation';
+ return 'corridor';
+}
+const facilityDoors={
+ archive:{outer:new THREE.Vector3(4.12,0,-16),inner:new THREE.Vector3(4.92,0,-16)},
+ medical:{outer:new THREE.Vector3(4.12,0,-44),inner:new THREE.Vector3(4.92,0,-44)},
+ observation:{outer:new THREE.Vector3(-4.12,0,-36),inner:new THREE.Vector3(-4.92,0,-36)}
+};
+function creaturePathTarget(x,z){
+ const from=facilityZone(creature.position.x,creature.position.z),to=facilityZone(x,z);
+ if(from===to)return new THREE.Vector3(x,0,z);
+ if(from!=='corridor')return facilityDoors[from].outer.clone();
+ if(to!=='corridor')return facilityDoors[to].inner.clone();
+ return new THREE.Vector3(x,0,z);
+}
+function moveCreatureToward(x,z,speed,dt){
+ const target=creaturePathTarget(x,z);
+ const dx=target.x-creature.position.x,dz=target.z-creature.position.z;
+ const distanceToTarget=Math.hypot(dx,dz);
+ if(distanceToTarget<.035)return true;
+ const step=Math.min(speed*dt,distanceToTarget);
+ creature.position.x+=dx/distanceToTarget*step;
+ creature.position.z+=dz/distanceToTarget*step;
+ creature.rotation.y=Math.atan2(dx,dz);
+ return distanceToTarget<.16;
+}
 const scare=document.createElement('div');scare.id='nightfall-scare';scare.innerHTML='<div>IT FOUND YOU</div><small>KEEP MOVING</small>';
 Object.assign(scare.style,{position:'fixed',inset:'0',zIndex:'8',display:'none',alignItems:'center',justifyContent:'center',flexDirection:'column',background:'#65050bd9',color:'#fff',font:'800 clamp(38px,10vw,90px) Barlow Condensed, sans-serif',letterSpacing:'5px',textShadow:'0 0 25px #ff001e',pointerEvents:'none'});
 scare.querySelector('small').style.cssText='font:10px IBM Plex Mono,monospace;letter-spacing:4px;margin-top:18px';
@@ -550,17 +581,17 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  if(!playerHidden&&!illuminated&&creatureMode==='frozen')creatureMode='hunting';
  if(creatureMode==='investigating'){
   const target=lastNoisePosition.clone();const delta=target.sub(creature.position);delta.y=0;
-  if(delta.length()>1.05){delta.normalize();creature.position.x+=delta.x*1.28*dt;creature.position.z+=delta.z*1.28*dt;creature.rotation.y=Math.atan2(delta.x,delta.z);}
+  if(delta.length()>1.05){moveCreatureToward(lastNoisePosition.x,lastNoisePosition.z,1.28,dt);}
   else {noiseInvestigationTimer+=dt;creature.rotation.y+=Math.sin(t*.004)*.008;if(noiseInvestigationTimer>3.2){creatureMode=playerHidden?'waiting':'hunting';noiseInvestigationTimer=0;soundPulse(34,.32,.07);}}
  }
  if(creatureMode==='searching'){
   const target=creatureSearchStage===0?new THREE.Vector3(4.35,0,-16.05):new THREE.Vector3(8.65,0,-19.35);
   const delta=target.clone().sub(creature.position);delta.y=0;
-  if(delta.length()>.55){delta.normalize();creature.position.x+=delta.x*1.22*dt;creature.position.z+=delta.z*1.22*dt;creature.rotation.y=Math.atan2(delta.x,delta.z);}
+  if(delta.length()>.55){moveCreatureToward(target.x,target.z,1.22,dt);}
   else if(creatureSearchStage===0){creatureSearchStage=1;soundPulse(46,.24,.07);}
   else {creatureSearchTimer+=dt;if(creatureSearchTimer>4.8){creatureMode=playerHidden?'waiting':'hunting';creatureSearchTimer=0;soundPulse(34,.38,.08);}}
  }
- if(!playerHidden&&!grabActive&&creatureMode==='hunting'&&distance>1.65){toPlayer.normalize();const huntSpeed=sprinting?1.62:1.35;creature.position.x+=toPlayer.x*huntSpeed*dt;creature.position.z+=toPlayer.z*huntSpeed*dt;creature.rotation.y=Math.atan2(toPlayer.x,toPlayer.z);}
+ if(!playerHidden&&!grabActive&&creatureMode==='hunting'&&distance>1.65){const huntSpeed=sprinting?1.62:1.35;moveCreatureToward(camera.position.x,camera.position.z,huntSpeed,dt);}
  // The specimen chamber has a slow pulse and a subtle suspended-body sway.
  specimen.rotation.y=Math.sin(t*.00045)*.11;
  specimen.position.y=.35+Math.sin(t*.0017)*.035;
