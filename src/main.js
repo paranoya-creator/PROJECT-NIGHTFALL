@@ -188,7 +188,7 @@ for(const side of [-1,1]){
  const leg=creaturePart(new THREE.CylinderGeometry(.13,.2,1.35,8),skin,side*.25,.68,0,1,1,1);leg.rotation.z=side*.08;limbs.push(leg);
 }
 creature.position.set(0,0,-38);scene.add(creature);
-let creatureMode='waiting',creatureClock=0,lastScare=0;
+let creatureMode='waiting',creatureClock=0,lastScare=0,creatureSearchStage=0,creatureSearchTimer=0;
 const scare=document.createElement('div');scare.id='nightfall-scare';scare.innerHTML='<div>IT FOUND YOU</div><small>KEEP MOVING</small>';
 Object.assign(scare.style,{position:'fixed',inset:'0',zIndex:'8',display:'none',alignItems:'center',justifyContent:'center',flexDirection:'column',background:'#65050bd9',color:'#fff',font:'800 clamp(38px,10vw,90px) Barlow Condensed, sans-serif',letterSpacing:'5px',textShadow:'0 0 25px #ff001e',pointerEvents:'none'});
 scare.querySelector('small').style.cssText='font:10px IBM Plex Mono,monospace;letter-spacing:4px;margin-top:18px';
@@ -381,14 +381,15 @@ function toggleArchiveHiding(){
  if(playerHidden){
   playerHidden=false;
   if(hideReturnPosition)camera.position.copy(hideReturnPosition);
-  yaw=hideReturnYaw;pitch=0;creatureMode='waiting';
+  yaw=hideReturnYaw;pitch=0;if(creatureMode==='searching')creatureMode='hunting';
   objectiveText.textContent='YOU LEFT THE LOCKER — KEEP QUIET';
   interactHint.textContent='[ E ]  HIDE IN LOCKER';
   return;
  }
  hideReturnPosition=camera.position.clone();hideReturnYaw=yaw;
+ const monsterWasNear=creatureMode==='hunting'||creatureMode==='frozen'||camera.position.distanceTo(creature.position)<25;
  playerHidden=true;camera.position.set(10.35,1.62,-19.48);yaw=Math.PI;pitch=0;
- creatureMode='waiting';objectiveText.textContent='HIDDEN — PRESS E TO LEAVE THE LOCKER';
+ if(monsterWasNear){creatureMode='searching';creatureSearchStage=0;creatureSearchTimer=0;objectiveText.textContent='THE CREATURE IS SEARCHING THE ARCHIVE';}else{creatureMode='waiting';objectiveText.textContent='HIDDEN — PRESS E TO LEAVE THE LOCKER';}
  soundPulse(48,.2,.04);
 }
 
@@ -532,8 +533,6 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  if(exitOpen){exitDoor.position.y=Math.min(4.2,exitDoor.position.y+dt*1.6);if(camera.position.z<-48&&Math.abs(camera.position.x)<1.5){if(mikhailRescued&&!mikhailScenePlayed)beginMikhailAttack();else if(!mikhailRescued)objectiveText.textContent='RESCUE DR. MIKHAIL IN THE MEDICAL BAY';else if(mikhailDead)objectiveText.textContent='FACILITY EXIT REACHED';interactHint.style.display='none'}}
  const toPlayer=new THREE.Vector3(camera.position.x-creature.position.x,0,camera.position.z-creature.position.z);
  const distance=toPlayer.length();
- if(playerHidden){creatureMode='waiting';}
-
  if(audioContext){
    const danger=THREE.MathUtils.clamp(1-distance/25,0,1);
    ambientGain.gain.setTargetAtTime(.13+danger*.11,audioContext.currentTime,.7);
@@ -546,6 +545,13 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  const sprinting=!!(keys.ShiftLeft||keys.ShiftRight);const hearingRange=sprinting?31:24;if(!playerHidden&&distance<hearingRange&&creatureMode==='waiting')creatureMode='hunting';
  if(!playerHidden&&illuminated&&creatureMode==='hunting')creatureMode='frozen';
  if(!playerHidden&&!illuminated&&creatureMode==='frozen')creatureMode='hunting';
+ if(creatureMode==='searching'){
+  const target=creatureSearchStage===0?new THREE.Vector3(4.35,0,-16.05):new THREE.Vector3(8.65,0,-19.35);
+  const delta=target.clone().sub(creature.position);delta.y=0;
+  if(delta.length()>.55){delta.normalize();creature.position.x+=delta.x*1.22*dt;creature.position.z+=delta.z*1.22*dt;creature.rotation.y=Math.atan2(delta.x,delta.z);}
+  else if(creatureSearchStage===0){creatureSearchStage=1;}
+  else {creatureSearchTimer+=dt;if(creatureSearchTimer>2.8){creatureMode=playerHidden?'waiting':'hunting';creatureSearchTimer=0;}}
+ }
  if(!playerHidden&&!grabActive&&creatureMode==='hunting'&&distance>1.65){toPlayer.normalize();const huntSpeed=sprinting?1.62:1.35;creature.position.x+=toPlayer.x*huntSpeed*dt;creature.position.z+=toPlayer.z*huntSpeed*dt;creature.rotation.y=Math.atan2(toPlayer.x,toPlayer.z);}
  // The specimen chamber has a slow pulse and a subtle suspended-body sway.
  specimen.rotation.y=Math.sin(t*.00045)*.11;
