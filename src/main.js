@@ -154,7 +154,48 @@ const torchSwitch=new THREE.Mesh(new THREE.BoxGeometry(.045,.018,.055),material(
 const sightBlockers=[];
 function box(w,h,d,x,y,z,mat,cast=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;scene.add(o);if(mat===concrete&&h>=2.5&&(w<=.8||d<=.8))sightBlockers.push(o);return o}
 box(9,.3,65,0,-.18,-21,floor,false);box(9,.3,65,0,3.8,-21,concrete,false);// West wall opening connects to a second walkable observation room.
-box(.35,4,8.35,-4.5,1.8,-30.425,concrete);box(.35,4,35.25,-4.5,1.8,-6.125,concrete);box(.35,4,16.1,-4.5,1.8,-45.45,concrete); 
+box(.35,4,8.35,-4.5,1.8,-30.425,concrete);box(.35,4,35.25,-4.5,1.8,-6.125,concrete);box(.35,4,16.1,-4.5,1.8,-45.45,concrete);
+
+// CORRIDOR PRACTICAL LIGHTING — unstable ceiling fixtures and drifting dust.
+const corridorFixtures=[];
+const fixtureHousingMat=material(0x303638,.48,.62);
+for(let i=0;i<6;i++){
+ const z=4-i*10.2;
+ const warm=i%3===1;
+ const tint=warm?0xc7b99b:0x9fb7c8;
+ const panelMat=new THREE.MeshStandardMaterial({
+  color:0x8d999b,roughness:.38,metalness:.22,
+  emissive:warm?0x5b4630:0x344c5b,emissiveIntensity:.42
+ });
+ const housing=new THREE.Mesh(new THREE.BoxGeometry(.92,.075,1.18),fixtureHousingMat);
+ housing.position.set(0,3.59,z);housing.castShadow=true;scene.add(housing);
+ const panel=new THREE.Mesh(new THREE.BoxGeometry(.72,.025,.91),panelMat);
+ panel.position.set(0,3.535,z);scene.add(panel);
+ const light=new THREE.SpotLight(tint,1.75,13,Math.PI/3.2,.58,1.35);
+ light.position.set(0,3.48,z);
+ light.target.position.set(0,.15,z-.8);
+ scene.add(light,light.target);
+ corridorFixtures.push({light,panelMat,base:1.75,phase:i*1.73});
+}
+// One inexpensive point cloud gives the flashlight and ceiling lights visible dust.
+const dustCount=210;
+const dustPositions=new Float32Array(dustCount*3);
+const dustVelocity=new Float32Array(dustCount);
+for(let i=0;i<dustCount;i++){
+ const k=i*3;
+ dustPositions[k]=(Math.random()-.5)*7.4;
+ dustPositions[k+1]=.15+Math.random()*3.25;
+ dustPositions[k+2]=7-Math.random()*58;
+ dustVelocity[i]=.035+Math.random()*.095;
+}
+const dustGeometry=new THREE.BufferGeometry();
+dustGeometry.setAttribute('position',new THREE.BufferAttribute(dustPositions,3));
+const dustCloud=new THREE.Points(dustGeometry,new THREE.PointsMaterial({
+ color:0xaebbc0,size:.035,sizeAttenuation:true,transparent:true,
+ opacity:.19,depthWrite:false,blending:THREE.AdditiveBlending
+}));
+scene.add(dustCloud);
+ 
 // The east wall has a real opening into the first accessible archive room.
 box(.35,4,26.25,4.5,1.8,-1.625,concrete);box(.35,4,25.3,4.5,1.8,-29.9,concrete);box(.35,4,8.05,4.5,1.8,-49.475,concrete);
 
@@ -898,7 +939,23 @@ document.querySelector('#start').addEventListener('click',()=>{requestLandscapeM
  document.querySelector('#opening-cinematic').classList.remove('play');
 });
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&started){yaw-=e.movementX*.0022;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0022,-1.2,1.2)}});
-let previous=performance.now();function animate(t){requestAnimationFrame(animate);const dt=Math.min((t-previous)/1000,.04);previous=t;if(!started&&!cinemaActive){menuCharacter.parts.torso.rotation.z=Math.sin(t*.00075)*.012;menuCharacter.parts.head.rotation.y=Math.sin(t*.00042)*.045;menuCharacter.parts.head.rotation.x=Math.sin(t*.00061)*.018;menuCharacter.parts['arm-1'].rotation.x=Math.sin(t*.0008)*.018;menuCharacter.parts['arm1'].rotation.x=-.025+Math.sin(t*.0007)*.018;}
+let previous=performance.now();function animate(t){requestAnimationFrame(animate);const dt=Math.min((t-previous)/1000,.04);previous=t;for(const fixture of corridorFixtures){
+ const flicker=.78+Math.sin(t*.0017+fixture.phase)*.12+(Math.sin(t*.013+fixture.phase*2)>.965?.22:0);
+ fixture.light.intensity=fixture.base*flicker;
+ fixture.panelMat.emissiveIntensity=.24+flicker*.24;
+}
+for(let i=0;i<dustCount;i++){
+ const k=i*3;
+ dustPositions[k+1]+=dustVelocity[i]*dt;
+ dustPositions[k]+=Math.sin(t*.0007+i*1.7)*dt*.012;
+ if(dustPositions[k+1]>3.48){
+  dustPositions[k+1]=.12;
+  dustPositions[k]=(Math.random()-.5)*7.4;
+  dustPositions[k+2]=7-Math.random()*58;
+ }
+}
+dustGeometry.attributes.position.needsUpdate=true;
+if(!started&&!cinemaActive){menuCharacter.parts.torso.rotation.z=Math.sin(t*.00075)*.012;menuCharacter.parts.head.rotation.y=Math.sin(t*.00042)*.045;menuCharacter.parts.head.rotation.x=Math.sin(t*.00061)*.018;menuCharacter.parts['arm-1'].rotation.x=Math.sin(t*.0008)*.018;menuCharacter.parts['arm1'].rotation.x=-.025+Math.sin(t*.0007)*.018;}
  if(cinemaActive){
  const elapsed=(t-cinemaStartedAt)/1000;
  // Team walks the muddy approach; camera follows at human eye height.
