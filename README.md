@@ -31,3 +31,8 @@ A manual GitHub Pages deployment workflow is prepared at `.github/workflows/page
 The first public preview is intended for browser testing on desktop and Android phones. It is not an Android APK. An installable Android package can be prepared later with a separate mobile wrapper after the web build has been tested on real devices.
 
 **A Last Win Production**
+
+
+## Creature awareness
+
+The flashlight can stop the creature while it is either pursuing the player or investigating a sound. When the beam is lowered or switched off, it resumes the same behaviour it had before being interrupted.
