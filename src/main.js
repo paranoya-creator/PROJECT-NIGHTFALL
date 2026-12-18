@@ -17,6 +17,64 @@ box(8,3.4,.4,0,1.7,-51,metal);box(2.2,2.7,.2,0,1.5,-50.72,dark);box(.12,2.5,.12,
 for(let z=5;z>-46;z-=10){box(.65,.8,.65,-3.45,.4,z-1,metal);box(.68,.08,.68,-3.45,.83,z-1,red);box(.5,1.1,.5,3.5,.55,z-5,concrete)}
 for(const x of [-3.65,-3.3,3.3,3.65]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,63,8),metal);p.rotation.x=Math.PI/2;p.position.set(x,3.25,-21);scene.add(p)}
 for(let z=7;z>-53;z-=4)box(.06,.08,1.8,0,3.62,z,dark,false);
+
+/* FACILITY ARTWORK: framed archive images along selected corridor sections.
+   ARCHIVE 05 is intentionally left empty for the creator's later image. */
+function makeArchiveTexture(kind){
+ const canvas=document.createElement('canvas');canvas.width=256;canvas.height=320;
+ const ctx=canvas.getContext('2d');
+ const palettes=[['#151a1c','#59605c','#a5a08a'],['#171719','#363b40','#a1a5a1'],['#1b2020','#4c554f','#b1a58d'],['#17181c','#3d3031','#a45a55']];
+ const p=palettes[kind%palettes.length];
+ ctx.fillStyle=p[0];ctx.fillRect(0,0,256,320);
+ const grad=ctx.createLinearGradient(0,0,0,320);grad.addColorStop(0,p[1]);grad.addColorStop(1,p[0]);ctx.fillStyle=grad;ctx.fillRect(12,12,232,296);
+ if(kind===0){
+   ctx.fillStyle=p[2];ctx.beginPath();ctx.arc(174,76,28,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#202426';ctx.beginPath();ctx.moveTo(12,220);ctx.lineTo(76,132);ctx.lineTo(122,203);ctx.lineTo(177,119);ctx.lineTo(244,215);ctx.lineTo(244,308);ctx.lineTo(12,308);ctx.fill();
+   ctx.fillStyle='#0c1012';for(let x=28;x<235;x+=28){ctx.fillRect(x,176+(x%3)*9,5,132);ctx.beginPath();ctx.moveTo(x-15,190);ctx.lineTo(x+2,130);ctx.lineTo(x+20,190);ctx.fill()}
+ }else if(kind===1){
+   ctx.fillStyle='#0b0d0e';ctx.fillRect(52,42,152,225);ctx.fillStyle=p[2];
+   ctx.beginPath();ctx.ellipse(128,112,39,51,0,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#17191b';ctx.beginPath();ctx.moveTo(45,265);ctx.quadraticCurveTo(55,174,128,172);ctx.quadraticCurveTo(202,174,211,265);ctx.fill();
+   ctx.fillStyle='#0a0c0d';ctx.fillRect(92,105,14,5);ctx.fillRect(151,105,14,5);
+ }else if(kind===2){
+   ctx.strokeStyle=p[2];ctx.lineWidth=2;
+   for(let y=55;y<260;y+=42){ctx.beginPath();ctx.moveTo(35,y);ctx.lineTo(220,y);ctx.stroke()}
+   ctx.beginPath();ctx.arc(128,151,66,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(128,151,35,0,Math.PI*2);ctx.stroke();
+   for(let a=0;a<Math.PI*2;a+=Math.PI/4){ctx.beginPath();ctx.moveTo(128+Math.cos(a)*35,151+Math.sin(a)*35);ctx.lineTo(128+Math.cos(a)*92,151+Math.sin(a)*92);ctx.stroke()}
+ }else{
+   ctx.fillStyle='#0a0d0f';ctx.fillRect(30,34,196,250);
+   ctx.fillStyle=p[2];ctx.fillRect(46,50,164,218);
+   ctx.fillStyle='#151719';ctx.beginPath();ctx.moveTo(55,248);ctx.lineTo(92,112);ctx.lineTo(128,248);ctx.lineTo(165,112);ctx.lineTo(201,248);ctx.fill();
+   ctx.fillStyle='#8c3438';ctx.fillRect(119,74,18,18);
+ }
+ ctx.strokeStyle='#c2b9a2';ctx.globalAlpha=.35;ctx.lineWidth=1;ctx.strokeRect(17,17,222,286);ctx.globalAlpha=1;
+ ctx.fillStyle='#d2c8ad';ctx.font='10px monospace';ctx.fillText(['SECTOR 01','PERSONNEL','RESEARCH','INCIDENT 04'][kind%4],22,294);
+ const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;return texture;
+}
+function addArchivePainting(side,z,kind,reserved=false){
+ const frame=new THREE.Group();frame.position.set(side*4.285,1.95,z);frame.rotation.y=side===-1?Math.PI/2:-Math.PI/2;scene.add(frame);
+ const frameMat=material(0x282522,.48,.72),backMat=material(0x090b0d,.95);
+ const w=1.18,h=1.48;
+ const backing=new THREE.Mesh(new THREE.BoxGeometry(w,h,.12),backMat);frame.add(backing);
+ const border=.075;
+ for(const [x,y,bw,bh] of [[0,h/2-border/2,w,border],[0,-h/2+border/2,w,border],[-w/2+border/2,0,border,h],[w/2-border/2,0,border,h]]){
+   const rail=new THREE.Mesh(new THREE.BoxGeometry(bw,bh,.16),frameMat);rail.position.set(x,y,.035);frame.add(rail);
+ }
+ if(!reserved){
+   const art=new THREE.Mesh(new THREE.PlaneGeometry(w-.2,h-.2),new THREE.MeshStandardMaterial({map:makeArchiveTexture(kind),roughness:.92,metalness:0}));
+   art.position.z=.067;frame.add(art);
+ }else{
+   const slot=new THREE.Mesh(new THREE.PlaneGeometry(w-.2,h-.2),material(0x111416,.95));
+   slot.position.z=.067;frame.add(slot);
+   const tag=new THREE.Mesh(new THREE.BoxGeometry(.52,.035,.02),red);tag.position.set(0,-h/2-.09,.06);frame.add(tag);
+ }
+}
+addArchivePainting(-1,-5,0);
+addArchivePainting(1,-17,1);
+addArchivePainting(-1,-29,2);
+addArchivePainting(1,-41,3);
+addArchivePainting(-1,-45,0,true);
+
 for(let z=0;z>-48;z-=8){box(1.15,.025,1.5,0,-.015,z,metal,false);box(.22,.012,.9,0,.005,z,red,false);box(.35,.38,.06,4.25,2.35,z-2,red,false)}
 
 /* NIGHTFALL CREATURE: a visible stalker with light-reactive pursuit. */
