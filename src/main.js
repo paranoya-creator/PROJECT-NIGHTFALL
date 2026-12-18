@@ -573,6 +573,7 @@ const kitGlow=new THREE.PointLight(0x9b343b,.38,2);kitGlow.position.y=.35;medkit
 function tryUnlockExit(){if(relayCount===3&&keycardCollected&&!exitOpen){exitOpen=true;objectiveText.textContent='ACCESS GRANTED — REACH THE EXIT';}else if(relayCount===3&&!keycardCollected){objectiveText.textContent='POWER RESTORED — FIND THE ACCESS CARD';}}
 refreshInventory();
 function activateNearestRelay(){
+ if(activeRelayPuzzle)return;
  if(playerHidden){toggleArchiveHiding();return;}
  if(injuryLevel!=='none'&&camera.position.distanceTo(medicalBay.position)<3.1){startMedicalOperation();return;}
  if(camera.position.distanceTo(archiveLocker.position)<2.65){toggleArchiveHiding();return;}
