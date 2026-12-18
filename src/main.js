@@ -338,7 +338,17 @@ renderer.domElement.addEventListener('pointermove',e=>{if(!drag||!started)return
 const joy=document.querySelector('#joystick'),stick=document.querySelector('#stick');let joyId=null,jx=0,jy=0;
 function joyMove(e){const r=joy.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),l=Math.hypot(dx,dy),max=38;if(l>max){dx=dx/l*max;dy=dy/l*max}jx=dx/max;jy=dy/max;stick.style.transform=`translate(${dx}px,${dy}px)`}
 joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(joyId);joyMove(e)});joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e)});function joyReset(){joyId=null;jx=jy=0;stick.style.transform='translate(0,0)'}joy.addEventListener('pointerup',joyReset);joy.addEventListener('pointercancel',joyReset);
-document.querySelector('#start').addEventListener('click',()=>{startSoundscape();started=true;const intro=document.querySelector('#intro');intro.style.opacity='0';setTimeout(()=>intro.remove(),850);document.querySelector('#hud').style.opacity='1';document.querySelector('#crosshair').style.opacity='.8';if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.()});
+document.querySelector('#start').addEventListener('click',()=>{
+ startSoundscape();
+ const title=document.querySelector('#intro');title.style.opacity='0';setTimeout(()=>title.remove(),850);
+ const opening=document.querySelector('#opening-cinematic');opening.classList.add('play');
+ opening.setAttribute('aria-hidden','false');
+ // The opening film plays before control is handed to the player.
+ setTimeout(()=>{
+   opening.classList.add('fade-out');
+   setTimeout(()=>{opening.remove();started=true;document.querySelector('#hud').style.opacity='1';document.querySelector('#crosshair').style.opacity='.8';if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.();},850);
+ },9000);
+});
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&started){yaw-=e.movementX*.0022;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0022,-1.2,1.2)}});
 let previous=performance.now();function animate(t){requestAnimationFrame(animate);const dt=Math.min((t-previous)/1000,.04);previous=t;if(started){
  let nearbyRelay=false;
