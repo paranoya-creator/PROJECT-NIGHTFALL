@@ -42,3 +42,27 @@
 @keyframes captionShift{0%,24%{opacity:0}34%,68%{opacity:1}88%,100%{opacity:0}}
 @keyframes cinemaFade{to{opacity:0;visibility:hidden}}
 @media(prefers-reduced-motion:reduce){#opening-cinematic .walkers,#opening-cinematic .walker .leg{animation-duration:1ms!important}}
+
+/* OPENING STORY BEATS: scrape, corridor, eyes, door impact and pursuit. */
+#opening-cinematic .cinema-corridor{position:absolute;inset:0;z-index:2;opacity:0;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,#222c31 0,#080c11 48%,#020407 82%);transition:opacity .55s;}
+#opening-cinematic .cinema-corridor:before{content:'';position:absolute;inset:8% 12%;background:linear-gradient(90deg,transparent 0 15%,#87909522 15.2% 15.7%,transparent 16% 84%,#87909522 84.2% 84.7%,transparent 85%),linear-gradient(0deg,#aeb8ba22 0 1px,transparent 1px 100%);clip-path:polygon(35% 0,65% 0,100% 100%,0 100%);border-bottom:2px solid #68717455;}
+#opening-cinematic .cinema-eyes{position:absolute;z-index:4;left:50%;top:43%;display:flex;gap:clamp(18px,4vw,38px);opacity:0;transform:translate(-50%,-50%) scale(.8);transition:opacity .3s,transform .6s;}
+#opening-cinematic .cinema-eyes i{display:block;width:clamp(9px,1.8vw,18px);height:clamp(4px,.8vw,8px);border-radius:50%;background:#d52b35;box-shadow:0 0 8px 3px #d21e2c,0 0 32px 10px #8f101c;}
+#opening-cinematic .cinema-door-flash{position:absolute;z-index:5;inset:0;opacity:0;pointer-events:none;background:linear-gradient(90deg,#020406 0 48%,#9b1d26 49% 51%,#020406 52%);transition:opacity .12s;}
+#opening-cinematic .cinema-chase{position:absolute;z-index:4;inset:0;display:flex;align-items:flex-end;justify-content:center;gap:clamp(18px,5vw,55px);opacity:0;transform:translateY(12px);transition:opacity .3s;}
+#opening-cinematic .cinema-chase i{display:block;width:clamp(20px,4vw,44px);height:clamp(95px,23vh,190px);background:#020305;clip-path:polygon(35% 0,65% 0,76% 18%,100% 36%,85% 43%,72% 34%,72% 100%,52% 100%,48% 58%,37% 100%,17% 100%,29% 35%,0 48%,0 36%,25% 18%);filter:drop-shadow(0 0 10px #000);}
+#opening-cinematic.phase-scrape .facility{animation:facilityRattle .16s 5;}
+#opening-cinematic.phase-corridor .cinema-corridor{opacity:1;}
+#opening-cinematic.phase-eyes .cinema-corridor{opacity:1;}
+#opening-cinematic.phase-eyes .cinema-eyes{opacity:1;transform:translate(-50%,-50%) scale(1);animation:eyesBlink 1.8s infinite;}
+#opening-cinematic.phase-slam .cinema-door-flash{opacity:.9;animation:doorImpact .65s ease-out both;}
+#opening-cinematic.phase-chase .cinema-corridor{opacity:.8;}
+#opening-cinematic.phase-chase .cinema-chase{opacity:1;animation:chaseRush 1.7s ease-in both;}
+#opening-cinematic.phase-lock .cinema-corridor{opacity:1;}
+#opening-cinematic.phase-lock .cinema-door-flash{opacity:.35;}
+#opening-cinematic.phase-lock .cinema-chase{opacity:0;}
+@keyframes facilityRattle{0%,100%{transform:translateX(-50%) scale(.78)}25%{transform:translateX(calc(-50% - 5px)) scale(.78)}75%{transform:translateX(calc(-50% + 5px)) scale(.78)}}
+@keyframes eyesBlink{0%,42%,48%,100%{opacity:1}45%{opacity:.05}}
+@keyframes doorImpact{0%{opacity:0;transform:scaleX(.2)}25%{opacity:1;transform:scaleX(1)}100%{opacity:.25;transform:scaleX(1)}}
+@keyframes chaseRush{0%{transform:translateY(22px) scale(.8)}100%{transform:translateY(-8px) scale(1.25)}}
+@media(prefers-reduced-motion:reduce){#opening-cinematic .cinema-chase,#opening-cinematic .cinema-eyes{animation:none!important}}
