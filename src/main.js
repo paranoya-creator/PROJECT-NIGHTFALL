@@ -556,7 +556,7 @@ healthHud.querySelector('i').style.cssText='display:block;height:6px;background:
 document.body.appendChild(healthHud);
 
 // FIELD MEDICAL SYSTEM — injury tiers and a phone-friendly treatment sequence.
-let injuryLevel='none',medicalOperationActive=false,medicalStage=0,medicalStageTaps=0;
+let injuryLevel='none',medicalOperationActive=false,medicalStage=0,medicalStageTaps=0,currentMedicalStages=[];
 const medicalStages=[
  {name:'CLEAN THE WOUND',target:3,hint:'REMOVE DEBRIS AND DISINFECT THE WOUND'},
  {name:'STITCH THE WOUND',target:5,hint:'CLOSE THE DEEP LACERATION'},
@@ -580,7 +580,7 @@ medicalPanel.querySelector('.med-close').style.cssText='background:#171c1e;borde
 medicalPanel.querySelector('.med-count').style.cssText='display:block;color:#aaa;margin-top:12px';
 document.body.appendChild(medicalPanel);
 function refreshMedicalPanel(){
- const stage=medicalStages[medicalStage];
+ const stage=currentMedicalStages[medicalStage];
  medicalPanel.querySelector('.med-status').textContent='INJURY: '+injuryLevel.toUpperCase()+' — DO NOT STOP THE PROCEDURE';
  medicalPanel.querySelector('.med-stage').textContent=(medicalStage+1)+' / 4  •  '+stage.name;
  medicalPanel.querySelector('.med-hint').textContent=stage.hint;
@@ -590,13 +590,13 @@ function refreshMedicalPanel(){
 }
 function startMedicalOperation(){
  if(injuryLevel==='none'||playerDowned||grabActive||medicalOperationActive)return;
- medicalOperationActive=true;medicalStage=0;medicalStageTaps=0;medicalPanel.style.display='flex';refreshMedicalPanel();
+ medicalOperationActive=true;medicalStage=0;medicalStageTaps=0;currentMedicalStages=injuryLevel==='light'?[medicalStages[0],medicalStages[2]]:injuryLevel==='medium'?[medicalStages[0],medicalStages[1],medicalStages[2]]:[...medicalStages];medicalPanel.style.display='flex';refreshMedicalPanel();
  objectiveText.textContent='EMERGENCY TREATMENT IN PROGRESS — THE CREATURE MAY HEAR YOU';
  soundPulse(52,.42,.13);emitNoise(38,'MEDICAL EQUIPMENT');
 }
 function performMedicalStep(){
  if(!medicalOperationActive)return;
- medicalStageTaps++;const stage=medicalStages[medicalStage];
+ medicalStageTaps++;const stage=currentMedicalStages[medicalStage];
  soundPulse(medicalStage===1?260:420,.07,.045);
  if(medicalStageTaps>=stage.target){
   medicalStage++;medicalStageTaps=0;
@@ -629,7 +629,7 @@ function struggle(){
  if(grabTaps>=12){
   grabActive=false;grabPanel.style.display='none';
   const usedMedkit=medkitCharges>0;const damage=usedMedkit?10:25;if(usedMedkit){medkitCharges=0;refreshInventory();}
-  playerHealth=Math.max(0,playerHealth-damage);injuryLevel=usedMedkit?'medium':'severe';refreshHealth();
+  playerHealth=Math.max(0,playerHealth-damage);injuryLevel=usedMedkit?'light':playerHealth>60?'medium':'severe';refreshHealth();
   const retreat=new THREE.Vector3(creature.position.x-camera.position.x,0,creature.position.z-camera.position.z);if(retreat.lengthSq()<.01)retreat.set(0,0,-1);retreat.normalize();creature.position.addScaledVector(retreat,1.8);creatureMode='staggered';creatureStaggerTimer=1.35;lastScare=performance.now();
   objectiveText.textContent='YOU BROKE FREE — '+damage+'% HEALTH LOST — '+injuryLevel.toUpperCase()+' INJURY: REACH THE MEDICAL BAY';
   camera.position.x+=Math.sin(yaw)*1.1;camera.position.z+=Math.cos(yaw)*1.1;
