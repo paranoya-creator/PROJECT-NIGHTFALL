@@ -39,7 +39,7 @@ const scare=document.createElement('div');scare.id='nightfall-scare';scare.inner
 Object.assign(scare.style,{position:'fixed',inset:'0',zIndex:'8',display:'none',alignItems:'center',justifyContent:'center',flexDirection:'column',background:'#65050bd9',color:'#fff',font:'800 clamp(38px,10vw,90px) Barlow Condensed, sans-serif',letterSpacing:'5px',textShadow:'0 0 25px #ff001e',pointerEvents:'none'});
 scare.querySelector('small').style.cssText='font:10px IBM Plex Mono,monospace;letter-spacing:4px;margin-top:18px';
 document.body.appendChild(scare);
-\n
+
 /* FIRST OBJECTIVE: restore power at three facility relays. */
 const relayData=[];
 const relayGlow=new THREE.MeshStandardMaterial({color:0x9b242c,emissive:0x5b080d,emissiveIntensity:1.2,metalness:.35,roughness:.4});
@@ -95,6 +95,13 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  if(!illuminated&&creatureMode==='frozen')creatureMode='hunting';
  if(creatureMode==='hunting'&&distance>1.65){toPlayer.normalize();creature.position.x+=toPlayer.x*1.35*dt;creature.position.z+=toPlayer.z*1.35*dt;creature.rotation.y=Math.atan2(toPlayer.x,toPlayer.z);}
  creatureClock+=dt;
+ // Procedural creature animation: breathing, head tracking, eye pulse and weighted gait.
+ const breath=1+Math.sin(creatureClock*2.7)*.025;
+ creature.scale.set(1,breath,1);
+ creature.rotation.z=creatureMode==='hunting'?Math.sin(creatureClock*4.5)*.035:Math.sin(creatureClock*1.4)*.012;
+ if(creature.children[1]){creature.children[1].rotation.x=creatureMode==='frozen'?-0.12:Math.sin(creatureClock*1.8)*.055;creature.children[1].rotation.y=Math.sin(creatureClock*1.1)*.08;}
+ eyeMat.color.setHSL(.985,.95,.48+Math.sin(creatureClock*5)*.12);
+ for(const relay of relayData){if(!relay.active)relay.lamp.material.emissiveIntensity=.75+Math.sin(t*.006+relay.group.position.z)*.5;}
  if(creatureMode==='hunting'){creature.position.y=Math.sin(creatureClock*7)*.035;limbs.forEach((limb,i)=>limb.rotation.x=Math.sin(creatureClock*9+i*Math.PI)*.35);}
  else {limbs.forEach(limb=>limb.rotation.x=0);}
  if(distance<1.65&&t-lastScare>5000){lastScare=t;scare.style.display='flex';setTimeout(()=>{scare.style.display='none';creature.position.set(0,0,-38);creatureMode='waiting';camera.position.set(0,1.68,7.5);},850);}
