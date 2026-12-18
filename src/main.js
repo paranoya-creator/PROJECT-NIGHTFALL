@@ -414,8 +414,8 @@ function toggleArchiveHiding(){
  if(playerHidden){
   playerHidden=false;
   if(hideReturnPosition)camera.position.copy(hideReturnPosition);
-  yaw=hideReturnYaw;pitch=0;if(creatureMode==='searching')creatureMode='hunting';
-  objectiveText.textContent='YOU LEFT THE LOCKER — KEEP QUIET';
+  yaw=hideReturnYaw;pitch=0;if(creatureMode==='searching'){creatureMode='hunting';objectiveText.textContent='THE CREATURE HEARD THE LOCKER — IT IS COMING!';}else{emitNoise(24,'THE LOCKER DOOR');objectiveText.textContent='YOU LEFT THE LOCKER — KEEP QUIET';}
+  objectiveText.textContent=creatureMode==='investigating'?'THE CREATURE HEARD THE LOCKER — HIDE!':objectiveText.textContent;
   interactHint.textContent='[ E ]  HIDE IN LOCKER';
   return;
  }
