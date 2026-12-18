@@ -549,8 +549,8 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
   const target=creatureSearchStage===0?new THREE.Vector3(4.35,0,-16.05):new THREE.Vector3(8.65,0,-19.35);
   const delta=target.clone().sub(creature.position);delta.y=0;
   if(delta.length()>.55){delta.normalize();creature.position.x+=delta.x*1.22*dt;creature.position.z+=delta.z*1.22*dt;creature.rotation.y=Math.atan2(delta.x,delta.z);}
-  else if(creatureSearchStage===0){creatureSearchStage=1;}
-  else {creatureSearchTimer+=dt;if(creatureSearchTimer>2.8){creatureMode=playerHidden?'waiting':'hunting';creatureSearchTimer=0;}}
+  else if(creatureSearchStage===0){creatureSearchStage=1;soundPulse(46,.24,.07);}
+  else {creatureSearchTimer+=dt;if(creatureSearchTimer>2.8){creatureMode=playerHidden?'waiting':'hunting';creatureSearchTimer=0;soundPulse(34,.38,.08);}}
  }
  if(!playerHidden&&!grabActive&&creatureMode==='hunting'&&distance>1.65){toPlayer.normalize();const huntSpeed=sprinting?1.62:1.35;creature.position.x+=toPlayer.x*huntSpeed*dt;creature.position.z+=toPlayer.z*huntSpeed*dt;creature.rotation.y=Math.atan2(toPlayer.x,toPlayer.z);}
  // The specimen chamber has a slow pulse and a subtle suspended-body sway.
