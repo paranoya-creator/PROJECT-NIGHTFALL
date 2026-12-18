@@ -76,3 +76,11 @@
 /* Inventory stays readable above touch controls on narrow screens. */
 #nightfall-inventory{min-width:145px;box-shadow:0 4px 20px #0008;backdrop-filter:blur(5px)}
 @media(max-width:600px){#nightfall-inventory{left:10px!important;top:66px!important;padding:8px 9px!important;font-size:8px!important;gap:5px!important;min-width:126px}#nightfall-inventory b{font-size:7px!important}}
+
+/* Optional task list, player health and grab struggle overlay. */
+#nightfall-mini-tasks{box-shadow:0 4px 20px #0008;backdrop-filter:blur(5px)}
+#nightfall-mini-tasks b,#nightfall-health b{color:#c15a60;font-size:8px;letter-spacing:2px}
+#nightfall-mini-tasks small{color:#85817a;font-size:7px;line-height:1.6}
+#nightfall-grab button{animation:grabPulse .65s infinite alternate}
+@keyframes grabPulse{from{box-shadow:0 0 4px #a52d34}to{box-shadow:0 0 22px #e33b48}}
+@media(max-width:600px){#nightfall-mini-tasks{left:10px!important;top:158px!important;max-width:170px!important;padding:7px 8px!important;font-size:7px!important}#nightfall-health{right:10px!important;bottom:18px!important;width:112px!important;padding:7px 8px!important;font-size:8px!important}#nightfall-grab section{padding:18px!important}#nightfall-grab button{padding:24px!important;font-size:14px!important}}
