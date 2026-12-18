@@ -586,7 +586,7 @@ function refreshMedicalPanel(){
  medicalPanel.querySelector('.med-hint').textContent=stage.hint;
  medicalPanel.querySelector('.med-track i').style.width=((medicalStageTaps/stage.target)*100)+'%';
  medicalPanel.querySelector('.med-count').textContent='PROCEDURE ACTIONS: '+medicalStageTaps+' / '+stage.target+'  |  KEEP THE DOOR SECURE';
- medicalPanel.querySelector('.med-action').textContent=medicalStage===1?'STITCH  ('+medicalStageTaps+'/'+stage.target+')':'CONTINUE  ('+medicalStageTaps+'/'+stage.target+')';
+ medicalPanel.querySelector('.med-action').textContent=(stage.name==='STITCH THE WOUND'?'STITCH':'CONTINUE')+'  ('+medicalStageTaps+'/'+stage.target+')';
 }
 function startMedicalOperation(){
  if(injuryLevel==='none'||playerDowned||grabActive||medicalOperationActive)return;
@@ -803,7 +803,7 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.si
  }else if(nextX>4.05&&(archiveDoor||medicalDoor||deconDoor)){
    if(deconDoor&&!keycardCollected){camera.position.x=Math.min(nextX,3.8);camera.position.z=nextZ;objectiveText.textContent='DECONTAMINATION LOCKED — ACCESS CARD REQUIRED';}
    else {camera.position.x=THREE.MathUtils.clamp(nextX,4.7,11.35);
-   camera.position.z=medicalDoor?THREE.MathUtils.clamp(nextZ,-48.25,-39.75):deconDoor?THREE.MathUtils.clamp(nextZ,-29.25,-20.75):THREE.MathUtils.clamp(nextZ,-20.25,-11.75);}}
+   camera.position.z=medicalDoor?THREE.MathUtils.clamp(nextZ,-48.25,-39.75):deconDoor?THREE.MathUtils.clamp(nextZ,-29.25,-20.75):THREE.MathUtils.clamp(nextZ,-20.25,-11.75);}
  }else if(nextX<-4.05&&(observationDoor||generatorDoor)){
    camera.position.x=THREE.MathUtils.clamp(nextX,-11.35,-4.7);camera.position.z=generatorDoor?THREE.MathUtils.clamp(nextZ,-29.25,-20.75):THREE.MathUtils.clamp(nextZ,-40.25,-31.75);
  }else {camera.position.x=THREE.MathUtils.clamp(nextX,-3.8,3.8);camera.position.z=THREE.MathUtils.clamp(nextZ,-49.3,7.5);}const moving=Math.min(1,Math.abs(f)+Math.abs(s));
