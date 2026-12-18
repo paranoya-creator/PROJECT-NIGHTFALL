@@ -22,7 +22,7 @@ const npcRim=new THREE.SpotLight(0x91a3b7,32,12,Math.PI/4,.7,1.4);npcRim.positio
 const menuFill=new THREE.PointLight(0x8c2630,1.2,7);menuFill.position.set(.4,2.1,-6);scene.add(menuFill);
 
 // THREE-DIMENSIONAL OPENING SET: forest path, abandoned laboratory facade and walking team.
-const exteriorGroup=new THREE.Group();scene.add(exteriorGroup);
+const exteriorGroup=new THREE.Group();scene.add(exteriorGroup);exteriorGroup.visible=false;
 const dirtMat=material(0x171b1b,1,0),rockMat=material(0x292d2e,.96),barkMat=material(0x171918,1,0);
 const path=new THREE.Mesh(new THREE.PlaneGeometry(18,30),dirtMat);path.rotation.x=-Math.PI/2;path.position.set(0,-.12,23);exteriorGroup.add(path);
 for(let i=0;i<34;i++){const side=i%2?1:-1,z=9+(i*7%34),x=side*(6.5+(i%4)*1.8);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.25,3.8+(i%3),7),barkMat);trunk.position.set(x,1.7,z);exteriorGroup.add(trunk);const crown=new THREE.Mesh(new THREE.ConeGeometry(1.35,4.2,7),material(0x101715,1,0));crown.position.set(x,4.4,z);exteriorGroup.add(crown);}
@@ -51,7 +51,7 @@ const stalkerShadow=new THREE.Mesh(new THREE.CapsuleGeometry(.24,.95,4,8),materi
 const stalkerEyesMat=new THREE.MeshBasicMaterial({color:0xff1525});
 for(const x of [-.105,.105]){const e=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),stalkerEyesMat);e.position.set(x,2.08,.2);cornerStalker.add(e);}
 cornerStalker.visible=false;
-let cinemaActive=false,cinemaStartedAt=0;
+let cinemaActive=false,cinemaStartedAt=0,doorSoundPlayed=false;
 function playDoorSound(){
  if(!audioContext)return;const now=audioContext.currentTime;
  const noise=audioContext.createBufferSource(),buf=audioContext.createBuffer(1,audioContext.sampleRate*.8,audioContext.sampleRate),d=buf.getChannelData(0);
@@ -647,7 +647,7 @@ function activateNearestRelay(){
  if(medkitCharges<1&&camera.position.distanceTo(medkit.position)<2.25){medkitCharges=1;medkit.visible=false;refreshInventory();soundPulse(520,.12,.05);objectiveText.textContent='MED KIT RECOVERED — ONE EMERGENCY USE';return;}
  if(!mikhailRescued&&camera.position.distanceTo(mikhailCapsule.position)<2.7)rescueMikhail();
 }
-interactHint.addEventListener('click',activateNearestRelay);document.querySelector('#mobile-interact').addEventListener('click',activateNearestRelay);
+interactHint.addEventListener('click',activateNearestRelay);
 
 
 // HEALTH + CREATURE GRAB QUICK-TIME EVENT.
@@ -778,7 +778,7 @@ joy.addEventListener('pointerdown',e=>{if(!started)return;e.preventDefault();e.s
 document.querySelector('#start').addEventListener('click',()=>{
  startSoundscape();if(audioContext?.state==='suspended')audioContext.resume();
  document.querySelector('#intro').classList.add('leaving');
- cinemaActive=true;cinemaStartedAt=performance.now();started=false;
+ cinemaActive=true;cinemaStartedAt=performance.now();started=false;doorSoundPlayed=false;exteriorGroup.visible=true;menuNpc.visible=false;
  camera.position.set(0,1.68,27);yaw=0;pitch=0;
  team.forEach((p,i)=>{p.group.position.set((i-1)*1.05,0,14.5+i*.35);});
  doorLeft.position.x=-.6;doorRight.position.x=.6;cornerStalker.visible=false;
@@ -792,11 +792,11 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  team.forEach((p,i)=>{p.group.position.z=14.5+i*.35-approach*6.4;p.group.position.x=(i-1)*1.05+Math.sin(elapsed*2+i)*.045;p.legs[0].rotation.x=Math.sin(elapsed*8+i)*.42;p.legs[1].rotation.x=-Math.sin(elapsed*8+i)*.42;});
  camera.position.set(0,1.68,27-approach*12.6);
  camera.rotation.order='YXZ';camera.rotation.y=0;camera.rotation.x=0;
- if(elapsed>7.1&&elapsed<8.8){const open=Math.min(1,(elapsed-7.1)/1.7);doorLeft.position.x=-.6-open*.72;doorRight.position.x=.6+open*.72;if(elapsed<7.25)playDoorSound();}
+ if(elapsed>7.1&&elapsed<8.8){const open=Math.min(1,(elapsed-7.1)/1.7);doorLeft.position.x=-.6-open*.72;doorRight.position.x=.6+open*.72;if(!doorSoundPlayed){playDoorSound();doorSoundPlayed=true;}}
  if(elapsed>=8.8&&elapsed<12.6){camera.position.z=14.4-(elapsed-8.8)*2.1;team.forEach((p)=>p.group.position.z-=dt*1.35);}
  if(elapsed>=12.6){cornerStalker.visible=true;camera.rotation.y=-.34;camera.rotation.x=-.025;camera.position.z=5.1-(elapsed-12.6)*.18;}
  if(elapsed>13.3&&elapsed<13.42)soundPulse(46,.6,.16);
- if(elapsed>14.2){cinemaActive=false;started=true;camera.position.set(0,1.68,5.6);yaw=0;pitch=0;cornerStalker.visible=false;menuNpc.visible=false;document.querySelector('#intro').remove();document.querySelector('#hud').style.opacity='1';document.querySelector('#crosshair').style.opacity='.8';}
+ if(elapsed>14.2){cinemaActive=false;started=true;camera.position.set(0,1.68,5.6);yaw=0;pitch=0;cornerStalker.visible=false;menuNpc.visible=false;exteriorGroup.visible=false;document.querySelector('#intro').remove();document.querySelector('#hud').style.opacity='1';document.querySelector('#crosshair').style.opacity='.8';}
  } 
  if(started){
  let nearbyRelay=false;
@@ -904,7 +904,7 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.si
  if(!playerHidden&&!grabActive&&!playerDowned&&creatureMode!=='cutscene'&&distance<1.65&&t-lastScare>5000){
   lastScare=t;beginCreatureGrab();
  }
- camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;camera.rotation.z=grabActive?Math.sin(t*.035)*.045:0;let f=(playerHidden||grabActive||playerDowned||medicalOperationActive)?0:(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-jy,s=(playerHidden||grabActive||playerDowned||medicalOperationActive)?0:(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx;if(mikhailScenePlayed&&!mikhailDead){f=0;s=0;yaw=0;pitch=0}let l=Math.hypot(f,s)||1;f/=l;s/=l;const wantsSprint=injuryLevel==='none'&&(!!(keys.ShiftLeft||keys.ShiftRight)||mobileSprint)&&stamina>1&&Math.abs(f)+Math.abs(s)>.08;if(wantsSprint)stamina=Math.max(0,stamina-dt*22);else stamina=Math.min(100,stamina+dt*13);const sprintNow=wantsSprint;const speed=injuryLevel==='severe'?1.15:injuryLevel==='medium'?1.75:injuryLevel==='light'?2.2:(sprintNow?4.2:2.6);if((Math.abs(f)+Math.abs(s))>.08){
+ camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;camera.rotation.z=grabActive?Math.sin(t*.035)*.045:0;let f=(playerHidden||grabActive||playerDowned||medicalOperationActive)?0:(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-jy,s=(playerHidden||grabActive||playerDowned||medicalOperationActive)?0:(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx;if(mikhailScenePlayed&&!mikhailDead){f=0;s=0;yaw=0;pitch=0}let l=Math.hypot(f,s)||1;f/=l;s/=l;const wantsSprint=injuryLevel==='none'&&(!!(keys.ShiftLeft||keys.ShiftRight)||mobileSprint)&&stamina>1&&Math.abs(f)+Math.abs(s)>.08;if(wantsSprint)stamina=Math.max(0,stamina-dt*22);else stamina=Math.min(100,stamina+dt*13);const sprintNow=wantsSprint;document.querySelector('#stamina-fill').style.width=stamina+'%';document.querySelector('#stamina-value').textContent=Math.ceil(stamina)+'%';document.querySelector('#stamina-fill-mobile').style.width=stamina+'%';document.querySelector('#stamina-value-mobile').textContent=Math.ceil(stamina);const speed=injuryLevel==='severe'?1.15:injuryLevel==='medium'?1.75:injuryLevel==='light'?2.2:(sprintNow?4.2:2.6);if((Math.abs(f)+Math.abs(s))>.08){
    stepTimer-=dt;
    if(stepTimer<=0){const sprintingNow=sprintNow;if(audioContext){const now=audioContext.currentTime;const src=audioContext.createBufferSource(),buf=audioContext.createBuffer(1,Math.floor(audioContext.sampleRate*.11),audioContext.sampleRate),d=buf.getChannelData(0);for(let n=0;n<d.length;n++)d[n]=(Math.random()*2-1)*(1-n/d.length);src.buffer=buf;const filter=audioContext.createBiquadFilter();filter.type='lowpass';filter.frequency.value=sprintingNow?420:260;const g=audioContext.createGain();g.gain.setValueAtTime(sprintingNow?.12:.07,now);g.gain.exponentialRampToValueAtTime(.001,now+.11);src.connect(filter);filter.connect(g);g.connect(audioContext.destination);src.start(now);const th=audioContext.createOscillator(),tg=audioContext.createGain();th.type='sine';th.frequency.setValueAtTime(sprintingNow?72:58,now);th.frequency.exponentialRampToValueAtTime(34,now+.09);tg.gain.setValueAtTime(.055,now);tg.gain.exponentialRampToValueAtTime(.001,now+.1);th.connect(tg);tg.connect(audioContext.destination);th.start(now);th.stop(now+.11);}emitNoise(sprintingNow?32:17,sprintingNow?'RUNNING FOOTSTEPS':'FOOTSTEPS');stepTimer=sprintingNow?.31:.48;}
  }
