@@ -46,9 +46,9 @@ const monitorScreen=box(.48,.32,.025,9.95,2.05,-46.72,material(0x5c2529,.25,.1))
 const medicalLamp=new THREE.PointLight(0xb52d37,1.05,9,2);medicalLamp.position.set(8.3,3.05,-44);scene.add(medicalLamp);
 // Ceiling ventilation fan in the medical bay; its slow rotation adds subtle movement.
 const ventFan=new THREE.Group();ventFan.position.set(8.35,3.42,-44);scene.add(ventFan);
-const fanHub=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.12,12),metal);fanHub.rotation.x=Math.PI/2;ventFan.add(fanHub);
-for(let i=0;i<4;i++){const blade=new THREE.Mesh(new THREE.BoxGeometry(.12,.72,.045),material(0x45494a,.58,.55));blade.position.y=.38;blade.rotation.z=i*Math.PI/2;ventFan.add(blade)}
-const fanGuard=new THREE.Mesh(new THREE.TorusGeometry(.78,.035,6,28),metal);ventFan.add(fanGuard);
+const fanHub=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.12,12),metal);ventFan.add(fanHub);
+for(let i=0;i<4;i++){const blade=new THREE.Mesh(new THREE.BoxGeometry(.72,.045,.12),material(0x45494a,.58,.55));blade.position.x=.38;blade.rotation.y=i*Math.PI/2;ventFan.add(blade)}
+const fanGuard=new THREE.Mesh(new THREE.TorusGeometry(.78,.035,6,28),metal);fanGuard.rotation.x=Math.PI/2;ventFan.add(fanGuard);
 const medicalAlarm=new THREE.PointLight(0xd52b35,0,5,2);medicalAlarm.position.set(8.4,2.7,-47.9);scene.add(medicalAlarm);
 box(1.5,.08,.42,8.3,3.56,-44,material(0x9b343b,.3),false);
 // A small framed warning image marks the former treatment bay.
