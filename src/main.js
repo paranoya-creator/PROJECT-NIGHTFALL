@@ -293,7 +293,7 @@ function completeMiniTask(item){
  if(item.done)return;
  item.done=true;item.group.visible=false;miniTaskCount++;refreshMiniTasks();
  objectiveText.textContent=item.label+' SECURED — OPTIONAL TASK '+miniTaskCount+'/'+miniTaskTotal;
- soundPulse(620,.12,.07);
+ soundPulse(620,.12,.07);emitNoise(26,'SOMETHING');
 }
 
 /* DR. MIKHAIL — rescued researcher and scripted end-of-mission sacrifice. */
@@ -399,6 +399,7 @@ Object.assign(inventoryPanel.style,{position:'fixed',left:'18px',top:'78px',zInd
 inventoryPanel.querySelector('b').style.cssText='color:#a94a50;font-size:8px;letter-spacing:2px;margin-bottom:2px';
 document.body.appendChild(inventoryPanel);
 function refreshInventory(){document.querySelector('#inv-keycard').textContent='ACCESS CARD: '+(keycardCollected?'FOUND':'—');document.querySelector('#inv-medkit').textContent='MED KIT: '+medkitCharges;}
+function emitNoise(radius,label){if(playerHidden||creatureMode==='cutscene'||creatureMode==='frozen')return;const d=camera.position.distanceTo(creature.position);if(d<=radius){if(creatureMode==='waiting'||creatureMode==='searching')creatureMode='hunting';objectiveText.textContent='THE CREATURE HEARD '+label+' — MOVE!';soundPulse(42,.3,.1);}}
 const keycard=new THREE.Group();keycard.position.set(8.35,.72,-13.1);scene.add(keycard);
 const cardBody=new THREE.Mesh(new THREE.BoxGeometry(.34,.035,.23),material(0x9a343b,.38,.55));cardBody.rotation.z=-.12;keycard.add(cardBody);
 const cardChip=new THREE.Mesh(new THREE.BoxGeometry(.075,.012,.07),material(0xc5b887,.3,.7));cardChip.position.set(-.07,.024,0);keycard.add(cardChip);
@@ -415,12 +416,12 @@ function activateNearestRelay(){
  if(camera.position.distanceTo(archiveLocker.position)<2.65){toggleArchiveHiding();return;}
 
  for(const item of miniTaskItems){if(!item.done&&camera.position.distanceTo(item.group.position)<2.1){completeMiniTask(item);return;}}
- if(!medicalMonitorRestored&&camera.position.distanceTo(monitorTaskPanel.position)<2.35){medicalMonitorRestored=true;miniTaskCount++;refreshMiniTasks();fuseScreen.material=relayDone;objectiveText.textContent='MEDICAL MONITOR RESTORED — OPTIONAL TASK '+miniTaskCount+'/'+miniTaskTotal;soundPulse(680,.14,.08);return;}
+ if(!medicalMonitorRestored&&camera.position.distanceTo(monitorTaskPanel.position)<2.35){medicalMonitorRestored=true;miniTaskCount++;refreshMiniTasks();fuseScreen.material=relayDone;objectiveText.textContent='MEDICAL MONITOR RESTORED — OPTIONAL TASK '+miniTaskCount+'/'+miniTaskTotal;soundPulse(680,.14,.08);emitNoise(34,'THE MONITOR');return;}
  let nearest=null,nearestDistance=2.35;
  for(const relay of relayData){if(relay.active)continue;const d=camera.position.distanceTo(relay.group.position);if(d<nearestDistance){nearest=relay;nearestDistance=d}}
  if(nearest){
   nearest.active=true;relayCount++;nearest.lamp.material=relayDone;
-  objectiveText.textContent='POWER RELAYS  '+relayCount+' / 3';
+  objectiveText.textContent='POWER RELAYS  '+relayCount+' / 3';emitNoise(42,'THE RELAY');
   if(relayCount===3){tryUnlockExit();interactHint.style.display='none'}
   return;
  }
@@ -550,7 +551,7 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
   const delta=target.clone().sub(creature.position);delta.y=0;
   if(delta.length()>.55){delta.normalize();creature.position.x+=delta.x*1.22*dt;creature.position.z+=delta.z*1.22*dt;creature.rotation.y=Math.atan2(delta.x,delta.z);}
   else if(creatureSearchStage===0){creatureSearchStage=1;soundPulse(46,.24,.07);}
-  else {creatureSearchTimer+=dt;if(creatureSearchTimer>2.8){creatureMode=playerHidden?'waiting':'hunting';creatureSearchTimer=0;soundPulse(34,.38,.08);}}
+  else {creatureSearchTimer+=dt;if(creatureSearchTimer>4.8){creatureMode=playerHidden?'waiting':'hunting';creatureSearchTimer=0;soundPulse(34,.38,.08);}}
  }
  if(!playerHidden&&!grabActive&&creatureMode==='hunting'&&distance>1.65){toPlayer.normalize();const huntSpeed=sprinting?1.62:1.35;creature.position.x+=toPlayer.x*huntSpeed*dt;creature.position.z+=toPlayer.z*huntSpeed*dt;creature.rotation.y=Math.atan2(toPlayer.x,toPlayer.z);}
  // The specimen chamber has a slow pulse and a subtle suspended-body sway.
@@ -604,7 +605,7 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.si
  const breath=1+Math.sin(creatureClock*2.7)*.025;
  creature.scale.set(1,breath,1);
  creature.rotation.z=creatureMode==='hunting'?Math.sin(creatureClock*4.5)*.035:Math.sin(creatureClock*1.4)*.012;
- if(creature.children[1]){creature.children[1].rotation.x=creatureMode==='frozen'?-0.12:Math.sin(creatureClock*1.8)*.055;creature.children[1].rotation.y=Math.sin(creatureClock*1.1)*.08;}
+ if(creature.children[1]){creature.children[1].rotation.x=creatureMode==='frozen'?-0.12:Math.sin(creatureClock*1.8)*.055;creature.children[1].rotation.y=creatureMode==='searching'?Math.sin(creatureSearchTimer*3.2)*.55:Math.sin(creatureClock*1.1)*.08;}
  eyeMat.color.setHSL(.985,.95,.48+Math.sin(creatureClock*5)*.12);
  for(const relay of relayData){if(!relay.active)relay.lamp.material.emissiveIntensity=.75+Math.sin(t*.006+relay.group.position.z)*.5;}
  if(creatureMode==='hunting'){creature.position.y=Math.sin(creatureClock*7)*.035;limbs.forEach((limb,i)=>limb.rotation.x=Math.sin(creatureClock*9+i*Math.PI)*.35);}
