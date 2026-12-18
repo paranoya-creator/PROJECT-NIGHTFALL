@@ -338,6 +338,7 @@ function rescueMikhail(){
  mikhailRescued=true;capsuleOpening=true;capsuleOpenTime=0;mikhail.visible=true;
  mikhailPanel.style.display='flex';
  objectiveText.textContent='CRYO CAPSULE OPENING — HELP DR. MIKHAIL';
+ soundPulse(32,.72,.15);emitNoise(44,'THE CAPSULE');
 }
 mikhailPanel.querySelector('button').addEventListener('click',()=>{mikhailPanel.style.display='none';});
 const mikhailCutscene=document.createElement('div');mikhailCutscene.id='mikhail-cutscene';
