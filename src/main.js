@@ -292,8 +292,8 @@ function beginMikhailAttack(){
  mikhailScenePlayed=true;mikhailTime=0;creatureMode='cutscene';
  // Place the attack in front of the player's first-person camera and lock the shot.
  camera.position.set(0,1.68,-47.25);yaw=0;pitch=0;
- creature.position.set(0,0,-48.15);
- mikhail.position.set(0,0,-49.0);mikhail.rotation.y=Math.PI;
+ creature.position.set(0,0,-49.0);
+ mikhail.position.set(0,0,-48.15);mikhail.rotation.y=Math.PI;
  mikhailCutscene.style.display='flex';mikhailCutscene.querySelector('.scene-line').textContent='MIKHAIL: “RUN! I WILL HOLD IT BACK!”';
  objectiveText.textContent='MIKHAIL IS HOLDING THE CREATURE — ESCAPE!';
 }
@@ -390,7 +390,7 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  monitorScreen.material.emissiveIntensity=.65+Math.max(0,Math.sin(t*.006))*.9;
  creatureClock+=dt;
  if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.sin(t*.002)*.012;mikhailHead.rotation.y=Math.sin(t*.0012)*.08;}
- if(mikhailScenePlayed&&!mikhailDead){mikhailTime+=dt;const p=THREE.MathUtils.clamp(mikhailTime/3.2,0,1);creature.position.z=THREE.MathUtils.lerp(-48.15,-48.88,p);creature.position.x=Math.sin(p*Math.PI)*.38;creature.rotation.y=Math.PI; mikhail.position.z=-49.0; mikhailArms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.18+p*.75);a.rotation.x=-p*.55;});mikhail.rotation.x=p*.22; if(mikhailTime>1.8)mikhailCutscene.querySelector('.scene-line').textContent='MIKHAIL: “TELL MY DAUGHTER… HER FATHER LOVES HER.”';if(mikhailTime>2.7){mikhail.rotation.x=1.25;mikhail.position.y=-.18;mikhailDead=true;creatureMode='waiting';creature.position.set(0,0,-42.5);mikhailCutscene.querySelector('.scene-line').textContent='MIKHAIL SACRIFICED HIMSELF. GET OUT.';objectiveText.textContent='MIKHAIL IS GONE — REACH THE EXIT';setTimeout(()=>{mikhailCutscene.style.display='none';},2600);}}
+ if(mikhailScenePlayed&&!mikhailDead){mikhailTime+=dt;const p=THREE.MathUtils.clamp(mikhailTime/3.2,0,1);creature.position.z=THREE.MathUtils.lerp(-49.0,-48.45,p);creature.position.x=Math.sin(p*Math.PI)*.38;creature.rotation.y=Math.PI; mikhail.position.z=-48.15; mikhailArms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.18+p*.75);a.rotation.x=-p*.55;});mikhail.rotation.x=p*.22; if(mikhailTime>1.8)mikhailCutscene.querySelector('.scene-line').textContent='MIKHAIL: “TELL MY DAUGHTER… HER FATHER LOVES HER.”';if(mikhailTime>2.7){mikhail.rotation.x=1.25;mikhail.position.y=-.18;mikhailDead=true;creatureMode='waiting';creature.position.set(0,0,-42.5);mikhailCutscene.querySelector('.scene-line').textContent='MIKHAIL SACRIFICED HIMSELF. GET OUT.';objectiveText.textContent='MIKHAIL IS GONE — REACH THE EXIT';setTimeout(()=>{mikhailCutscene.style.display='none';},2600);}}
  // Procedural creature animation: breathing, head tracking, eye pulse and weighted gait.
  const breath=1+Math.sin(creatureClock*2.7)*.025;
  creature.scale.set(1,breath,1);
