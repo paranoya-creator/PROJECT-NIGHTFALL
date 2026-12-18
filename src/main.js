@@ -10,7 +10,32 @@ const flashlight=new THREE.SpotLight(0xe4edff,95,24,Math.PI/7,.55,1.25);camera.a
 const material=(c,r=.85,m=.05)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const concrete=material(0x34383b),floor=material(0x242729),metal=material(0x555b5e,.45,.65),red=material(0x6f171d,.5,.2),dark=material(0x111416);
 function box(w,h,d,x,y,z,mat,cast=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;scene.add(o);return o}
-box(9,.3,65,0,-.18,-21,floor,false);box(9,.3,65,0,3.8,-21,concrete,false);box(.35,4,65,-4.5,1.8,-21,concrete);box(.35,4,65,4.5,1.8,-21,concrete);
+box(9,.3,65,0,-.18,-21,floor,false);box(9,.3,65,0,3.8,-21,concrete,false);box(.35,4,65,-4.5,1.8,-21,concrete); 
+// The east wall has a real opening into the first accessible archive room.
+box(.35,4,26.25,4.5,1.8,-1.625,concrete);box(.35,4,36.25,4.5,1.8,-35.375,concrete);
+
+// ACCESSIBLE ARCHIVE ROOM 01 — an actual side room connected to the corridor.
+box(7.5,.3,9.5,8.25,-.18,-16,floor,false);
+box(7.5,.3,9.5,8.25,3.8,-16,concrete,false);
+box(.3,4,9.5,12,1.8,-16,concrete);
+box(7.5,4,.3,8.25,1.8,-20.75,concrete);
+box(7.5,4,.3,8.25,1.8,-11.25,concrete);
+// Doorway pillars and lintel leave a clear 2.5-unit passage from the corridor.
+box(.28,4,.22,4.5,1.8,-17.35,metal);box(.28,4,.22,4.5,1.8,-14.65,metal);
+box(.3,.28,2.9,4.5,3.72,-16,metal);
+const archiveLamp=new THREE.PointLight(0xc3a77c,1.15,10,2);archiveLamp.position.set(8.4,3.05,-16);scene.add(archiveLamp);
+box(1.5,.08,.42,8.4,3.56,-16,material(0xb8a47f,.3),false);
+// A framed, procedural archive image on the room's far wall.
+{
+ const frame=new THREE.Group();frame.position.set(11.82,2,-16);frame.rotation.y=-Math.PI/2;scene.add(frame);
+ const fm=material(0x282522,.48,.72),w=1.35,h=1.65;
+ const back=new THREE.Mesh(new THREE.BoxGeometry(w,h,.12),dark);frame.add(back);
+ for(const [x,y,bw,bh] of [[0,h/2-.045,w,.09],[0,-h/2+.045,w,.09],[-w/2+.045,0,.09,h],[w/2-.045,0,.09,h]]){
+  const rail=new THREE.Mesh(new THREE.BoxGeometry(bw,bh,.16),fm);rail.position.set(x,y,.035);frame.add(rail);
+ }
+ const art=new THREE.Mesh(new THREE.PlaneGeometry(w-.2,h-.2),new THREE.MeshStandardMaterial({map:makeArchiveTexture(2),roughness:.92}));
+ art.position.z=.067;frame.add(art);
+}
 for(let z=9;z>-54;z-=6){box(9,.12,.18,0,3.55,z,metal,false);box(.18,.22,.18,-4.25,3.55,z,red,false);box(.18,.22,.18,4.25,3.55,z,red,false);const lamp=new THREE.PointLight(z%12===9?0x9aa9b6:0xb12c34,z%12===9?1.1:.6,7,2);lamp.position.set(0,3.35,z-2);scene.add(lamp);box(1.1,.08,.42,0,3.57,z-2,material(0x9aa0a3,.3),false)}
 for(const side of [-1,1])for(let z=3;z>-49;z-=12){box(2.2,2.9,.18,side*3.35,1.45,z-3,metal);box(.08,2.55,1.8,side*4.05,1.45,z-3.1,material(0x10191d,.25,.3),false);box(.08,.07,1.8,side*4.02,2.75,z-3.1,red,false);box(.08,.07,1.8,side*4.02,.15,z-3.1,metal,false);box(.1,2.7,.08,side*4.02,1.45,z-4,metal,false);const glow=new THREE.PointLight(0x9b3035,.35,4);glow.position.set(side*3.4,2,z-3);scene.add(glow)}
 box(8,3.4,.4,0,1.7,-51,metal);box(2.2,2.7,.2,0,1.5,-50.72,dark);box(.12,2.5,.12,-1.05,1.5,-50.55,red);box(.12,2.5,.12,1.05,1.5,-50.55,red);
@@ -204,5 +229,10 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
    stepTimer-=dt;
    if(stepTimer<=0){soundPulse(58,.075,.035);stepTimer=keys.ShiftLeft||keys.ShiftRight?.31:.48;}
  }
- camera.position.x+=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt;camera.position.z+=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt;camera.position.x=THREE.MathUtils.clamp(camera.position.x,-3.8,3.8);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-49.3,7.5);camera.position.y=1.68+Math.sin(t*.008)*.012*(Math.abs(f)+Math.abs(s))}renderer.render(scene,camera)}requestAnimationFrame(animate);
+ const nextX=camera.position.x+(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt;
+ const nextZ=camera.position.z+(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt;
+ const inArchive=nextX>4.05&&nextZ<-11.15&&nextZ>-20.85;
+ if(inArchive){camera.position.x=THREE.MathUtils.clamp(nextX,4.7,11.35);camera.position.z=THREE.MathUtils.clamp(nextZ,-20.25,-11.75);}
+ else if(nextX>3.8&&nextZ<-14.55&&nextZ>-17.45){camera.position.x=THREE.MathUtils.clamp(nextX,-3.8,4.7);camera.position.z=THREE.MathUtils.clamp(nextZ,-49.3,7.5);}
+ else {camera.position.x=THREE.MathUtils.clamp(nextX,-3.8,3.8);camera.position.z=THREE.MathUtils.clamp(nextZ,-49.3,7.5);}camera.position.y=1.68+Math.sin(t*.008)*.012*(Math.abs(f)+Math.abs(s))}renderer.render(scene,camera)}requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
