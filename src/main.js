@@ -450,7 +450,7 @@ const healthHud=document.createElement('div');healthHud.id='nightfall-health';he
 Object.assign(healthHud.style,{position:'fixed',right:'18px',bottom:'65px',zIndex:'6',display:'flex',flexDirection:'column',gap:'5px',width:'142px',padding:'9px 11px',background:'#070a0dcc',border:'1px solid #59605c',color:'#ddd',font:'9px IBM Plex Mono,monospace',pointerEvents:'none'});
 healthHud.querySelector('i').style.cssText='display:block;height:6px;background:#392326';healthHud.querySelector('em').style.cssText='display:block;width:100%;height:100%;background:#a7353c;transition:width .2s';
 document.body.appendChild(healthHud);
-function refreshHealth(){document.querySelector('#health-value').textContent=playerHealth+'%';document.querySelector('#health-fill').style.width=playerHealth+'%';}
+function refreshHealth(){document.querySelector('#health-value').textContent=playerHealth+'%';document.querySelector('#health-fill').style.width=playerHealth+'%';document.querySelector('#health-fill').style.background=playerHealth<=35?'#ff303d':'#a7353c';healthHud.style.borderColor=playerHealth<=35?'#c52b36':'#59605c';}
 function beginCreatureGrab(){
  if(grabActive||playerDowned||playerHidden||creatureMode==='cutscene')return;
  grabActive=true;grabTaps=0;grabTimer=5.2;grabStartedAt=performance.now();creatureMode='grabbing';grabPanel.style.display='flex';
@@ -558,6 +558,7 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  medicalAlarm.intensity=Math.max(0,Math.sin(t*.0032)>0.88?1.7:0);
  monitorScreen.material.emissiveIntensity=.65+Math.max(0,Math.sin(t*.006))*.9;
  creatureClock+=dt;
+ if(grabActive){grabTimer-=dt;grabPanel.querySelector('#grab-count').textContent=Math.min(grabTaps,12)+' / 12  •  '+Math.max(0,grabTimer).toFixed(1)+'s';if(grabTimer<=0){grabTimer=0;knockPlayerDown();soundPulse(28,.9,.22);}}
  if(capsuleOpening){
  capsuleOpenTime+=dt;const open=THREE.MathUtils.smoothstep(capsuleOpenTime,0,2.1);
  capsuleTop.position.y=2.72+open*1.35;capsuleTop.rotation.z=-open*.42;
@@ -602,6 +603,7 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.si
  for(const relay of relayData){if(!relay.active)relay.lamp.material.emissiveIntensity=.75+Math.sin(t*.006+relay.group.position.z)*.5;}
  if(creatureMode==='hunting'){creature.position.y=Math.sin(creatureClock*7)*.035;limbs.forEach((limb,i)=>limb.rotation.x=Math.sin(creatureClock*9+i*Math.PI)*.35);}
  else {limbs.forEach(limb=>limb.rotation.x=0);}
+ if(grabActive){const gp=(performance.now()-grabStartedAt)/1000;creature.rotation.y=Math.atan2(camera.position.x-creature.position.x,camera.position.z-creature.position.z);creature.rotation.z=Math.sin(gp*13)*.045;limbs[0].rotation.x=-1.05+Math.sin(gp*15)*.18;limbs[1].rotation.x=-1.05-Math.sin(gp*15)*.18;limbs[0].rotation.z=-.78;limbs[1].rotation.z=.78;creature.position.y=Math.abs(Math.sin(gp*12))*.055;}
  if(!playerHidden&&!grabActive&&!playerDowned&&creatureMode!=='cutscene'&&distance<1.65&&t-lastScare>5000){
   lastScare=t;beginCreatureGrab();
  }
