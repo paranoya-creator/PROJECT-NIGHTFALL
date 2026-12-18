@@ -18,7 +18,7 @@ const torchLens=new THREE.Mesh(new THREE.CircleGeometry(.071,16),new THREE.MeshB
 const torchSwitch=new THREE.Mesh(new THREE.BoxGeometry(.045,.018,.055),material(0x8e252b,.45,.3));torchSwitch.position.set(0,.071,.025);flashlightProp.add(torchSwitch);
 function box(w,h,d,x,y,z,mat,cast=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;scene.add(o);return o}
 box(9,.3,65,0,-.18,-21,floor,false);box(9,.3,65,0,3.8,-21,concrete,false);// West wall opening connects to a second walkable observation room.
-box(.35,4,46.1,-4.5,1.8,-11.55,concrete);box(.35,4,16.1,-4.5,1.8,-45.45,concrete); 
+box(.35,4,8.35,-4.5,1.8,-30.425,concrete);box(.35,4,35.25,-4.5,1.8,-6.125,concrete);box(.35,4,16.1,-4.5,1.8,-45.45,concrete); 
 // The east wall has a real opening into the first accessible archive room.
 box(.35,4,26.25,4.5,1.8,-1.625,concrete);box(.35,4,25.3,4.5,1.8,-29.9,concrete);box(.35,4,8.05,4.5,1.8,-49.475,concrete);
 
@@ -35,6 +35,28 @@ const lockerDoor=new THREE.Mesh(new THREE.BoxGeometry(1.22,2.4,.055),material(0x
 const lockerVentMat=material(0x15191a,.8,.25);
 for(let y of [1.85,1.98,2.11]){const vent=new THREE.Mesh(new THREE.BoxGeometry(.52,.035,.025),lockerVentMat);vent.position.set(0,y,.425);archiveLocker.add(vent)}
 const lockerHandle=new THREE.Mesh(new THREE.BoxGeometry(.055,.28,.07),metal);lockerHandle.position.set(.42,1.3,.45);archiveLocker.add(lockerHandle);
+// ACCESSIBLE GENERATOR ROOM 04 — a maintenance chamber branching from the west corridor.
+box(7.5,.3,9.5,-8.25,-.18,-25,floor,false);
+box(7.5,.3,9.5,-8.25,3.8,-25,concrete,false);
+box(.3,4,9.5,-12,1.8,-25,concrete);
+box(7.5,4,.3,-8.25,1.8,-29.75,concrete);
+box(7.5,4,.3,-8.25,1.8,-20.25,concrete);
+box(.28,4,.22,-4.5,1.8,-26.35,metal);box(.28,4,.22,-4.5,1.8,-23.65,metal);
+box(.3,.28,2.9,-4.5,3.72,-25,metal);
+const generatorRoom=new THREE.Group();generatorRoom.position.set(-8.55,0,-25);scene.add(generatorRoom);
+const generatorBase=new THREE.Mesh(new THREE.BoxGeometry(2.15,1.35,1.35),metal);generatorBase.position.y=.72;generatorRoom.add(generatorBase);
+const generatorFront=new THREE.Mesh(new THREE.BoxGeometry(1.35,.72,.055),material(0x171b1d,.38,.55));generatorFront.position.set(0,.82,.71);generatorRoom.add(generatorFront);
+const generatorDisplay=new THREE.Mesh(new THREE.BoxGeometry(.78,.28,.035),material(0x173b3b,.3,.2));generatorDisplay.position.set(0,1.08,.75);generatorRoom.add(generatorDisplay);
+const generatorCoil=new THREE.Group();generatorCoil.position.set(.82,.92,0);generatorRoom.add(generatorCoil);
+for(let i=0;i<3;i++){const coil=new THREE.Mesh(new THREE.TorusGeometry(.23+i*.07,.035,8,24),material(0x85333a,.42,.7));coil.rotation.y=Math.PI/2;coil.position.x=i*.11;generatorCoil.add(coil);}
+const generatorFan=new THREE.Group();generatorFan.position.set(-.82,1.05,0);generatorRoom.add(generatorFan);
+const generatorHub=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.18,12),metal);generatorHub.rotation.z=Math.PI/2;generatorFan.add(generatorHub);
+for(let i=0;i<4;i++){const blade=new THREE.Mesh(new THREE.BoxGeometry(.5,.055,.12),material(0x343b3e,.55,.65));blade.position.y=.29;blade.rotation.z=i*Math.PI/2;generatorFan.add(blade);}
+const generatorGlow=new THREE.PointLight(0xb72d36,.9,6,2);generatorGlow.position.set(-8.55,2.1,-25);scene.add(generatorGlow);
+const generatorStrip=box(1.4,.08,.42,-8.55,3.56,-25,material(0x9b343b,.3),false);
+const generatorPipe=material(0x51585a,.42,.72);
+for(let x of [-10.8,-10.25]){const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,8.2,8),generatorPipe);pipe.rotation.x=Math.PI/2;pipe.position.set(x,3.35,-25);scene.add(pipe);}
+const generatorLabel=box(1.5,.26,.05,-11.78,2.65,-25,red,false);
 // ACCESSIBLE MEDICAL ROOM 03 — abandoned treatment bay with a damaged gurney.
 box(7.5,.3,9.5,8.25,-.18,-44,floor,false);
 box(7.5,.3,9.5,8.25,3.8,-44,concrete,false);
@@ -194,12 +216,14 @@ const lastNoisePosition=new THREE.Vector3();
 // Side rooms can only be entered through their actual corridor openings.
 function facilityZone(x,z){
  if(x>4.65&&z<-11.6&&z>-20.4)return 'archive';
+ if(x<-4.65&&z<-20.6&&z>-29.4)return 'generator';
  if(x>4.65&&z<-39.6&&z>-48.4)return 'medical';
  if(x<-4.65&&z<-31.6&&z>-40.4)return 'observation';
  return 'corridor';
 }
 const facilityDoors={
  archive:{outer:new THREE.Vector3(4.12,0,-16),inner:new THREE.Vector3(4.92,0,-16)},
+ generator:{outer:new THREE.Vector3(-4.12,0,-25),inner:new THREE.Vector3(-4.92,0,-25)},
  medical:{outer:new THREE.Vector3(4.12,0,-44),inner:new THREE.Vector3(4.92,0,-44)},
  observation:{outer:new THREE.Vector3(-4.12,0,-36),inner:new THREE.Vector3(-4.92,0,-36)}
 };
@@ -598,7 +622,7 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  specimen.position.y=.35+Math.sin(t*.0017)*.035;
  chamberLight.intensity=.55+Math.sin(t*.0021)*.28;
  // The abandoned treatment bay still has a weak, unstable power circuit.
- ventFan.rotation.y=t*.00075;
+ ventFan.rotation.y=t*.00075;generatorFan.rotation.x=t*.0018;generatorGlow.intensity=.55+Math.max(0,Math.sin(t*.005))*.65;
  const medFlicker=.72+.28*Math.sin(t*.0041)+.12*Math.sin(t*.017);
  medicalLamp.intensity=Math.max(.12,1.05*medFlicker);
  medicalAlarm.intensity=Math.max(0,Math.sin(t*.0032)>0.88?1.7:0);
@@ -660,6 +684,7 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.si
  const nextX=camera.position.x+(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt;
  const nextZ=camera.position.z+(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt;
  const archiveDoor=nextZ<-14.55&&nextZ>-17.45;
+ const generatorDoor=nextZ<-23.75&&nextZ>-26.25;
  const observationDoor=nextZ<-37.45&&nextZ>-34.55;
  const medicalDoor=nextZ<-42.55&&nextZ>-45.45;
  // Room-side collision permits entering and leaving through the same doorway.
@@ -668,13 +693,14 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.si
    else if(camera.position.z<-39){camera.position.x=THREE.MathUtils.clamp(nextX,4.7,11.35);camera.position.z=THREE.MathUtils.clamp(nextZ,-48.25,-39.75);}
    else {camera.position.x=THREE.MathUtils.clamp(nextX,4.7,11.35);camera.position.z=THREE.MathUtils.clamp(nextZ,-20.25,-11.75);}
  }else if(camera.position.x<-4.5){
-   if(nextX>-4.7&&observationDoor){camera.position.x=nextX;camera.position.z=THREE.MathUtils.clamp(nextZ,-49.3,7.5);}
+   if(nextX>-4.7&&(observationDoor||generatorDoor)){camera.position.x=nextX;camera.position.z=THREE.MathUtils.clamp(nextZ,-49.3,7.5);}
+   else if(camera.position.z<-20.25&&camera.position.z>-29.75){camera.position.x=THREE.MathUtils.clamp(nextX,-11.35,-4.7);camera.position.z=THREE.MathUtils.clamp(nextZ,-29.25,-20.75);}
    else {camera.position.x=THREE.MathUtils.clamp(nextX,-11.35,-4.7);camera.position.z=THREE.MathUtils.clamp(nextZ,-40.25,-31.75);}
  }else if(nextX>4.05&&(archiveDoor||medicalDoor)){
    camera.position.x=THREE.MathUtils.clamp(nextX,4.7,11.35);
    camera.position.z=medicalDoor?THREE.MathUtils.clamp(nextZ,-48.25,-39.75):THREE.MathUtils.clamp(nextZ,-20.25,-11.75);
- }else if(nextX<-4.05&&observationDoor){
-   camera.position.x=THREE.MathUtils.clamp(nextX,-11.35,-4.7);camera.position.z=THREE.MathUtils.clamp(nextZ,-40.25,-31.75);
+ }else if(nextX<-4.05&&(observationDoor||generatorDoor)){
+   camera.position.x=THREE.MathUtils.clamp(nextX,-11.35,-4.7);camera.position.z=generatorDoor?THREE.MathUtils.clamp(nextZ,-29.25,-20.75):THREE.MathUtils.clamp(nextZ,-40.25,-31.75);
  }else {camera.position.x=THREE.MathUtils.clamp(nextX,-3.8,3.8);camera.position.z=THREE.MathUtils.clamp(nextZ,-49.3,7.5);}const moving=Math.min(1,Math.abs(f)+Math.abs(s));
  flashlightProp.position.x=.34+Math.sin(t*.009)*.018*moving;
  flashlightProp.position.y=-.29+Math.abs(Math.sin(t*.012))*.018*moving;
