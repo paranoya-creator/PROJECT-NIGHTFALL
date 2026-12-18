@@ -98,6 +98,37 @@ Object.assign(scare.style,{position:'fixed',inset:'0',zIndex:'8',display:'none',
 scare.querySelector('small').style.cssText='font:10px IBM Plex Mono,monospace;letter-spacing:4px;margin-top:18px';
 document.body.appendChild(scare);
 
+/* PROCEDURAL SOUND DESIGN — generated locally with Web Audio, no audio downloads. */
+let audioContext=null,ambientGain=null,heartbeatTimer=0,stepTimer=0;
+function startSoundscape(){
+ if(audioContext)return;
+ const AudioCtx=window.AudioContext||window.webkitAudioContext;
+ if(!AudioCtx)return;
+ audioContext=new AudioCtx();
+ const master=audioContext.createGain();master.gain.value=.42;master.connect(audioContext.destination);
+ ambientGain=audioContext.createGain();ambientGain.gain.value=.13;ambientGain.connect(master);
+ for(const [hz,volume] of [[48,.22],[50.7,.12],[96,.035]]){
+   const osc=audioContext.createOscillator(),gain=audioContext.createGain();
+   osc.type='sine';osc.frequency.value=hz;gain.gain.value=volume;
+   osc.connect(gain);gain.connect(ambientGain);osc.start();
+ }
+ const hiss=audioContext.createBufferSource();
+ const buffer=audioContext.createBuffer(1,audioContext.sampleRate*2,audioContext.sampleRate);
+ const data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*.18;
+ hiss.buffer=buffer;hiss.loop=true;
+ const filter=audioContext.createBiquadFilter();filter.type='lowpass';filter.frequency.value=190;
+ const hissGain=audioContext.createGain();hissGain.gain.value=.08;
+ hiss.connect(filter);filter.connect(hissGain);hissGain.connect(master);hiss.start();
+}
+function soundPulse(freq=72,duration=.12,volume=.07){
+ if(!audioContext)return;
+ const osc=audioContext.createOscillator(),gain=audioContext.createGain(),now=audioContext.currentTime;
+ osc.type='sine';osc.frequency.setValueAtTime(freq,now);osc.frequency.exponentialRampToValueAtTime(Math.max(28,freq*.55),now+duration);
+ gain.gain.setValueAtTime(volume,now);gain.gain.exponentialRampToValueAtTime(.001,now+duration);
+ osc.connect(gain);gain.connect(audioContext.destination);osc.start(now);osc.stop(now+duration+.02);
+}
+
+
 /* FIRST OBJECTIVE: restore power at three facility relays. */
 const relayData=[];
 const relayGlow=new THREE.MeshStandardMaterial({color:0x9b242c,emissive:0x5b080d,emissiveIntensity:1.2,metalness:.35,roughness:.4});
@@ -136,7 +167,7 @@ renderer.domElement.addEventListener('pointermove',e=>{if(!drag||!started)return
 const joy=document.querySelector('#joystick'),stick=document.querySelector('#stick');let joyId=null,jx=0,jy=0;
 function joyMove(e){const r=joy.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),l=Math.hypot(dx,dy),max=38;if(l>max){dx=dx/l*max;dy=dy/l*max}jx=dx/max;jy=dy/max;stick.style.transform=`translate(${dx}px,${dy}px)`}
 joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(joyId);joyMove(e)});joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e)});function joyReset(){joyId=null;jx=jy=0;stick.style.transform='translate(0,0)'}joy.addEventListener('pointerup',joyReset);joy.addEventListener('pointercancel',joyReset);
-document.querySelector('#start').addEventListener('click',()=>{started=true;const intro=document.querySelector('#intro');intro.style.opacity='0';setTimeout(()=>intro.remove(),850);document.querySelector('#hud').style.opacity='1';document.querySelector('#crosshair').style.opacity='.8';if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.()});
+document.querySelector('#start').addEventListener('click',()=>{startSoundscape();started=true;const intro=document.querySelector('#intro');intro.style.opacity='0';setTimeout(()=>intro.remove(),850);document.querySelector('#hud').style.opacity='1';document.querySelector('#crosshair').style.opacity='.8';if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.()});
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&started){yaw-=e.movementX*.0022;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0022,-1.2,1.2)}});
 let previous=performance.now();function animate(t){requestAnimationFrame(animate);const dt=Math.min((t-previous)/1000,.04);previous=t;if(started){
  let nearbyRelay=false;
@@ -145,6 +176,12 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  if(exitOpen){exitDoor.position.y=Math.min(4.2,exitDoor.position.y+dt*1.6);if(camera.position.z<-48&&Math.abs(camera.position.x)<1.5){objectiveText.textContent='FACILITY EXIT REACHED';interactHint.style.display='none'}}
  const toPlayer=new THREE.Vector3(camera.position.x-creature.position.x,0,camera.position.z-creature.position.z);
  const distance=toPlayer.length();
+ if(audioContext){
+   const danger=THREE.MathUtils.clamp(1-distance/25,0,1);
+   ambientGain.gain.setTargetAtTime(.13+danger*.11,audioContext.currentTime,.7);
+   heartbeatTimer-=dt;stepTimer-=dt;
+   if(distance<18&&heartbeatTimer<=0){soundPulse(78-danger*18,.13,.025+danger*.055);setTimeout(()=>soundPulse(62-danger*12,.16,.018+danger*.04),155);heartbeatTimer=1.35-danger*.72;}
+ }
  const viewDir=new THREE.Vector3();camera.getWorldDirection(viewDir);
  const toMonster=new THREE.Vector3(creature.position.x-camera.position.x,creature.position.y+1.6-camera.position.y,creature.position.z-camera.position.z).normalize();
  const illuminated=flashlight.visible&&distance<19&&viewDir.dot(toMonster)>.88;
@@ -163,5 +200,9 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  if(creatureMode==='hunting'){creature.position.y=Math.sin(creatureClock*7)*.035;limbs.forEach((limb,i)=>limb.rotation.x=Math.sin(creatureClock*9+i*Math.PI)*.35);}
  else {limbs.forEach(limb=>limb.rotation.x=0);}
  if(distance<1.65&&t-lastScare>5000){lastScare=t;scare.style.display='flex';setTimeout(()=>{scare.style.display='none';creature.position.set(0,0,-38);creatureMode='waiting';camera.position.set(0,1.68,7.5);},850);}
- camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-jy,s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx,l=Math.hypot(f,s)||1;f/=l;s/=l;const speed=keys.ShiftLeft||keys.ShiftRight?4.2:2.6;camera.position.x+=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt;camera.position.z+=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt;camera.position.x=THREE.MathUtils.clamp(camera.position.x,-3.8,3.8);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-49.3,7.5);camera.position.y=1.68+Math.sin(t*.008)*.012*(Math.abs(f)+Math.abs(s))}renderer.render(scene,camera)}requestAnimationFrame(animate);
+ camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-jy,s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx,l=Math.hypot(f,s)||1;f/=l;s/=l;const speed=keys.ShiftLeft||keys.ShiftRight?4.2:2.6;if(audioContext&&(Math.abs(f)+Math.abs(s))>.08){
+   stepTimer-=dt;
+   if(stepTimer<=0){soundPulse(58,.075,.035);stepTimer=keys.ShiftLeft||keys.ShiftRight?.31:.48;}
+ }
+ camera.position.x+=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt;camera.position.z+=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt;camera.position.x=THREE.MathUtils.clamp(camera.position.x,-3.8,3.8);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-49.3,7.5);camera.position.y=1.68+Math.sin(t*.008)*.012*(Math.abs(f)+Math.abs(s))}renderer.render(scene,camera)}requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
