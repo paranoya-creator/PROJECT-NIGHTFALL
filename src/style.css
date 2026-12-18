@@ -156,3 +156,62 @@ body:not(.game-started) #nightfall-health,body:not(.game-started) #mobile-vitals
 }
 
 @media(pointer:coarse){#interact-hint{display:none!important}}
+
+
+/* LANDSCAPE-FIRST PRESENTATION — mobile play area and visible 3D menu character. */
+#intro{
+  justify-content:flex-start;
+  align-items:stretch;
+  text-align:left;
+  padding:0;
+  background:linear-gradient(90deg,rgba(2,4,7,.72) 0%,rgba(2,4,7,.24) 46%,rgba(2,4,7,.12) 100%);
+}
+#intro .menu-top{
+  position:absolute;top:max(20px,env(safe-area-inset-top));left:clamp(20px,4vw,56px);right:clamp(20px,4vw,56px);
+  display:flex;justify-content:space-between;color:#aab0b1;font-size:9px;letter-spacing:2px;text-shadow:0 2px 8px #000;
+}
+#intro .menu-title{
+  position:absolute;left:clamp(22px,7vw,100px);top:50%;transform:translateY(-50%);
+  margin:0;padding:0;max-width:48%;text-align:left;text-shadow:0 4px 24px #000;
+}
+#intro .eyebrow{font-size:clamp(7px,.8vw,10px);letter-spacing:4px}
+#intro h1{font-size:clamp(48px,8.4vw,104px);line-height:.82}
+#intro .copy{font-size:clamp(9px,1vw,12px);line-height:1.8;margin:20px 0 0;color:#d0d1ce}
+#intro #start{
+  position:absolute;right:clamp(22px,7vw,100px);bottom:max(48px,8vh);width:min(230px,27vw);height:58px;
+  margin:0;background:linear-gradient(180deg,#a52b35,#6f171e);border:1px solid #d45a61;
+  box-shadow:0 10px 40px #0009,inset 0 1px #ffffff30;font:700 13px 'IBM Plex Mono';letter-spacing:5px;
+}
+#intro .menu-bottom{position:absolute;left:clamp(22px,7vw,100px);bottom:max(24px,4vh);font-size:7px;letter-spacing:3px;color:#92999a}
+#intro.leaving{opacity:0;pointer-events:none;transition:opacity .8s}
+#orientation-guard{position:fixed;inset:0;z-index:100;display:none;place-items:center;padding:24px;background:rgba(2,5,8,.97);text-align:center}
+#orientation-guard[hidden]{display:none!important}
+#orientation-guard .orientation-card{display:flex;flex-direction:column;align-items:center;gap:15px;max-width:290px}
+#orientation-guard .orientation-icon{font:64px/1 sans-serif;color:#c34a52;transform:rotate(-90deg)}
+#orientation-guard strong{font:700 13px 'IBM Plex Mono';letter-spacing:2px}
+#orientation-guard small{font:10px/1.8 'IBM Plex Mono';color:#a7acad}
+@media(pointer:coarse) and (orientation:portrait){
+  #orientation-guard{display:grid}
+}
+@media(pointer:coarse) and (orientation:landscape){
+  #intro .menu-title{left:6vw;max-width:45%}
+  #intro h1{font-size:clamp(42px,8vw,78px)}
+  #intro #start{right:7vw;bottom:9vh;width:min(190px,24vw);height:52px}
+  #intro .menu-bottom{left:6vw}
+  #joystick{left:14px;bottom:max(10px,env(safe-area-inset-bottom));width:94px;height:94px}
+  #stick{left:27px;top:27px}
+  #mobile-actions{right:12px;bottom:max(10px,env(safe-area-inset-bottom));gap:8px}
+  #mobile-actions button{width:50px;height:50px}
+  #mobile-run{right:76px;bottom:82px;width:54px;height:54px}
+  #mobile-inventory{bottom:max(10px,env(safe-area-inset-bottom));left:50%}
+  #mobile-inventory .inventory-slot{width:43px;height:43px}
+  #mobile-vitals{left:12px;top:max(10px,env(safe-area-inset-top));width:138px}
+}
+@media(max-height:420px) and (orientation:landscape){
+  #intro .menu-top{top:8px}
+  #intro .menu-title{top:48%}
+  #intro h1{font-size:44px}
+  #intro .copy{margin-top:10px}
+  #intro #start{bottom:12px;height:44px}
+  #intro .menu-bottom{bottom:8px}
+}
