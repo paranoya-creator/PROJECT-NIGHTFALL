@@ -11,6 +11,20 @@ const material=(c,r=.85,m=.05)=>new THREE.MeshStandardMaterial({color:c,roughnes
 
 const concrete=material(0x34383b),floor=material(0x242729),metal=material(0x555b5e,.45,.65),red=material(0x6f171d,.5,.2),dark=material(0x111416);
 
+function makeGrungeTexture(base,seed=1,streaks=false){
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;const ctx=canvas.getContext('2d');
+ ctx.fillStyle=base;ctx.fillRect(0,0,512,512);let state=seed>>>0;
+ const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296};
+ for(let i=0;i<22000;i++){const x=rand()*512,y=rand()*512,a=rand()*.16;ctx.fillStyle=rand()>.5?'rgba(210,215,210,'+a+')':'rgba(0,0,0,'+a+')';const s=rand()*2.8+.3;ctx.fillRect(x,y,s,s);}
+ if(streaks){for(let i=0;i<44;i++){const x=rand()*512,y=rand()*512;ctx.strokeStyle='rgba(0,0,0,'+(rand()*.18+.035)+')';ctx.lineWidth=rand()*2+0.4;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(rand()-.5)*8,y+rand()*180+25);ctx.stroke();}}
+ const tex=new THREE.CanvasTexture(canvas);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return tex;
+}
+function applySurface(mat,base,seed,repeatX,repeatY,streaks=false,bump=.08){
+ const tex=makeGrungeTexture(base,seed,streaks);tex.repeat.set(repeatX,repeatY);mat.map=tex;mat.bumpMap=tex;mat.bumpScale=bump;mat.roughnessMap=tex;mat.needsUpdate=true;
+}
+
+applySurface(concrete,'#34383b',17,2,2,true,.11);applySurface(floor,'#242729',29,7,48,false,.065);applySurface(metal,'#555b5e',41,2,2,true,.035);
+
 // Main-menu researcher silhouette: a fully 3D character standing in the corridor behind the title.
 const menuNpc=new THREE.Group();menuNpc.position.set(0,0,-7.2);menuNpc.rotation.y=Math.PI;scene.add(menuNpc);
 const menuCoat=material(0x252a2d,.92),menuSkin=material(0x8e7768,.9),menuHair=material(0x171719,.96);
@@ -796,7 +810,7 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  if(elapsed>=8.8&&elapsed<12.6){camera.position.z=14.4-(elapsed-8.8)*2.1;team.forEach((p)=>p.group.position.z-=dt*1.35);}
  if(elapsed>=12.6){cornerStalker.visible=true;camera.rotation.y=-.34;camera.rotation.x=-.025;camera.position.z=5.1-(elapsed-12.6)*.18;}
  if(elapsed>13.3&&elapsed<13.42)soundPulse(46,.6,.16);
- if(elapsed>14.2){cinemaActive=false;started=true;camera.position.set(0,1.68,5.6);yaw=0;pitch=0;cornerStalker.visible=false;menuNpc.visible=false;exteriorGroup.visible=false;document.querySelector('#intro').remove();document.querySelector('#hud').style.opacity='1';document.querySelector('#crosshair').style.opacity='.8';}
+ if(elapsed>14.2){cinemaActive=false;started=true;camera.position.set(0,1.68,5.6);yaw=0;pitch=0;cornerStalker.visible=false;menuNpc.visible=false;exteriorGroup.visible=false;document.querySelector('#intro').remove();document.body.classList.add('game-started');document.querySelector('#hud').style.opacity='1';document.querySelector('#crosshair').style.opacity='.8';}
  } 
  if(started){
  let nearbyRelay=false;
