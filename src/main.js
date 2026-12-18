@@ -870,7 +870,25 @@ const joy=document.querySelector('#joystick'),stick=document.querySelector('#sti
 let mobileSprint=false;const mobileRun=document.querySelector('#mobile-run');mobileRun.addEventListener('pointerdown',e=>{if(!started||injuryLevel!=='none')return;e.preventDefault();mobileSprint=true;mobileRun.setPointerCapture(e.pointerId);});const stopMobileSprint=()=>{mobileSprint=false;};mobileRun.addEventListener('pointerup',stopMobileSprint);mobileRun.addEventListener('pointercancel',stopMobileSprint);mobileRun.addEventListener('lostpointercapture',stopMobileSprint);window.addEventListener('pointerup',stopMobileSprint);window.addEventListener('pointercancel',stopMobileSprint);
 function joyMove(e){const r=joy.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),l=Math.hypot(dx,dy),max=38;if(l>max){dx=dx/l*max;dy=dy/l*max}jx=dx/max;jy=dy/max;stick.style.transform=`translate(${dx}px,${dy}px)`}
 joy.addEventListener('pointerdown',e=>{if(!started)return;e.preventDefault();e.stopPropagation();joyId=e.pointerId;try{joy.setPointerCapture(joyId)}catch{}joyMove(e)});joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId){e.preventDefault();joyMove(e)}});function joyReset(){joyId=null;jx=jy=0;stick.style.transform='translate(0,0)'}joy.addEventListener('pointerup',joyReset);joy.addEventListener('pointercancel',joyReset);joy.addEventListener('lostpointercapture',joyReset);window.addEventListener('pointerup',e=>{if(joyId===e.pointerId)joyReset()});window.addEventListener('pointercancel',e=>{if(joyId===e.pointerId)joyReset()});
-document.querySelector('#start').addEventListener('click',()=>{
+function updateOrientationGuard(){
+ const guard=document.querySelector('#orientation-guard');
+ if(!guard)return;
+ const portrait=matchMedia('(pointer:coarse)').matches&&innerHeight>innerWidth;
+ guard.hidden=!portrait;
+}
+function requestLandscapeMode(){
+ // Browsers only permit orientation locking from a user gesture and usually
+ // after fullscreen has been requested. Rotation prompt remains the fallback.
+ const root=document.documentElement;
+ if(root.requestFullscreen&&!document.fullscreenElement){
+  try{const fullscreen=root.requestFullscreen();fullscreen?.catch?.(()=>{});}catch{}
+ }
+ try{const lock=screen.orientation?.lock?.('landscape');lock?.catch?.(()=>{});}catch{}
+ updateOrientationGuard();
+}
+updateOrientationGuard();
+window.addEventListener('orientationchange',updateOrientationGuard);
+document.querySelector('#start').addEventListener('click',()=>{requestLandscapeMode();
  startSoundscape();if(audioContext?.state==='suspended')audioContext.resume();
  document.querySelector('#intro').classList.add('leaving');
  cinemaActive=true;cinemaStartedAt=performance.now();started=false;doorSoundPlayed=false;exteriorGroup.visible=true;menuNpc.visible=false;
@@ -1032,4 +1050,4 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.si
  flashlightProp.position.y=-.29+Math.abs(Math.sin(t*.012))*.018*moving;
  flashlightProp.rotation.z=-.12+Math.sin(t*.009)*.025*moving;
  camera.position.y=1.68+Math.sin(t*.008)*.012*moving+(grabActive?Math.sin(t*.045)*.045:0)}renderer.render(scene,camera)}requestAnimationFrame(animate);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?1.15:1.6))});
+addEventListener('resize',()=>{updateOrientationGuard();camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?1.15:1.6))});
