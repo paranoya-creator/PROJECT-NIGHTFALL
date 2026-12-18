@@ -7,6 +7,13 @@ const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.08,100);came
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;app.prepend(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0x82909e,0x171719,.28));
 const flashlight=new THREE.SpotLight(0xe4edff,95,24,Math.PI/7,.55,1.25);camera.add(flashlight);flashlight.target.position.set(0,0,-1);camera.add(flashlight.target);scene.add(camera);
+// Visible first-person flashlight prop, attached to the camera and animated while walking.
+const flashlightProp=new THREE.Group();camera.add(flashlightProp);flashlightProp.position.set(.34,-.29,-.58);flashlightProp.rotation.set(-.08,-.12,-.12);
+const torchBody=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,.36,12),material(0x25292b,.38,.72));torchBody.rotation.x=-Math.PI/2;torchBody.castShadow=true;flashlightProp.add(torchBody);
+const torchGrip=new THREE.Mesh(new THREE.CylinderGeometry(.076,.076,.13,12),material(0x111416,.92,.08));torchGrip.rotation.x=-Math.PI/2;torchGrip.position.z=.09;flashlightProp.add(torchGrip);
+const torchHead=new THREE.Mesh(new THREE.CylinderGeometry(.095,.075,.09,12),material(0x62686a,.3,.78));torchHead.rotation.x=-Math.PI/2;torchHead.position.z=-.205;flashlightProp.add(torchHead);
+const torchLens=new THREE.Mesh(new THREE.CircleGeometry(.071,16),new THREE.MeshBasicMaterial({color:0xcbdcff}));torchLens.position.z=-.253;flashlightProp.add(torchLens);
+const torchSwitch=new THREE.Mesh(new THREE.BoxGeometry(.045,.018,.055),material(0x8e252b,.45,.3));torchSwitch.position.set(0,.071,.025);flashlightProp.add(torchSwitch);
 const material=(c,r=.85,m=.05)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const concrete=material(0x34383b),floor=material(0x242729),metal=material(0x555b5e,.45,.65),red=material(0x6f171d,.5,.2),dark=material(0x111416);
 function box(w,h,d,x,y,z,mat,cast=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;scene.add(o);return o}
@@ -257,7 +264,7 @@ function activateNearestRelay(){
 }
 interactHint.addEventListener('click',activateNearestRelay);
 
-const keys={};addEventListener('keydown',e=>{if(e.code==='KeyE'&&started&&recordPanel.style.display!=='flex')activateNearestRelay();if(e.code==='Escape')recordPanel.style.display='none';keys[e.code]=true;if(e.code==='KeyF'){flashlight.visible=!flashlight.visible;document.querySelector('#flash-state').textContent=flashlight.visible?'FLASHLIGHT ON':'FLASHLIGHT OFF'}});addEventListener('keyup',e=>keys[e.code]=false);
+const keys={};addEventListener('keydown',e=>{if(e.code==='KeyE'&&started&&recordPanel.style.display!=='flex')activateNearestRelay();if(e.code==='Escape')recordPanel.style.display='none';keys[e.code]=true;if(e.code==='KeyF'){flashlight.visible=!flashlight.visible;flashlightProp.visible=flashlight.visible;document.querySelector('#flash-state').textContent=flashlight.visible?'FLASHLIGHT ON':'FLASHLIGHT OFF'}});addEventListener('keyup',e=>keys[e.code]=false);
 let yaw=0,pitch=0,started=false,drag=false,lastX=0,lastY=0;
 renderer.domElement.addEventListener('pointerdown',e=>{if(!started)return;drag=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);
 renderer.domElement.addEventListener('pointermove',e=>{if(!drag||!started)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.0032;pitch=THREE.MathUtils.clamp(pitch-dy*.0032,-1.2,1.2)});
@@ -326,5 +333,9 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
    camera.position.z=medicalDoor?THREE.MathUtils.clamp(nextZ,-48.25,-39.75):THREE.MathUtils.clamp(nextZ,-20.25,-11.75);
  }else if(nextX<-4.05&&observationDoor){
    camera.position.x=THREE.MathUtils.clamp(nextX,-11.35,-4.7);camera.position.z=THREE.MathUtils.clamp(nextZ,-40.25,-31.75);
- }else {camera.position.x=THREE.MathUtils.clamp(nextX,-3.8,3.8);camera.position.z=THREE.MathUtils.clamp(nextZ,-49.3,7.5);}camera.position.y=1.68+Math.sin(t*.008)*.012*(Math.abs(f)+Math.abs(s))}renderer.render(scene,camera)}requestAnimationFrame(animate);
+ }else {camera.position.x=THREE.MathUtils.clamp(nextX,-3.8,3.8);camera.position.z=THREE.MathUtils.clamp(nextZ,-49.3,7.5);}const moving=Math.min(1,Math.abs(f)+Math.abs(s));
+ flashlightProp.position.x=.34+Math.sin(t*.009)*.018*moving;
+ flashlightProp.position.y=-.29+Math.abs(Math.sin(t*.012))*.018*moving;
+ flashlightProp.rotation.z=-.12+Math.sin(t*.009)*.025*moving;
+ camera.position.y=1.68+Math.sin(t*.008)*.012*moving}renderer.render(scene,camera)}requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
