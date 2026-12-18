@@ -35,4 +35,4 @@ The first public preview is intended for browser testing on desktop and Android 
 
 ## Creature awareness
 
-The flashlight can stop the creature while it is either pursuing the player or investigating a sound. When the beam is lowered or switched off, it resumes the same behaviour it had before being interrupted. Touch controls include an on-screen flashlight toggle and a hold-to-run button; mobile rendering uses a lighter graphics profile to improve performance on phones.
+The flashlight can stop the creature while it is either pursuing the player or investigating a sound, but only when the beam is aimed at it with a clear line of sight. Facility walls block the beam. When the light is lowered or switched off, the creature resumes the same behaviour it had before being interrupted. Touch controls include an on-screen flashlight toggle and a hold-to-run button; mobile rendering uses a lighter graphics profile to improve performance on phones.
