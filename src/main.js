@@ -236,7 +236,25 @@ document.body.appendChild(recordPanel);
 function openArchiveRecord(){if(archiveRecordFound)return;archiveRecordFound=true;recordPanel.style.display='flex';objectiveText.textContent='ARCHIVE RECORD RECOVERED';}
 recordPanel.querySelector('button').addEventListener('click',()=>recordPanel.style.display='none');
 
-/* FIRST OBJECTIVE: restore power at three facility relays. */
+// OBSERVATION WING: a second recoverable log explains the specimen's response to light.
+const observationConsole=new THREE.Group();observationConsole.position.set(-10.45,0,-38.85);scene.add(observationConsole);
+const obsDesk=new THREE.Mesh(new THREE.BoxGeometry(1.05,.82,.62),metal);obsDesk.position.y=.41;obsDesk.castShadow=true;observationConsole.add(obsDesk);
+const obsPanel=new THREE.Mesh(new THREE.BoxGeometry(.78,.045,.42),new THREE.MeshStandardMaterial({color:0x263b3b,emissive:0x276e68,emissiveIntensity:1.1}));obsPanel.position.set(0,.84,0);observationConsole.add(obsPanel);
+const obsGlow=new THREE.PointLight(0x55b9a6,.45,2.8);obsGlow.position.set(0,1.05,.25);observationConsole.add(obsGlow);
+let specimenLogFound=false;
+const specimenPanel=document.createElement('div');specimenPanel.id='specimen-record';
+specimenPanel.innerHTML='<section><small>LAST WIN // RESEARCH FACILITY — OBSERVATION WING</small><h2>SUBJECT 09 — BEHAVIOUR NOTES</h2><p>Recovered terminal entry. Author: Dr. M. Sokolov.</p><p class="record-copy">“Subject 09 tracks movement by sound. Direct light causes a defensive freeze response, but only while the beam remains on its face. It retreats when exposed to a high-intensity flash. Never enter the chamber alone. The containment glass is already fractured.”</p><button type="button">CLOSE RECORD</button></section>';
+Object.assign(specimenPanel.style,{position:'fixed',inset:'0',zIndex:'12',display:'none',alignItems:'center',justifyContent:'center',padding:'22px',background:'#020506ef',color:'#e5e0d5',font:'12px IBM Plex Mono,monospace'});
+specimenPanel.querySelector('section').style.cssText='max-width:520px;width:100%;padding:26px;background:#111719;border:1px solid #536c68;box-shadow:0 0 45px #000';
+specimenPanel.querySelector('small').style.cssText='color:#68aaa0;letter-spacing:2px;font-size:9px';
+specimenPanel.querySelector('h2').style.cssText='font:700 26px Barlow Condensed,sans-serif;letter-spacing:2px;margin:18px 0';
+specimenPanel.querySelector('.record-copy').style.cssText='line-height:1.8;color:#c5c0b5;border-left:2px solid #568c82;padding-left:14px;margin:22px 0';
+specimenPanel.querySelector('button').style.cssText='padding:11px 16px;background:#252d2e;border:1px solid #6a8982;color:#fff;font:10px IBM Plex Mono,monospace;letter-spacing:1px';
+document.body.appendChild(specimenPanel);
+specimenPanel.querySelector('button').addEventListener('click',()=>specimenPanel.style.display='none');
+function openSpecimenLog(){if(specimenLogFound)return;specimenLogFound=true;specimenPanel.style.display='flex';objectiveText.textContent='OBSERVATION LOG RECOVERED';}
+
+ /* FIRST OBJECTIVE: restore power at three facility relays. */
 const relayData=[];
 const relayGlow=new THREE.MeshStandardMaterial({color:0x9b242c,emissive:0x5b080d,emissiveIntensity:1.2,metalness:.35,roughness:.4});
 const relayDone=new THREE.MeshStandardMaterial({color:0x39a878,emissive:0x12633d,emissiveIntensity:1.4});
@@ -267,10 +285,11 @@ function activateNearestRelay(){
   return;
  }
  if(!archiveRecordFound&&camera.position.distanceTo(archiveTerminal.position)<2.5)openArchiveRecord();
+ if(!specimenLogFound&&camera.position.distanceTo(observationConsole.position)<2.5)openSpecimenLog();
 }
 interactHint.addEventListener('click',activateNearestRelay);
 
-const keys={};addEventListener('keydown',e=>{if(e.code==='KeyE'&&started&&recordPanel.style.display!=='flex')activateNearestRelay();if(e.code==='Escape')recordPanel.style.display='none';keys[e.code]=true;if(e.code==='KeyF'){flashlight.visible=!flashlight.visible;flashlightProp.visible=flashlight.visible;document.querySelector('#flash-state').textContent=flashlight.visible?'FLASHLIGHT ON':'FLASHLIGHT OFF'}});addEventListener('keyup',e=>keys[e.code]=false);
+const keys={};addEventListener('keydown',e=>{if(e.code==='KeyE'&&started&&recordPanel.style.display!=='flex')activateNearestRelay();if(e.code==='Escape'){recordPanel.style.display='none';specimenPanel.style.display='none';}keys[e.code]=true;if(e.code==='KeyF'){flashlight.visible=!flashlight.visible;flashlightProp.visible=flashlight.visible;document.querySelector('#flash-state').textContent=flashlight.visible?'FLASHLIGHT ON':'FLASHLIGHT OFF'}});addEventListener('keyup',e=>keys[e.code]=false);
 let yaw=0,pitch=0,started=false,drag=false,lastX=0,lastY=0;
 renderer.domElement.addEventListener('pointerdown',e=>{if(!started)return;drag=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);
 renderer.domElement.addEventListener('pointermove',e=>{if(!drag||!started)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.0032;pitch=THREE.MathUtils.clamp(pitch-dy*.0032,-1.2,1.2)});
@@ -283,9 +302,10 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  let nearbyRelay=false;
  for(const relay of relayData){if(!relay.active&&camera.position.distanceTo(relay.group.position)<2.35)nearbyRelay=true}
  const nearArchive=!archiveRecordFound&&camera.position.distanceTo(archiveTerminal.position)<2.5;
- interactHint.textContent=nearbyRelay?'[ E ]  ACTIVATE RELAY':'[ E ]  READ INCIDENT RECORD';
- interactHint.style.display=(nearbyRelay||nearArchive)?'block':'none';
- if(recordPanel.style.display==='flex')interactHint.style.display='none';
+ const nearSpecimen=!specimenLogFound&&camera.position.distanceTo(observationConsole.position)<2.5;
+ interactHint.textContent=nearbyRelay?'[ E ]  ACTIVATE RELAY':nearArchive?'[ E ]  READ INCIDENT RECORD':'[ E ]  READ OBSERVATION LOG';
+ interactHint.style.display=(nearbyRelay||nearArchive||nearSpecimen)?'block':'none';
+ if(recordPanel.style.display==='flex'||specimenPanel.style.display==='flex')interactHint.style.display='none';
  if(exitOpen){exitDoor.position.y=Math.min(4.2,exitDoor.position.y+dt*1.6);if(camera.position.z<-48&&Math.abs(camera.position.x)<1.5){objectiveText.textContent='FACILITY EXIT REACHED';interactHint.style.display='none'}}
  const toPlayer=new THREE.Vector3(camera.position.x-creature.position.x,0,camera.position.z-creature.position.z);
  const distance=toPlayer.length();
