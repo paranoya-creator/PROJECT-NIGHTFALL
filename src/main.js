@@ -4,8 +4,8 @@ import './style.css';
 const app=document.querySelector('#app');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x080a0d);scene.fog=new THREE.FogExp2(0x080a0d,.034);
 const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.08,100);camera.position.set(0,1.68,8);
-const mobileDevice=matchMedia('(pointer:coarse)').matches||innerWidth<700;const renderer=new THREE.WebGLRenderer({antialias:!mobileDevice,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?1.35:1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;app.prepend(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0x82909e,0x171719,.28));
+const mobileDevice=matchMedia('(pointer:coarse)').matches||innerWidth<700;const renderer=new THREE.WebGLRenderer({antialias:!mobileDevice,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?1.35:1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.outputColorSpace=THREE.SRGBColorSpace;app.prepend(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0x82909e,0x171719,.34));const facilityKeyLight=new THREE.DirectionalLight(0x9ba9b5,.38);facilityKeyLight.position.set(-4,8,5);facilityKeyLight.castShadow=true;facilityKeyLight.shadow.mapSize.set(1024,1024);scene.add(facilityKeyLight);
 const flashlight=new THREE.SpotLight(0xe4edff,95,24,Math.PI/7,.55,1.25);camera.add(flashlight);flashlight.target.position.set(0,0,-1);camera.add(flashlight.target);scene.add(camera);
 const material=(c,r=.85,m=.05)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 
