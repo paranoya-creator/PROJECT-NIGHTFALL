@@ -12,12 +12,14 @@ Browser-based first-person 3D horror prototype using Three.js and Vite.
 - WASD / arrow keys: move
 - Mouse: look around
 - F: toggle flashlight
+- E: activate a nearby power relay
+- Touch: tap the on-screen relay prompt to interact
 - Shift: move faster
 - Touch: drag to look and use the on-screen joystick to move
 
 ## Current scope
-The repository contains the first playable 3D environment foundation: an industrial research-facility corridor, atmospheric lighting, fog, flashlight, first-person movement, mobile controls, a stalking creature, flashlight-based freezing and a proximity scare event.
+The repository contains the first playable 3D environment foundation: an industrial research-facility corridor, atmospheric lighting, fog, flashlight, first-person movement, mobile controls, a stalking creature, flashlight-based freezing and a proximity scare event, three power-relay objectives and an exit gate that opens after all relays are activated.
 
-This is an early prototype, not the finished game. Multiplayer for up to 8 players, spatial voice chat, multiplayer for up to 8 players, spatial voice chat, objectives, inventory, saving and public hosting are not implemented yet. The current creature behavior is an early prototype, not a full adaptive AI system.
+This is an early prototype, not the finished game. Multiplayer for up to 8 players, spatial voice chat, multiplayer for up to 8 players, spatial voice chat, objectives, inventory, saving and public hosting are not implemented yet. The current creature behavior is an early prototype, not a full adaptive AI system. The relay objective is a first single-player mission slice; it does not yet include multiplayer synchronization or persistent progress.
 
 **A Last Win Production**
