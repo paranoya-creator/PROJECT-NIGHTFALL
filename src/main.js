@@ -310,12 +310,21 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  }
  const nextX=camera.position.x+(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt;
  const nextZ=camera.position.z+(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt;
- const inArchive=nextX>4.05&&nextZ<-11.15&&nextZ>-20.85;
- const inObservation=nextX<-4.05&&nextZ<-31.15&&nextZ>-40.85;
- const inMedical=nextX>4.05&&nextZ<-39.15&&nextZ>-48.85;
- if(inArchive){camera.position.x=THREE.MathUtils.clamp(nextX,4.7,11.35);camera.position.z=THREE.MathUtils.clamp(nextZ,-20.25,-11.75);}
- else if(inObservation){camera.position.x=THREE.MathUtils.clamp(nextX,-11.35,-4.7);camera.position.z=THREE.MathUtils.clamp(nextZ,-40.25,-31.75);}
- else if(inMedical){camera.position.x=THREE.MathUtils.clamp(nextX,4.7,11.35);camera.position.z=THREE.MathUtils.clamp(nextZ,-48.25,-39.75);}
- else if((nextX>3.8&&((nextZ<-14.55&&nextZ>-17.45)||(nextZ<-42.55&&nextZ>-45.45)))||(nextX<-3.8&&nextZ<-37.45&&nextZ>-34.55)){camera.position.x=THREE.MathUtils.clamp(nextX,-4.7,4.7);camera.position.z=THREE.MathUtils.clamp(nextZ,-49.3,7.5);}
- else {camera.position.x=THREE.MathUtils.clamp(nextX,-3.8,3.8);camera.position.z=THREE.MathUtils.clamp(nextZ,-49.3,7.5);}camera.position.y=1.68+Math.sin(t*.008)*.012*(Math.abs(f)+Math.abs(s))}renderer.render(scene,camera)}requestAnimationFrame(animate);
+ const archiveDoor=nextZ<-14.55&&nextZ>-17.45;
+ const observationDoor=nextZ<-37.45&&nextZ>-34.55;
+ const medicalDoor=nextZ<-42.55&&nextZ>-45.45;
+ // Room-side collision permits entering and leaving through the same doorway.
+ if(camera.position.x>4.5){
+   if(nextX<4.7&&(archiveDoor||medicalDoor)){camera.position.x=nextX;camera.position.z=THREE.MathUtils.clamp(nextZ,-49.3,7.5);}
+   else if(camera.position.z<-39){camera.position.x=THREE.MathUtils.clamp(nextX,4.7,11.35);camera.position.z=THREE.MathUtils.clamp(nextZ,-48.25,-39.75);}
+   else {camera.position.x=THREE.MathUtils.clamp(nextX,4.7,11.35);camera.position.z=THREE.MathUtils.clamp(nextZ,-20.25,-11.75);}
+ }else if(camera.position.x<-4.5){
+   if(nextX>-4.7&&observationDoor){camera.position.x=nextX;camera.position.z=THREE.MathUtils.clamp(nextZ,-49.3,7.5);}
+   else {camera.position.x=THREE.MathUtils.clamp(nextX,-11.35,-4.7);camera.position.z=THREE.MathUtils.clamp(nextZ,-40.25,-31.75);}
+ }else if(nextX>4.05&&(archiveDoor||medicalDoor)){
+   camera.position.x=THREE.MathUtils.clamp(nextX,4.7,11.35);
+   camera.position.z=medicalDoor?THREE.MathUtils.clamp(nextZ,-48.25,-39.75):THREE.MathUtils.clamp(nextZ,-20.25,-11.75);
+ }else if(nextX<-4.05&&observationDoor){
+   camera.position.x=THREE.MathUtils.clamp(nextX,-11.35,-4.7);camera.position.z=THREE.MathUtils.clamp(nextZ,-40.25,-31.75);
+ }else {camera.position.x=THREE.MathUtils.clamp(nextX,-3.8,3.8);camera.position.z=THREE.MathUtils.clamp(nextZ,-49.3,7.5);}camera.position.y=1.68+Math.sin(t*.008)*.012*(Math.abs(f)+Math.abs(s))}renderer.render(scene,camera)}requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
