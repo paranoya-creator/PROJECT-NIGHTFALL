@@ -433,7 +433,7 @@ interactHint.addEventListener('click',activateNearestRelay);
 
 
 // HEALTH + CREATURE GRAB QUICK-TIME EVENT.
-let playerHealth=100,grabActive=false,grabTaps=0,grabTimer=0,playerDowned=false;
+let playerHealth=100,grabActive=false,grabTaps=0,grabTimer=0,grabStartedAt=0,playerDowned=false;
 const grabPanel=document.createElement('div');grabPanel.id='nightfall-grab';
 grabPanel.innerHTML='<section><small>THE CREATURE HAS GRABBED YOU</small><h2>BREAK FREE!</h2><p id="grab-instruction">TAP THE BUTTON REPEATEDLY!</p><div class="grab-track"><i id="grab-progress"></i></div><button type="button">STRUGGLE</button><small id="grab-count">0 / 12</small></section>';
 Object.assign(grabPanel.style,{position:'fixed',inset:'0',zIndex:'24',display:'none',alignItems:'center',justifyContent:'center',padding:'20px',background:'#080205dd',color:'#fff',font:'11px IBM Plex Mono,monospace',textAlign:'center'});
@@ -453,7 +453,7 @@ document.body.appendChild(healthHud);
 function refreshHealth(){document.querySelector('#health-value').textContent=playerHealth+'%';document.querySelector('#health-fill').style.width=playerHealth+'%';}
 function beginCreatureGrab(){
  if(grabActive||playerDowned||playerHidden||creatureMode==='cutscene')return;
- grabActive=true;grabTaps=0;grabTimer=5.2;creatureMode='grabbing';grabPanel.style.display='flex';
+ grabActive=true;grabTaps=0;grabTimer=5.2;grabStartedAt=performance.now();creatureMode='grabbing';grabPanel.style.display='flex';
  grabPanel.querySelector('#grab-count').textContent='0 / 12';
  grabPanel.querySelector('#grab-progress').style.width='0%';
  grabPanel.querySelector('#grab-instruction').textContent='TAP THE BUTTON 12 TIMES BEFORE TIME RUNS OUT!';
@@ -605,7 +605,7 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.si
  if(!playerHidden&&!grabActive&&!playerDowned&&creatureMode!=='cutscene'&&distance<1.65&&t-lastScare>5000){
   lastScare=t;beginCreatureGrab();
  }
- camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;let f=(playerHidden||grabActive||playerDowned)?0:(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-jy,s=(playerHidden||grabActive||playerDowned)?0:(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx;if(mikhailScenePlayed&&!mikhailDead){f=0;s=0;yaw=0;pitch=0}let l=Math.hypot(f,s)||1;f/=l;s/=l;const speed=keys.ShiftLeft||keys.ShiftRight?4.2:2.6;if(audioContext&&(Math.abs(f)+Math.abs(s))>.08){
+ camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;camera.rotation.z=grabActive?Math.sin(t*.035)*.045:0;let f=(playerHidden||grabActive||playerDowned)?0:(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-jy,s=(playerHidden||grabActive||playerDowned)?0:(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx;if(mikhailScenePlayed&&!mikhailDead){f=0;s=0;yaw=0;pitch=0}let l=Math.hypot(f,s)||1;f/=l;s/=l;const speed=keys.ShiftLeft||keys.ShiftRight?4.2:2.6;if(audioContext&&(Math.abs(f)+Math.abs(s))>.08){
    stepTimer-=dt;
    if(stepTimer<=0){soundPulse(58,.075,.035);stepTimer=keys.ShiftLeft||keys.ShiftRight?.31:.48;}
  }
@@ -631,5 +631,5 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.si
  flashlightProp.position.x=.34+Math.sin(t*.009)*.018*moving;
  flashlightProp.position.y=-.29+Math.abs(Math.sin(t*.012))*.018*moving;
  flashlightProp.rotation.z=-.12+Math.sin(t*.009)*.025*moving;
- camera.position.y=1.68+Math.sin(t*.008)*.012*moving}renderer.render(scene,camera)}requestAnimationFrame(animate);
+ camera.position.y=1.68+Math.sin(t*.008)*.012*moving+(grabActive?Math.sin(t*.045)*.045:0)}renderer.render(scene,camera)}requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
