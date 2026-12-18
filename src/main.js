@@ -188,7 +188,8 @@ for(const side of [-1,1]){
  const leg=creaturePart(new THREE.CylinderGeometry(.13,.2,1.35,8),skin,side*.25,.68,0,1,1,1);leg.rotation.z=side*.08;limbs.push(leg);
 }
 creature.position.set(0,0,-38);scene.add(creature);
-let creatureMode='waiting',creatureClock=0,lastScare=0,creatureSearchStage=0,creatureSearchTimer=0;
+let creatureMode='waiting',creatureClock=0,lastScare=0,creatureSearchStage=0,creatureSearchTimer=0,noiseInvestigationTimer=0;
+const lastNoisePosition=new THREE.Vector3();
 const scare=document.createElement('div');scare.id='nightfall-scare';scare.innerHTML='<div>IT FOUND YOU</div><small>KEEP MOVING</small>';
 Object.assign(scare.style,{position:'fixed',inset:'0',zIndex:'8',display:'none',alignItems:'center',justifyContent:'center',flexDirection:'column',background:'#65050bd9',color:'#fff',font:'800 clamp(38px,10vw,90px) Barlow Condensed, sans-serif',letterSpacing:'5px',textShadow:'0 0 25px #ff001e',pointerEvents:'none'});
 scare.querySelector('small').style.cssText='font:10px IBM Plex Mono,monospace;letter-spacing:4px;margin-top:18px';
@@ -400,7 +401,7 @@ Object.assign(inventoryPanel.style,{position:'fixed',left:'18px',top:'78px',zInd
 inventoryPanel.querySelector('b').style.cssText='color:#a94a50;font-size:8px;letter-spacing:2px;margin-bottom:2px';
 document.body.appendChild(inventoryPanel);
 function refreshInventory(){document.querySelector('#inv-keycard').textContent='ACCESS CARD: '+(keycardCollected?'FOUND':'—');document.querySelector('#inv-medkit').textContent='MED KIT: '+medkitCharges;}
-function emitNoise(radius,label){if(playerHidden||creatureMode==='cutscene'||creatureMode==='frozen')return;const d=camera.position.distanceTo(creature.position);if(d<=radius){if(creatureMode==='waiting'||creatureMode==='searching')creatureMode='hunting';objectiveText.textContent='THE CREATURE HEARD '+label+' — MOVE!';soundPulse(42,.3,.1);}}
+function emitNoise(radius,label){if(playerHidden||creatureMode==='cutscene'||creatureMode==='frozen')return;const d=camera.position.distanceTo(creature.position);if(d<=radius){lastNoisePosition.set(camera.position.x,0,camera.position.z);noiseInvestigationTimer=0;creatureMode='investigating';objectiveText.textContent='THE CREATURE IS INVESTIGATING THE NOISE — HIDE!';soundPulse(42,.3,.1);}}
 const keycard=new THREE.Group();keycard.position.set(8.35,.72,-13.1);scene.add(keycard);
 const cardBody=new THREE.Mesh(new THREE.BoxGeometry(.34,.035,.23),material(0x9a343b,.38,.55));cardBody.rotation.z=-.12;keycard.add(cardBody);
 const cardChip=new THREE.Mesh(new THREE.BoxGeometry(.075,.012,.07),material(0xc5b887,.3,.7));cardChip.position.set(-.07,.024,0);keycard.add(cardChip);
@@ -547,6 +548,11 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  const sprinting=!!(keys.ShiftLeft||keys.ShiftRight);const hearingRange=sprinting?31:24;if(!playerHidden&&distance<hearingRange&&creatureMode==='waiting')creatureMode='hunting';
  if(!playerHidden&&illuminated&&creatureMode==='hunting')creatureMode='frozen';
  if(!playerHidden&&!illuminated&&creatureMode==='frozen')creatureMode='hunting';
+ if(creatureMode==='investigating'){
+  const target=lastNoisePosition.clone();const delta=target.sub(creature.position);delta.y=0;
+  if(delta.length()>1.05){delta.normalize();creature.position.x+=delta.x*1.28*dt;creature.position.z+=delta.z*1.28*dt;creature.rotation.y=Math.atan2(delta.x,delta.z);}
+  else {noiseInvestigationTimer+=dt;creature.rotation.y+=Math.sin(t*.004)*.008;if(noiseInvestigationTimer>3.2){creatureMode=playerHidden?'waiting':'hunting';noiseInvestigationTimer=0;soundPulse(34,.32,.07);}}
+ }
  if(creatureMode==='searching'){
   const target=creatureSearchStage===0?new THREE.Vector3(4.35,0,-16.05):new THREE.Vector3(8.65,0,-19.35);
   const delta=target.clone().sub(creature.position);delta.y=0;
@@ -606,10 +612,10 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.si
  const breath=1+Math.sin(creatureClock*2.7)*.025;
  creature.scale.set(1,breath,1);
  creature.rotation.z=creatureMode==='hunting'?Math.sin(creatureClock*4.5)*.035:Math.sin(creatureClock*1.4)*.012;
- if(creature.children[1]){creature.children[1].rotation.x=creatureMode==='frozen'?-0.12:Math.sin(creatureClock*1.8)*.055;creature.children[1].rotation.y=creatureMode==='searching'?Math.sin(creatureSearchTimer*3.2)*.55:Math.sin(creatureClock*1.1)*.08;}
+ if(creature.children[1]){creature.children[1].rotation.x=creatureMode==='frozen'?-0.12:Math.sin(creatureClock*1.8)*.055;creature.children[1].rotation.y=creatureMode==='searching'?Math.sin(creatureSearchTimer*3.2)*.55:creatureMode==='investigating'?Math.sin(noiseInvestigationTimer*4.5)*.62:Math.sin(creatureClock*1.1)*.08;}
  eyeMat.color.setHSL(.985,.95,.48+Math.sin(creatureClock*5)*.12);
  for(const relay of relayData){if(!relay.active)relay.lamp.material.emissiveIntensity=.75+Math.sin(t*.006+relay.group.position.z)*.5;}
- if(creatureMode==='hunting'){creature.position.y=Math.sin(creatureClock*7)*.035;limbs.forEach((limb,i)=>limb.rotation.x=Math.sin(creatureClock*9+i*Math.PI)*.35);}
+ if(creatureMode==='hunting'||creatureMode==='investigating'){creature.position.y=Math.sin(creatureClock*7)*.035;limbs.forEach((limb,i)=>limb.rotation.x=Math.sin(creatureClock*(creatureMode==='investigating'?6.5:9)+i*Math.PI)*.28);}
  else {limbs.forEach(limb=>limb.rotation.x=0);}
  if(grabActive){const gp=(performance.now()-grabStartedAt)/1000;creature.rotation.y=Math.atan2(camera.position.x-creature.position.x,camera.position.z-creature.position.z);creature.rotation.z=Math.sin(gp*13)*.045;limbs[0].rotation.x=-1.05+Math.sin(gp*15)*.18;limbs[1].rotation.x=-1.05-Math.sin(gp*15)*.18;limbs[0].rotation.z=-.78;limbs[1].rotation.z=.78;creature.position.y=Math.abs(Math.sin(gp*12))*.055;}
  if(!playerHidden&&!grabActive&&!playerDowned&&creatureMode!=='cutscene'&&distance<1.65&&t-lastScare>5000){
