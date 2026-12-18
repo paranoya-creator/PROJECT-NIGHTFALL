@@ -235,6 +235,7 @@ for(const side of [-1,1]){
 }
 creature.position.set(0,0,-38);scene.add(creature);
 let creatureMode='waiting',creatureClock=0,lastScare=0,creatureSearchStage=0,creatureSearchTimer=0,noiseInvestigationTimer=0,creatureStaggerTimer=0;
+let creatureModeBeforeFreeze='hunting';
 const lastNoisePosition=new THREE.Vector3();
 // Door-aware navigation keeps the creature inside the facility layout.
 // Side rooms can only be entered through their actual corridor openings.
@@ -757,10 +758,12 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  }
  const viewDir=new THREE.Vector3();camera.getWorldDirection(viewDir);
  const toMonster=new THREE.Vector3(creature.position.x-camera.position.x,creature.position.y+1.6-camera.position.y,creature.position.z-camera.position.z).normalize();
- const illuminated=flashlight.visible&&distance<19&&viewDir.dot(toMonster)>.88;
+ const illuminated=flashlight.visible&&distance<21&&viewDir.dot(toMonster)>.88;
  const sprinting=injuryLevel==='none'&&!!(keys.ShiftLeft||keys.ShiftRight);
- if(!playerHidden&&illuminated&&creatureMode==='hunting')creatureMode='frozen';
- if(!playerHidden&&!illuminated&&creatureMode==='frozen')creatureMode='hunting';
+ // The beam can interrupt both pursuit and sound investigation; preserve the
+ // previous state so the creature resumes the same search instead of cheating.
+ if(!playerHidden&&illuminated&&(creatureMode==='hunting'||creatureMode==='investigating')){creatureModeBeforeFreeze=creatureMode;creatureMode='frozen';}
+ if(!playerHidden&&!illuminated&&creatureMode==='frozen')creatureMode=creatureModeBeforeFreeze;
  if(creatureMode==='investigating'){
   const target=lastNoisePosition.clone();const delta=target.sub(creature.position);delta.y=0;
   if(delta.length()>1.05){moveCreatureToward(lastNoisePosition.x,lastNoisePosition.z,1.28,dt);}
