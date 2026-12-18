@@ -188,7 +188,7 @@ for(const side of [-1,1]){
  const leg=creaturePart(new THREE.CylinderGeometry(.13,.2,1.35,8),skin,side*.25,.68,0,1,1,1);leg.rotation.z=side*.08;limbs.push(leg);
 }
 creature.position.set(0,0,-38);scene.add(creature);
-let creatureMode='waiting',creatureClock=0,lastScare=0,creatureSearchStage=0,creatureSearchTimer=0,noiseInvestigationTimer=0;
+let creatureMode='waiting',creatureClock=0,lastScare=0,creatureSearchStage=0,creatureSearchTimer=0,noiseInvestigationTimer=0,creatureStaggerTimer=0;
 const lastNoisePosition=new THREE.Vector3();
 // Door-aware navigation keeps the creature inside the facility layout.
 // Side rooms can only be entered through their actual corridor openings.
@@ -504,7 +504,7 @@ function struggle(){
   grabActive=false;grabPanel.style.display='none';
   const damage=medkitCharges>0?10:25;if(medkitCharges>0){medkitCharges=0;refreshInventory();}
   playerHealth=Math.max(0,playerHealth-damage);refreshHealth();
-  creature.position.set(0,0,-38);creatureMode='waiting';lastScare=performance.now();
+  const retreat=new THREE.Vector3(creature.position.x-camera.position.x,0,creature.position.z-camera.position.z);if(retreat.lengthSq()<.01)retreat.set(0,0,-1);retreat.normalize();creature.position.addScaledVector(retreat,1.8);creatureMode='staggered';creatureStaggerTimer=1.35;lastScare=performance.now();
   objectiveText.textContent='YOU BROKE FREE — '+damage+'% HEALTH LOST';
   camera.position.x+=Math.sin(yaw)*1.1;camera.position.z+=Math.cos(yaw)*1.1;
   soundPulse(58,.3,.13);
@@ -584,6 +584,7 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
   if(delta.length()>1.05){moveCreatureToward(lastNoisePosition.x,lastNoisePosition.z,1.28,dt);}
   else {noiseInvestigationTimer+=dt;creature.rotation.y+=Math.sin(t*.004)*.008;if(noiseInvestigationTimer>3.2){creatureMode=playerHidden?'waiting':'hunting';noiseInvestigationTimer=0;soundPulse(34,.32,.07);}}
  }
+ if(creatureMode==='staggered'){creatureStaggerTimer-=dt;if(creatureStaggerTimer<=0){creatureStaggerTimer=0;creatureMode='waiting';creature.rotation.z=0;}}
  if(creatureMode==='searching'){
   const target=creatureSearchStage===0?new THREE.Vector3(4.35,0,-16.05):new THREE.Vector3(8.65,0,-19.35);
   const delta=target.clone().sub(creature.position);delta.y=0;
@@ -642,7 +643,7 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.si
  // Procedural creature animation: breathing, head tracking, eye pulse and weighted gait.
  const breath=1+Math.sin(creatureClock*2.7)*.025;
  creature.scale.set(1,breath,1);
- creature.rotation.z=creatureMode==='hunting'?Math.sin(creatureClock*4.5)*.035:Math.sin(creatureClock*1.4)*.012;
+ creature.rotation.z=creatureMode==='staggered'?Math.sin(creatureClock*18)*.12:creatureMode==='hunting'?Math.sin(creatureClock*4.5)*.035:Math.sin(creatureClock*1.4)*.012;
  if(creature.children[1]){creature.children[1].rotation.x=creatureMode==='frozen'?-0.12:Math.sin(creatureClock*1.8)*.055;creature.children[1].rotation.y=creatureMode==='searching'?Math.sin(creatureSearchTimer*3.2)*.55:creatureMode==='investigating'?Math.sin(noiseInvestigationTimer*4.5)*.62:Math.sin(creatureClock*1.1)*.08;}
  eyeMat.color.setHSL(.985,.95,.48+Math.sin(creatureClock*5)*.12);
  for(const relay of relayData){if(!relay.active)relay.lamp.material.emissiveIntensity=.75+Math.sin(t*.006+relay.group.position.z)*.5;}
