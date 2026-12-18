@@ -57,6 +57,29 @@ const generatorStrip=box(1.4,.08,.42,-8.55,3.56,-25,material(0x9b343b,.3),false)
 const generatorPipe=material(0x51585a,.42,.72);
 for(let x of [-10.8,-10.25]){const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,8.2,8),generatorPipe);pipe.rotation.x=Math.PI/2;pipe.position.set(x,3.35,-25);scene.add(pipe);}
 const generatorLabel=box(1.5,.26,.05,-11.78,2.65,-25,red,false);
+
+ // ACCESSIBLE DECONTAMINATION ROOM 05 — a sealed airlock chamber beside the generator wing.
+ box(7.5,.3,9.5,8.25,-.18,-25,floor,false);
+ box(7.5,.3,9.5,8.25,3.8,-25,concrete,false);
+ box(.3,4,9.5,12,1.8,-25,concrete);
+ box(7.5,4,.3,8.25,1.8,-29.75,concrete);
+ box(7.5,4,.3,8.25,1.8,-20.25,concrete);
+ box(.28,4,.22,4.5,1.8,-26.35,metal);box(.28,4,.22,4.5,1.8,-23.65,metal);
+ box(.3,.28,2.9,4.5,3.72,-25,metal);
+ const deconRoom=new THREE.Group();deconRoom.position.set(8.35,0,-25);scene.add(deconRoom);
+ const airlockFrame=new THREE.Mesh(new THREE.BoxGeometry(2.15,2.8,.18),metal);airlockFrame.position.set(-2.2,1.4,-3.15);deconRoom.add(airlockFrame);
+ const airlockInner=new THREE.Mesh(new THREE.BoxGeometry(1.72,2.42,.08),material(0x252a2b,.48,.5));airlockInner.position.set(-2.2,1.4,-3.04);deconRoom.add(airlockInner);
+ for(let i=0;i<4;i++){const nozzle=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.72,8),metal);nozzle.position.set(-2.2+i*.34,2.45,-2.88);deconRoom.add(nozzle);}
+ const deconBench=new THREE.Mesh(new THREE.BoxGeometry(2.35,.16,.62),metal);deconBench.position.set(1.05,.82,1.45);deconRoom.add(deconBench);
+ for(let i=0;i<3;i++){const leg=new THREE.Mesh(new THREE.BoxGeometry(.09,.8,.09),metal);leg.position.set(.1+i*.95,.4,1.45);deconRoom.add(leg);}
+ const washTank=new THREE.Mesh(new THREE.CylinderGeometry(.42,.48,1.45,12),material(0x485153,.3,.65));washTank.position.set(2.65,.78,-1.15);deconRoom.add(washTank);
+ const washLid=new THREE.Mesh(new THREE.CylinderGeometry(.46,.46,.12,12),metal);washLid.position.set(2.65,1.56,-1.15);deconRoom.add(washLid);
+ const deconFan=new THREE.Group();deconFan.position.set(0,3.15,0);deconRoom.add(deconFan);
+ const deconFanHub=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.18,12),metal);deconFanHub.rotation.x=Math.PI/2;deconFan.add(deconFanHub);
+ for(let i=0;i<4;i++){const blade=new THREE.Mesh(new THREE.BoxGeometry(.09,.62,.045),metal);blade.position.y=.36;blade.rotation.z=i*Math.PI/2;deconFan.add(blade);}
+ const deconWarning=new THREE.PointLight(0xb72d36,.75,5,2);deconWarning.position.set(0,2.55,-2.9);deconRoom.add(deconWarning);
+ const deconSign=box(1.45,.32,.06,8.35,2.72,-20.08,red,false);
+
 // ACCESSIBLE MEDICAL ROOM 03 — abandoned treatment bay with a damaged gurney.
 box(7.5,.3,9.5,8.25,-.18,-44,floor,false);
 box(7.5,.3,9.5,8.25,3.8,-44,concrete,false);
@@ -216,6 +239,7 @@ const lastNoisePosition=new THREE.Vector3();
 // Side rooms can only be entered through their actual corridor openings.
 function facilityZone(x,z){
  if(x>4.65&&z<-11.6&&z>-20.4)return 'archive';
+ if(x>4.65&&z<-20.6&&z>-29.4)return 'decontamination';
  if(x<-4.65&&z<-20.6&&z>-29.4)return 'generator';
  if(x>4.65&&z<-39.6&&z>-48.4)return 'medical';
  if(x<-4.65&&z<-31.6&&z>-40.4)return 'observation';
@@ -223,6 +247,7 @@ function facilityZone(x,z){
 }
 const facilityDoors={
  archive:{outer:new THREE.Vector3(4.12,0,-16),inner:new THREE.Vector3(4.92,0,-16)},
+ decontamination:{outer:new THREE.Vector3(4.12,0,-25),inner:new THREE.Vector3(4.92,0,-25)},
  generator:{outer:new THREE.Vector3(-4.12,0,-25),inner:new THREE.Vector3(-4.92,0,-25)},
  medical:{outer:new THREE.Vector3(4.12,0,-44),inner:new THREE.Vector3(4.92,0,-44)},
  observation:{outer:new THREE.Vector3(-4.12,0,-36),inner:new THREE.Vector3(-4.92,0,-36)}
@@ -640,7 +665,7 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  specimen.position.y=.35+Math.sin(t*.0017)*.035;
  chamberLight.intensity=.55+Math.sin(t*.0021)*.28;
  // The abandoned treatment bay still has a weak, unstable power circuit.
- ventFan.rotation.y=t*.00075;generatorFan.rotation.x=t*.0018;generatorGlow.intensity=.55+Math.max(0,Math.sin(t*.005))*.65;
+ ventFan.rotation.y=t*.00075;generatorFan.rotation.x=t*.0018;generatorGlow.intensity=.55+Math.max(0,Math.sin(t*.005))*.65;deconFan.rotation.z=t*.0011;deconWarning.intensity=.35+Math.max(0,Math.sin(t*.0047))*.85;
  const medFlicker=.72+.28*Math.sin(t*.0041)+.12*Math.sin(t*.017);
  medicalLamp.intensity=Math.max(.12,1.05*medFlicker);
  medicalAlarm.intensity=Math.max(0,Math.sin(t*.0032)>0.88?1.7:0);
@@ -703,20 +728,22 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.si
  const nextZ=camera.position.z+(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt;
  const archiveDoor=nextZ<-14.55&&nextZ>-17.45;
  const generatorDoor=nextZ<-23.75&&nextZ>-26.25;
+ const deconDoor=generatorDoor;
  const observationDoor=nextZ<-37.45&&nextZ>-34.55;
  const medicalDoor=nextZ<-42.55&&nextZ>-45.45;
  // Room-side collision permits entering and leaving through the same doorway.
  if(camera.position.x>4.5){
-   if(nextX<4.7&&(archiveDoor||medicalDoor)){camera.position.x=nextX;camera.position.z=THREE.MathUtils.clamp(nextZ,-49.3,7.5);}
+   if(nextX<4.7&&(archiveDoor||medicalDoor||deconDoor)){camera.position.x=nextX;camera.position.z=THREE.MathUtils.clamp(nextZ,-49.3,7.5);}
    else if(camera.position.z<-39){camera.position.x=THREE.MathUtils.clamp(nextX,4.7,11.35);camera.position.z=THREE.MathUtils.clamp(nextZ,-48.25,-39.75);}
+   else if(camera.position.z<-20.25&&camera.position.z>-29.75){camera.position.x=THREE.MathUtils.clamp(nextX,4.7,11.35);camera.position.z=THREE.MathUtils.clamp(nextZ,-29.25,-20.75);}
    else {camera.position.x=THREE.MathUtils.clamp(nextX,4.7,11.35);camera.position.z=THREE.MathUtils.clamp(nextZ,-20.25,-11.75);}
  }else if(camera.position.x<-4.5){
    if(nextX>-4.7&&(observationDoor||generatorDoor)){camera.position.x=nextX;camera.position.z=THREE.MathUtils.clamp(nextZ,-49.3,7.5);}
    else if(camera.position.z<-20.25&&camera.position.z>-29.75){camera.position.x=THREE.MathUtils.clamp(nextX,-11.35,-4.7);camera.position.z=THREE.MathUtils.clamp(nextZ,-29.25,-20.75);}
    else {camera.position.x=THREE.MathUtils.clamp(nextX,-11.35,-4.7);camera.position.z=THREE.MathUtils.clamp(nextZ,-40.25,-31.75);}
- }else if(nextX>4.05&&(archiveDoor||medicalDoor)){
+ }else if(nextX>4.05&&(archiveDoor||medicalDoor||deconDoor)){
    camera.position.x=THREE.MathUtils.clamp(nextX,4.7,11.35);
-   camera.position.z=medicalDoor?THREE.MathUtils.clamp(nextZ,-48.25,-39.75):THREE.MathUtils.clamp(nextZ,-20.25,-11.75);
+   camera.position.z=medicalDoor?THREE.MathUtils.clamp(nextZ,-48.25,-39.75):deconDoor?THREE.MathUtils.clamp(nextZ,-29.25,-20.75):THREE.MathUtils.clamp(nextZ,-20.25,-11.75);
  }else if(nextX<-4.05&&(observationDoor||generatorDoor)){
    camera.position.x=THREE.MathUtils.clamp(nextX,-11.35,-4.7);camera.position.z=generatorDoor?THREE.MathUtils.clamp(nextZ,-29.25,-20.75):THREE.MathUtils.clamp(nextZ,-40.25,-31.75);
  }else {camera.position.x=THREE.MathUtils.clamp(nextX,-3.8,3.8);camera.position.z=THREE.MathUtils.clamp(nextZ,-49.3,7.5);}const moving=Math.min(1,Math.abs(f)+Math.abs(s));
