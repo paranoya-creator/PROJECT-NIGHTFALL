@@ -154,3 +154,5 @@ body:not(.game-started) #nightfall-health,body:not(.game-started) #mobile-vitals
  body.game-started #joystick{display:block}
  body.game-started #mobile-run{display:grid}
 }
+
+@media(pointer:coarse){#interact-hint{display:none!important}}
