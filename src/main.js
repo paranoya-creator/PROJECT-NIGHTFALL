@@ -99,7 +99,7 @@ function createHumanoid({coatColor=0x343b3e,skinColor=0x9a796a,hairColor=0x17171
  return {root,parts};
 }
 const menuCharacter=createHumanoid({scientist:true,coatColor:0x30383b,skinColor:0x927c70,hairColor:0x202024});
-const menuNpc=menuCharacter.root;menuNpc.position.set(0,0,-7.2);menuNpc.rotation.y=Math.PI;scene.add(menuNpc);
+const menuNpc=menuCharacter.root;menuNpc.position.set(0,0,-7.2);menuNpc.rotation.y=0;scene.add(menuNpc);
 const menuRim=new THREE.SpotLight(0x91a3b7,32,12,Math.PI/4,.7,1.4);menuRim.position.set(-2.2,3.3,-4.5);menuRim.target=menuNpc;scene.add(menuRim);
 const menuFill=new THREE.PointLight(0x8c2630,1.2,7);menuFill.position.set(.4,2.1,-6);scene.add(menuFill);
 
