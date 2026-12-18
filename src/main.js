@@ -344,13 +344,23 @@ joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(j
 document.querySelector('#start').addEventListener('click',()=>{
  startSoundscape();
  const title=document.querySelector('#intro');title.style.opacity='0';setTimeout(()=>title.remove(),850);
- const opening=document.querySelector('#opening-cinematic');opening.classList.add('play');
+ const opening=document.querySelector('#opening-cinematic');
+ const caption=opening.querySelector('.cinema-caption');
+ opening.classList.add('play');
  opening.setAttribute('aria-hidden','false');
- // The opening film plays before control is handed to the player.
+ caption.style.animation='none';caption.style.opacity='1';
+ const setBeat=(phase,line)=>{opening.classList.remove('phase-scrape','phase-corridor','phase-eyes','phase-slam','phase-chase','phase-lock');opening.classList.add(phase);caption.textContent=line;};
+ // A short sequence of story beats before first-person control begins.
+ setTimeout(()=>{setBeat('phase-scrape','A METAL SCRAPE ECHOES FROM INSIDE.');soundPulse(128,.42,.12);},6000);
+ setTimeout(()=>{setBeat('phase-corridor','THE ENTRY CORRIDOR IS NOT EMPTY.');soundPulse(74,.28,.08);},8200);
+ setTimeout(()=>{setBeat('phase-eyes','SOMETHING IS WATCHING.');soundPulse(54,.58,.14);},10200);
+ setTimeout(()=>{setBeat('phase-slam','THE DOORS SLAM SHUT.');soundPulse(38,.62,.2);},12100);
+ setTimeout(()=>{setBeat('phase-chase','RUN. DON'T LET IT CATCH YOU.');soundPulse(96,.18,.12);setTimeout(()=>soundPulse(62,.2,.12),240);},13700);
+ setTimeout(()=>{setBeat('phase-lock','THEY BARRICADE THE DOOR. THE NIGHT BEGINS.');soundPulse(43,.55,.16);},15200);
  setTimeout(()=>{
    opening.classList.add('fade-out');
    setTimeout(()=>{opening.remove();started=true;document.querySelector('#hud').style.opacity='1';document.querySelector('#crosshair').style.opacity='.8';if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.();},850);
- },9000);
+ },17200);
 });
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&started){yaw-=e.movementX*.0022;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0022,-1.2,1.2)}});
 let previous=performance.now();function animate(t){requestAnimationFrame(animate);const dt=Math.min((t-previous)/1000,.04);previous=t;if(started){
