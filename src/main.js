@@ -7,6 +7,8 @@ const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.08,100);came
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;app.prepend(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0x82909e,0x171719,.28));
 const flashlight=new THREE.SpotLight(0xe4edff,95,24,Math.PI/7,.55,1.25);camera.add(flashlight);flashlight.target.position.set(0,0,-1);camera.add(flashlight.target);scene.add(camera);
+const material=(c,r=.85,m=.05)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const concrete=material(0x34383b),floor=material(0x242729),metal=material(0x555b5e,.45,.65),red=material(0x6f171d,.5,.2),dark=material(0x111416);
 // Visible first-person flashlight prop, attached to the camera and animated while walking.
 const flashlightProp=new THREE.Group();camera.add(flashlightProp);flashlightProp.position.set(.34,-.29,-.58);flashlightProp.rotation.set(-.08,-.12,-.12);
 const torchBody=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,.36,12),material(0x25292b,.38,.72));torchBody.rotation.x=-Math.PI/2;torchBody.castShadow=true;flashlightProp.add(torchBody);
@@ -14,8 +16,6 @@ const torchGrip=new THREE.Mesh(new THREE.CylinderGeometry(.076,.076,.13,12),mate
 const torchHead=new THREE.Mesh(new THREE.CylinderGeometry(.095,.075,.09,12),material(0x62686a,.3,.78));torchHead.rotation.x=-Math.PI/2;torchHead.position.z=-.205;flashlightProp.add(torchHead);
 const torchLens=new THREE.Mesh(new THREE.CircleGeometry(.071,16),new THREE.MeshBasicMaterial({color:0xcbdcff}));torchLens.position.z=-.253;flashlightProp.add(torchLens);
 const torchSwitch=new THREE.Mesh(new THREE.BoxGeometry(.045,.018,.055),material(0x8e252b,.45,.3));torchSwitch.position.set(0,.071,.025);flashlightProp.add(torchSwitch);
-const material=(c,r=.85,m=.05)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-const concrete=material(0x34383b),floor=material(0x242729),metal=material(0x555b5e,.45,.65),red=material(0x6f171d,.5,.2),dark=material(0x111416);
 function box(w,h,d,x,y,z,mat,cast=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;scene.add(o);return o}
 box(9,.3,65,0,-.18,-21,floor,false);box(9,.3,65,0,3.8,-21,concrete,false);// West wall opening connects to a second walkable observation room.
 box(.35,4,46.1,-4.5,1.8,-11.55,concrete);box(.35,4,16.1,-4.5,1.8,-45.45,concrete); 
