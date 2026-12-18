@@ -281,7 +281,7 @@ daughterPhoto.position.set(.37,1.48,-.24);daughterPhoto.rotation.y=-.2;mikhail.a
 const photoFrame=new THREE.Mesh(new THREE.BoxGeometry(.27,.34,.035),metal);daughterPhoto.add(photoFrame);
 const photoFace=new THREE.Mesh(new THREE.CircleGeometry(.075,12),material(0xb9a18b));photoFace.position.z=.021;daughterPhoto.add(photoFace);
 const mikhailLight=new THREE.PointLight(0xb6c4c0,.42,3);mikhailLight.position.set(9.5,2.2,-43.1);scene.add(mikhailLight);
-let mikhailRescued=false,mikhailScenePlayed=false,mikhailDead=false,mikhailTime=0;
+let mikhailRescued=false,mikhailScenePlayed=false,mikhailDead=false,mikhailTime=0,mikhailImpactPlayed=false;
 const mikhailPanel=document.createElement('div');mikhailPanel.id='mikhail-dialogue';
 mikhailPanel.innerHTML='<section><small>LAST WIN // RESEARCH FACILITY</small><h2>DR. MIKHAIL</h2><p>“You came back for me… I thought the lower wing had already been sealed. My daughter is waiting outside this place. I have to get you to the exit.”</p><p class="record-copy">He shows you a small photograph. “If I do not make it, tell her that her father loves her. The creature follows sound. Stay close, and do not let it separate you.”</p><button type="button">HELP MIKHAIL</button></section>';
 Object.assign(mikhailPanel.style,{position:'fixed',inset:'0',zIndex:'14',display:'none',alignItems:'center',justifyContent:'center',padding:'22px',background:'#020506ed',color:'#e5e0d5',font:'12px IBM Plex Mono,monospace'});
@@ -305,7 +305,7 @@ Object.assign(mikhailCutscene.style,{position:'fixed',inset:'0',zIndex:'20',disp
 document.body.appendChild(mikhailCutscene);
 function beginMikhailAttack(){
  if(mikhailScenePlayed||!mikhailRescued)return;
- mikhailScenePlayed=true;mikhailTime=0;creatureMode='cutscene';
+ mikhailScenePlayed=true;mikhailTime=0;mikhailImpactPlayed=false;creatureMode='cutscene';
  // Place the attack in front of the player's first-person camera and lock the shot.
  camera.position.set(0,1.68,-47.25);yaw=0;pitch=0;
  creature.position.set(0,0,-49.0);
@@ -422,7 +422,34 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  if(capsuleOpenTime>2.1){capsuleOpening=false;capsuleGlass.visible=false;capsuleStatus.intensity=.25;objectiveText.textContent='DR. MIKHAIL RESCUED — RESTORE THE POWER';}
 }
 if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.sin(t*.002)*.012;mikhailHead.rotation.y=Math.sin(t*.0012)*.08;}
- if(mikhailScenePlayed&&!mikhailDead){mikhailTime+=dt;const p=THREE.MathUtils.clamp(mikhailTime/3.2,0,1);creature.position.z=THREE.MathUtils.lerp(-49.0,-48.45,p);creature.position.x=Math.sin(p*Math.PI)*.38;creature.rotation.y=Math.PI; mikhail.position.z=-48.15; mikhailArms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.18+p*.75);a.rotation.x=-p*.55;});mikhail.rotation.x=p*.22; if(mikhailTime>1.8)mikhailCutscene.querySelector('.scene-line').textContent='MIKHAIL: “TELL MY DAUGHTER… HER FATHER LOVES HER.”';if(mikhailTime>2.7){mikhail.rotation.x=1.25;mikhail.position.y=-.18;mikhailDead=true;creatureMode='waiting';creature.position.set(0,0,-42.5);mikhailCutscene.querySelector('.scene-line').textContent='MIKHAIL SACRIFICED HIMSELF. GET OUT.';objectiveText.textContent='MIKHAIL IS GONE — REACH THE EXIT';setTimeout(()=>{mikhailCutscene.style.display='none';},2600);}}
+ if(mikhailScenePlayed&&!mikhailDead){
+ mikhailTime+=dt;
+ const approach=THREE.MathUtils.smoothstep(mikhailTime,.15,1.35);
+ const strike=THREE.MathUtils.smoothstep(mikhailTime,1.35,2.05);
+ creature.position.z=THREE.MathUtils.lerp(-50.15,-48.5,approach);
+ creature.position.x=Math.sin(approach*Math.PI)*.22;creature.rotation.y=Math.PI;
+ mikhail.position.z=-48.15;
+ mikhailArms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.18+approach*.55+strike*.5);a.rotation.x=-approach*.35-strike*.8;});
+ if(mikhailTime<1.35){mikhailCutscene.querySelector('.scene-line').textContent='MIKHAIL: “RUN! I WILL HOLD IT BACK!”';}
+ else if(mikhailTime<2.25){
+   mikhailCutscene.querySelector('.scene-line').textContent='THE CREATURE SLAMS INTO MIKHAIL.';
+   camera.position.x=Math.sin(mikhailTime*38)*.055;camera.position.y=1.68+Math.sin(mikhailTime*31)*.045;
+   if(!mikhailImpactPlayed){mikhailImpactPlayed=true;soundPulse(42,.42,.2);soundPulse(58,.28,.1);}
+ }
+ else if(mikhailTime<3.65){
+   mikhail.rotation.x=THREE.MathUtils.lerp(0,.72,THREE.MathUtils.smoothstep(mikhailTime,2.25,3.65));
+   mikhail.position.y=-THREE.MathUtils.smoothstep(mikhailTime,2.25,3.65)*.2;
+   mikhailCutscene.querySelector('.scene-line').textContent='MIKHAIL: “TELL MY DAUGHTER… HER FATHER LOVES HER.”';
+ }
+ else {
+   mikhail.rotation.x=1.28;mikhail.position.y=-.2;mikhailDead=true;
+   camera.position.x=0;camera.position.y=1.68;
+   creatureMode='waiting';creature.position.set(0,0,-42.5);
+   mikhailCutscene.querySelector('.scene-line').textContent='MIKHAIL IS GONE. HIS LAST WORDS ECHO IN THE DARK.';
+   objectiveText.textContent='MIKHAIL IS GONE — REACH THE EXIT';
+   setTimeout(()=>{mikhailCutscene.style.display='none';},3200);
+ }
+}
  // Procedural creature animation: breathing, head tracking, eye pulse and weighted gait.
  const breath=1+Math.sin(creatureClock*2.7)*.025;
  creature.scale.set(1,breath,1);
