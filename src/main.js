@@ -88,8 +88,8 @@ function createHumanoid({coatColor=0x343b3e,skinColor=0x9a796a,hairColor=0x17171
  for(let i=0;i<5;i++){const lock=add(new THREE.CapsuleGeometry(.025,.16,3,7),hairMat,head,-.14+i*.07,.16,.09);lock.rotation.z=-.22+i*.1;}
  if(scientist){
   const coatTail=add(new THREE.BoxGeometry(.47,.38,.07),coatMat,torso,0,-.34,-.09);
-  add(new THREE.BoxGeometry(.105,.09,.025),mats.badge,.15,.25,.238);
-  add(new THREE.BoxGeometry(.09,.04,.025),mats.metal,.15,.25,.253);
+  add(new THREE.BoxGeometry(.105,.09,.025),mats.badge,torso,.15,.25,.238);
+  add(new THREE.BoxGeometry(.09,.04,.025),mats.metal,torso,.15,.25,.253);
  }
  if(flashlight){
   const hand=new THREE.Group();hand.position.set(.03,-.39,.015);parts.flashlightHand=hand;parts.arm1.add(hand);
