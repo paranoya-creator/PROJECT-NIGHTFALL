@@ -597,7 +597,7 @@ function startMedicalOperation(){
 function performMedicalStep(){
  if(!medicalOperationActive)return;
  medicalStageTaps++;const stage=currentMedicalStages[medicalStage];
- soundPulse(medicalStage===1?260:420,.07,.045);
+ soundPulse(medicalStage===1?260:420,.07,.045);emitNoise(22,'SURGICAL TOOLS');
  if(medicalStageTaps>=stage.target){
   medicalStage++;medicalStageTaps=0;
   if(medicalStage>=currentMedicalStages.length){
