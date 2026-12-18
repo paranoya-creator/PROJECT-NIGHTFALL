@@ -401,6 +401,7 @@ for(let z=0;z>-48;z-=8){box(1.15,.025,1.5,0,-.015,z,metal,false);box(.22,.012,.9
 /* NIGHTFALL CREATURE: a visible stalker with light-reactive pursuit. */
 const creature=new THREE.Group();
 const skin=material(0x171719,.96),bone=material(0x343238,.8),eyeMat=new THREE.MeshBasicMaterial({color:0xff2635});
+const limbs=[],creatureLegs=[];
 function creaturePart(geo,mat,x,y,z,sx=1,sy=1,sz=1){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;creature.add(m);return m}
 creaturePart(new THREE.SphereGeometry(.46,20,16),skin,0,1.62,0,.68,1.58,.48);
 creaturePart(new THREE.CapsuleGeometry(.2,.6,6,12),bone,0,1.5,.12,.7,1.2,.35);
@@ -411,11 +412,11 @@ for(const side of [-1,1]){
  creaturePart(new THREE.ConeGeometry(.045,.17,7),bone,side*.13,2.48,.46,1,1,1);
  const shoulder=creaturePart(new THREE.SphereGeometry(.2,12,10),skin,side*.52,2.05,.02,1.1,1.2,1);
  const arm=creaturePart(new THREE.CapsuleGeometry(.105,.83,5,10),skin,side*.67,1.58,.02,1,1.25,1);
- arm.rotation.z=side*-.18;
+ arm.rotation.z=side*-.18;limbs.push(arm);
  const fore=creaturePart(new THREE.CapsuleGeometry(.075,.72,5,10),skin,side*.79,.94,.06,1,1.2,1);
  fore.rotation.z=side*-.12;
  for(let finger=0;finger<3;finger++){const claw=creaturePart(new THREE.ConeGeometry(.035,.22,7),bone,side*(.83+(finger-1)*.075),.49,.12+(finger%2)*.07);claw.rotation.x=Math.PI;}
- const leg=creaturePart(new THREE.CapsuleGeometry(.12,.75,5,10),skin,side*.24,.65,0,1,1.25,1);leg.rotation.z=side*.08;
+ const leg=creaturePart(new THREE.CapsuleGeometry(.12,.75,5,10),skin,side*.24,.65,0,1,1.25,1);leg.rotation.z=side*.08;creatureLegs.push(leg);
  creaturePart(new THREE.ConeGeometry(.045,.18,7),bone,side*.24,.18,.1);
 }
 creature.position.set(0,0,-38);scene.add(creature);
@@ -1090,9 +1091,10 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.si
  if(creature.children[1]){creature.children[1].rotation.x=creatureMode==='frozen'?-0.12:Math.sin(creatureClock*1.8)*.055;creature.children[1].rotation.y=creatureMode==='searching'?Math.sin(creatureSearchTimer*3.2)*.55:creatureMode==='investigating'?Math.sin(noiseInvestigationTimer*4.5)*.62:Math.sin(creatureClock*1.1)*.08;}
  eyeMat.color.setHSL(.985,.95,.48+Math.sin(creatureClock*5)*.12);
  for(const relay of relayData){if(!relay.active)relay.lamp.material.emissiveIntensity=.75+Math.sin(t*.006+relay.group.position.z)*.5;}
- if(creatureMode==='hunting'||creatureMode==='investigating'){creature.position.y=Math.sin(creatureClock*7)*.035;limbs.forEach((limb,i)=>limb.rotation.x=Math.sin(creatureClock*(creatureMode==='investigating'?6.5:9)+i*Math.PI)*.28);}
- else {limbs.forEach(limb=>limb.rotation.x=0);}
- if(grabActive){const gp=(performance.now()-grabStartedAt)/1000;creature.rotation.y=Math.atan2(camera.position.x-creature.position.x,camera.position.z-creature.position.z);creature.rotation.z=Math.sin(gp*13)*.045;limbs[0].rotation.x=-1.05+Math.sin(gp*15)*.18;limbs[1].rotation.x=-1.05-Math.sin(gp*15)*.18;limbs[0].rotation.z=-.78;limbs[1].rotation.z=.78;creature.position.y=Math.abs(Math.sin(gp*12))*.055;}
+ const gaitSpeed=creatureMode==='investigating'?6.5:creatureMode==='hunting'?9:0;
+ if(gaitSpeed){const gaitPhase=creatureClock*gaitSpeed;creature.position.y=Math.sin(gaitPhase*2)*.035;limbs.forEach((limb,i)=>{limb.rotation.x=Math.sin(gaitPhase+i*Math.PI)*.28;limb.rotation.z=(i===0?-.18:.18)+Math.sin(gaitPhase+i*Math.PI)*.08;});creatureLegs.forEach((leg,i)=>{leg.rotation.x=Math.sin(gaitPhase+i*Math.PI)*.34;leg.rotation.z=(i===0?-.08:.08);});}
+ else {limbs.forEach((limb,i)=>{limb.rotation.x=0;limb.rotation.z=i===0?-.18:.18;});creatureLegs.forEach((leg,i)=>{leg.rotation.x=0;leg.rotation.z=i===0?-.08:.08;});}
+ if(grabActive){const gp=(performance.now()-grabStartedAt)/1000;creature.rotation.y=Math.atan2(camera.position.x-creature.position.x,camera.position.z-creature.position.z);creature.rotation.z=Math.sin(gp*13)*.045;limbs[0].rotation.x=-1.05+Math.sin(gp*15)*.18;limbs[1].rotation.x=-1.05-Math.sin(gp*15)*.18;limbs[0].rotation.z=-.78;limbs[1].rotation.z=.78;creatureLegs.forEach((leg,i)=>{leg.rotation.x=.72+Math.sin(gp*12+i*Math.PI)*.16;});creature.position.y=Math.abs(Math.sin(gp*12))*.055;}
  if(!playerHidden&&!grabActive&&!playerDowned&&creatureMode!=='cutscene'&&distance<1.65&&t-lastScare>5000){
   lastScare=t;beginCreatureGrab();
  }
