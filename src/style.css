@@ -144,7 +144,7 @@
  #joystick{bottom:8px}
  #mobile-actions{bottom:8px}
 }
-#opening-cinematic{display:none!important}#mobile-help{display:none!important}#mobile-interact{touch-action:manipulation}button{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}canvas{touch-action:none}
+#mobile-help{display:none!important}#mobile-interact{touch-action:manipulation}button{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}canvas{touch-action:none}
 body:not(.game-started) #nightfall-health,body:not(.game-started) #mobile-vitals,body:not(.game-started) #mobile-inventory,body:not(.game-started) #mobile-actions,body:not(.game-started) #joystick,body:not(.game-started) #mobile-run{display:none!important}
 @media(pointer:coarse){
  #mobile-vitals,#mobile-inventory,#mobile-actions,#joystick,#mobile-run{display:none}
