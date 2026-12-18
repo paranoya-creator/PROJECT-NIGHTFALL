@@ -7,6 +7,10 @@ const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.08,100);came
 const mobileDevice=matchMedia('(pointer:coarse)').matches||innerWidth<700;const renderer=new THREE.WebGLRenderer({antialias:!mobileDevice,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?1.35:1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;app.prepend(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0x82909e,0x171719,.28));
 const flashlight=new THREE.SpotLight(0xe4edff,95,24,Math.PI/7,.55,1.25);camera.add(flashlight);flashlight.target.position.set(0,0,-1);camera.add(flashlight.target);scene.add(camera);
+const material=(c,r=.85,m=.05)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+
+const concrete=material(0x34383b),floor=material(0x242729),metal=material(0x555b5e,.45,.65),red=material(0x6f171d,.5,.2),dark=material(0x111416);
+
 // Main-menu researcher silhouette: a fully 3D character standing in the corridor behind the title.
 const menuNpc=new THREE.Group();menuNpc.position.set(0,0,-7.2);menuNpc.rotation.y=Math.PI;scene.add(menuNpc);
 const menuCoat=material(0x252a2d,.92),menuSkin=material(0x8e7768,.9),menuHair=material(0x171719,.96);
@@ -16,7 +20,6 @@ const npcHair=new THREE.Mesh(new THREE.SphereGeometry(.235,16,10),menuHair);npcH
 for(const side of [-1,1]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.62,4,8),menuCoat);arm.position.set(side*.39,1.17,0);arm.rotation.z=side*-.08;menuNpc.add(arm);const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.72,4,8),dark);leg.position.set(side*.16,.42,0);menuNpc.add(leg);}
 const npcRim=new THREE.SpotLight(0x91a3b7,32,12,Math.PI/4,.7,1.4);npcRim.position.set(-2.2,3.3,-4.5);npcRim.target=menuNpc;scene.add(npcRim);
 const menuFill=new THREE.PointLight(0x8c2630,1.2,7);menuFill.position.set(.4,2.1,-6);scene.add(menuFill);
-const material=(c,r=.85,m=.05)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 
 // THREE-DIMENSIONAL OPENING SET: forest path, abandoned laboratory facade and walking team.
 const exteriorGroup=new THREE.Group();scene.add(exteriorGroup);
@@ -30,7 +33,7 @@ const doorLeft=new THREE.Mesh(new THREE.BoxGeometry(1.18,3.05,.18),metal);doorLe
 const doorRight=doorLeft.clone();doorRight.position.x=.6;exteriorGroup.add(doorRight);
 const lintel=new THREE.Mesh(new THREE.BoxGeometry(2.65,.18,.3),metal);lintel.position.set(0,3.18,7.15);exteriorGroup.add(lintel);
 const redLamp=new THREE.PointLight(0xb72d36,2.2,9);redLamp.position.set(0,2.9,6.6);exteriorGroup.add(redLamp);
-const outsideMoon=new THREE.DirectionalLight(0x8190a3,.42);outsideMoon.position.set(-8,12,16);exteriorGroup.add(outsideMoon);
+const outsideMoon=new THREE.DirectionalLight(0x8190a3,.42);outsideMoon.position.set(-8,12,16);outsideMoon.castShadow=true;outsideMoon.shadow.mapSize.set(1024,1024);exteriorGroup.add(outsideMoon);
 const team=[];
 function makeTeamMember(x,z,coatColor,hasFlashlight=false){
  const g=new THREE.Group();g.position.set(x,0,z);exteriorGroup.add(g);
@@ -44,7 +47,7 @@ function makeTeamMember(x,z,coatColor,hasFlashlight=false){
 }
 makeTeamMember(-1.1,14.4,0x353b3c);makeTeamMember(0,13.4,0x3b4142,true);makeTeamMember(1.1,14.8,0x292f31);
 const cornerStalker=new THREE.Group();cornerStalker.position.set(3.2,0,-8.6);scene.add(cornerStalker);
-const stalkerShadow=new THREE.Mesh(new THREE.CapsuleGeometry(.24,.95,4,8),skin);stalkerShadow.position.y=1.35;cornerStalker.add(stalkerShadow);
+const stalkerShadow=new THREE.Mesh(new THREE.CapsuleGeometry(.24,.95,4,8),material(0x171719,.96));stalkerShadow.position.y=1.35;cornerStalker.add(stalkerShadow);
 const stalkerEyesMat=new THREE.MeshBasicMaterial({color:0xff1525});
 for(const x of [-.105,.105]){const e=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),stalkerEyesMat);e.position.set(x,2.08,.2);cornerStalker.add(e);}
 cornerStalker.visible=false;
@@ -58,7 +61,7 @@ function playDoorSound(){
  const thud=audioContext.createOscillator(),tg=audioContext.createGain();thud.type='triangle';thud.frequency.setValueAtTime(82,now+.08);thud.frequency.exponentialRampToValueAtTime(32,now+.55);tg.gain.setValueAtTime(.22,now+.08);tg.gain.exponentialRampToValueAtTime(.001,now+.58);thud.connect(tg);tg.connect(audioContext.destination);thud.start(now+.08);thud.stop(now+.6);
 }
 
-const concrete=material(0x34383b),floor=material(0x242729),metal=material(0x555b5e,.45,.65),red=material(0x6f171d,.5,.2),dark=material(0x111416);
+
 // Visible first-person flashlight prop, attached to the camera and animated while walking.
 const flashlightProp=new THREE.Group();camera.add(flashlightProp);flashlightProp.position.set(.34,-.29,-.58);flashlightProp.rotation.set(-.08,-.12,-.12);
 const torchBody=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,.36,12),material(0x25292b,.38,.72));torchBody.rotation.x=-Math.PI/2;torchBody.castShadow=true;flashlightProp.add(torchBody);
