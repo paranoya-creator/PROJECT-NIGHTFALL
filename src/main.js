@@ -449,7 +449,7 @@ for(let i=0;i<3;i++){
  const screen=new THREE.Mesh(new THREE.BoxGeometry(.56,.48,.06),dark);screen.position.set(0,.92,.245);g.add(screen);
  const lamp=new THREE.Mesh(new THREE.SphereGeometry(.105,12,8),relayGlow);lamp.position.set(0,1.23,.27);g.add(lamp);
  const label=new THREE.Mesh(new THREE.BoxGeometry(.35,.035,.02),red);label.position.set(0,.62,.28);g.add(label);
- relayData.push({group:g,lamp,active:false});
+ relayData.push({group:g,lamp,active:false,index:i});
 }
 const objectiveText=document.createElement('div');objectiveText.id='objective-progress';objectiveText.textContent='POWER RELAYS  0 / 3';
 Object.assign(objectiveText.style,{position:'fixed',top:'78px',right:'27px',zIndex:'4',color:'#e4d7d7',font:'10px IBM Plex Mono,monospace',letterSpacing:'1px',textShadow:'0 2px 8px #000',pointerEvents:'none'});
@@ -457,6 +457,66 @@ document.body.appendChild(objectiveText);
 const interactHint=document.createElement('button');interactHint.id='interact-hint';interactHint.textContent='[ E ]  ACTIVATE RELAY';
 Object.assign(interactHint.style,{position:'fixed',left:'50%',bottom:'17%',transform:'translateX(-50%)',zIndex:'7',padding:'12px 16px',background:'#080a0ddd',border:'1px solid #9c343a',color:'#fff',font:'10px IBM Plex Mono,monospace',letterSpacing:'1px',display:'none',cursor:'pointer',whiteSpace:'nowrap'});
 document.body.appendChild(interactHint);
+
+// THREE MOBILE-FRIENDLY POWER RESTORATION PUZZLES.
+let activeRelayPuzzle=null,relayPuzzleValues=[0,0,0],relayPuzzleSequenceIndex=0;
+const relayPuzzlePanel=document.createElement('div');relayPuzzlePanel.id='nightfall-relay-puzzle';
+relayPuzzlePanel.innerHTML='<section><small class="relay-kicker">FACILITY POWER SYSTEM</small><h2 class="relay-title">POWER RELAY</h2><p class="relay-description"></p><div class="relay-status"></div><div class="relay-controls"><button data-control="0">NODE 1</button><button data-control="1">NODE 2</button><button data-control="2">NODE 3</button></div><div class="relay-progress"></div><button class="relay-cancel">CLOSE PANEL</button></section>';
+Object.assign(relayPuzzlePanel.style,{position:'fixed',inset:'0',zIndex:'27',display:'none',alignItems:'center',justifyContent:'center',padding:'16px',background:'#030708ed',color:'#eee',font:'10px IBM Plex Mono,monospace',textAlign:'center'});
+relayPuzzlePanel.querySelector('section').style.cssText='width:min(440px,100%);padding:22px;background:#101719;border:1px solid #477d78;box-shadow:0 0 42px #164c46';
+relayPuzzlePanel.querySelector('.relay-kicker').style.cssText='color:#75b9ad;letter-spacing:2px;font-size:9px';
+relayPuzzlePanel.querySelector('.relay-title').style.cssText='font:800 34px Barlow Condensed,sans-serif;letter-spacing:3px;margin:10px 0';
+relayPuzzlePanel.querySelector('.relay-description').style.cssText='color:#bdc8c4;line-height:1.7;min-height:42px';
+relayPuzzlePanel.querySelector('.relay-status').style.cssText='padding:12px;background:#080e10;color:#a8d7ce;letter-spacing:1px;line-height:1.8;margin:14px 0';
+relayPuzzlePanel.querySelector('.relay-controls').style.cssText='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px';
+for(const b of relayPuzzlePanel.querySelectorAll('.relay-controls button'))b.style.cssText='min-height:74px;padding:8px 4px;background:#1a3030;border:1px solid #5b9d92;color:#fff;font:700 11px IBM Plex Mono,monospace;touch-action:manipulation';
+relayPuzzlePanel.querySelector('.relay-progress').style.cssText='min-height:28px;padding:12px;color:#a8d7ce;letter-spacing:1px';
+relayPuzzlePanel.querySelector('.relay-cancel').style.cssText='width:100%;min-height:46px;background:#171c1e;border:1px solid #59605c;color:#ddd;font:10px IBM Plex Mono,monospace;touch-action:manipulation';
+document.body.appendChild(relayPuzzlePanel);
+function refreshRelayPuzzle(){
+ if(!activeRelayPuzzle)return;
+ const p=activeRelayPuzzle;
+ const controls=[...relayPuzzlePanel.querySelectorAll('[data-control]')];
+ if(p.type==='sequence'){
+  controls.forEach((b,i)=>{b.textContent='BREAKER '+(i+1);b.disabled=false;});
+  relayPuzzlePanel.querySelector('.relay-status').textContent='SIGNAL: '+p.sequence.map(n=>n+1).join('  →  ');
+  relayPuzzlePanel.querySelector('.relay-progress').textContent='INPUT: '+relayPuzzleSequenceIndex+' / '+p.sequence.length;
+ }else{
+  controls.forEach((b,i)=>{b.textContent=(p.type==='route'?'ROUTE ':'VOLTAGE ')+(i+1)+'\nSETTING: '+(relayPuzzleValues[i]+1);b.disabled=false;});
+  relayPuzzlePanel.querySelector('.relay-status').textContent=p.type==='route'?'ALIGN EACH CONDUIT NODE TO COMPLETE THE CIRCUIT.':'BALANCE ALL THREE VOLTAGE REGULATORS.';
+  relayPuzzlePanel.querySelector('.relay-progress').textContent='TARGET SETTINGS ARE MARKED ON THE RELAY PANEL: '+p.target.map(n=>n+1).join('  /  ');
+ }
+}
+function startRelayPuzzle(relay){
+ const configs=[
+  {type:'route',title:'ROUTE THE CIRCUIT',description:'Rotate each conduit node until the power route matches the required alignment.',target:[1,3,2]},
+  {type:'voltage',title:'BALANCE VOLTAGE',description:'Calibrate the three regulators. Each tap advances its setting.',target:[2,0,3]},
+  {type:'sequence',title:'BREAKER OVERRIDE',description:'Repeat the emergency breaker signal in the correct order.',sequence:[2,0,1,2]}
+ ];
+ activeRelayPuzzle={...configs[relay.index],relay};relayPuzzleValues=[0,0,0];relayPuzzleSequenceIndex=0;
+ relayPuzzlePanel.querySelector('.relay-title').textContent=activeRelayPuzzle.title;
+ relayPuzzlePanel.querySelector('.relay-description').textContent=activeRelayPuzzle.description;
+ relayPuzzlePanel.style.display='flex';refreshRelayPuzzle();document.exitPointerLock?.();
+}
+function finishRelayPuzzle(){
+ const relay=activeRelayPuzzle?.relay;if(!relay)return;
+ relay.active=true;relay.lamp.material=relayDone;relayCount++;activeRelayPuzzle=null;relayPuzzlePanel.style.display='none';
+ objectiveText.textContent='POWER RELAYS  '+relayCount+' / 3';soundPulse(720,.2,.1);emitNoise(42,'THE RESTORED RELAY');
+ if(relayCount===3){tryUnlockExit();interactHint.style.display='none';}
+}
+relayPuzzlePanel.querySelectorAll('[data-control]').forEach(button=>button.addEventListener('click',()=>{
+ if(!activeRelayPuzzle)return;
+ const i=Number(button.dataset.control),p=activeRelayPuzzle;
+ if(p.type==='sequence'){
+  if(i===p.sequence[relayPuzzleSequenceIndex]){relayPuzzleSequenceIndex++;soundPulse(420+i*75,.08,.05);if(relayPuzzleSequenceIndex>=p.sequence.length){finishRelayPuzzle();return;}}
+  else{relayPuzzleSequenceIndex=0;soundPulse(62,.18,.1);emitNoise(18,'THE FAILED BREAKER');}
+ }else{
+  relayPuzzleValues[i]=(relayPuzzleValues[i]+1)%4;soundPulse(260+relayPuzzleValues[i]*55,.06,.04);
+  if(relayPuzzleValues.every((v,n)=>v===p.target[n])){finishRelayPuzzle();return;}
+ }
+ refreshRelayPuzzle();
+}));
+relayPuzzlePanel.querySelector('.relay-cancel').addEventListener('click',()=>{activeRelayPuzzle=null;relayPuzzlePanel.style.display='none';objectiveText.textContent='POWER RELAY INTERRUPTED — RETURN TO THE PANEL';});
 const exitDoor=box(2.05,2.55,.18,0,1.42,-50.35,dark);let exitOpen=false;
 let missionComplete=false;
 const endingScreen=document.createElement('div');endingScreen.id='nightfall-ending';
@@ -521,12 +581,7 @@ function activateNearestRelay(){
  if(!medicalMonitorRestored&&camera.position.distanceTo(monitorTaskPanel.position)<2.35){medicalMonitorRestored=true;miniTaskCount++;refreshMiniTasks();fuseScreen.material=relayDone;objectiveText.textContent='MEDICAL MONITOR RESTORED — OPTIONAL TASK '+miniTaskCount+'/'+miniTaskTotal;soundPulse(680,.14,.08);emitNoise(34,'THE MONITOR');return;}
  let nearest=null,nearestDistance=2.35;
  for(const relay of relayData){if(relay.active)continue;const d=camera.position.distanceTo(relay.group.position);if(d<nearestDistance){nearest=relay;nearestDistance=d}}
- if(nearest){
-  nearest.active=true;relayCount++;nearest.lamp.material=relayDone;
-  objectiveText.textContent='POWER RELAYS  '+relayCount+' / 3';emitNoise(42,'THE RELAY');
-  if(relayCount===3){tryUnlockExit();interactHint.style.display='none'}
-  return;
- }
+ if(nearest){startRelayPuzzle(nearest);return;}
  if(!archiveRecordFound&&camera.position.distanceTo(archiveTerminal.position)<2.5)openArchiveRecord();
  if(!specimenLogFound&&camera.position.distanceTo(observationConsole.position)<2.5)openSpecimenLog();
  if(!keycardCollected&&camera.position.distanceTo(keycard.position)<2.25){keycardCollected=true;keycard.visible=false;deconDoorOpen=true;refreshInventory();soundPulse(720,.09,.06);objectiveText.textContent='ACCESS CARD RECOVERED — DECONTAMINATION UNLOCKED';tryUnlockExit();return;}
@@ -648,7 +703,7 @@ function knockPlayerDown(){
 }
 grabPanel.querySelector('button').addEventListener('pointerdown',e=>{e.preventDefault();struggle();});
 
-const keys={};addEventListener('keydown',e=>{if(e.code==='Space'&&grabActive&&!e.repeat){e.preventDefault();struggle();}if(e.code==='KeyE'&&started&&recordPanel.style.display!=='flex')activateNearestRelay();if(e.code==='Escape'){recordPanel.style.display='none';specimenPanel.style.display='none';mikhailPanel.style.display='none';}keys[e.code]=true;if(e.code==='KeyF'){flashlight.visible=!flashlight.visible;flashlightProp.visible=flashlight.visible;document.querySelector('#flash-state').textContent=flashlight.visible?'FLASHLIGHT ON':'FLASHLIGHT OFF'}});addEventListener('keyup',e=>keys[e.code]=false);
+const keys={};addEventListener('keydown',e=>{if(e.code==='Space'&&grabActive&&!e.repeat){e.preventDefault();struggle();}if(e.code==='KeyE'&&started&&recordPanel.style.display!=='flex')activateNearestRelay();if(e.code==='Escape'){recordPanel.style.display='none';specimenPanel.style.display='none';mikhailPanel.style.display='none';if(activeRelayPuzzle){activeRelayPuzzle=null;relayPuzzlePanel.style.display='none';}}keys[e.code]=true;if(e.code==='KeyF'){flashlight.visible=!flashlight.visible;flashlightProp.visible=flashlight.visible;document.querySelector('#flash-state').textContent=flashlight.visible?'FLASHLIGHT ON':'FLASHLIGHT OFF'}});addEventListener('keyup',e=>keys[e.code]=false);
 let yaw=0,pitch=0,started=false,drag=false,lastX=0,lastY=0;
 renderer.domElement.addEventListener('pointerdown',e=>{if(!started)return;drag=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);
 renderer.domElement.addEventListener('pointermove',e=>{if(!drag||!started)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.0032;pitch=THREE.MathUtils.clamp(pitch-dy*.0032,-1.2,1.2)});
@@ -689,7 +744,7 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
 
  interactHint.textContent=playerHidden?'[ E ]  LEAVE LOCKER':injuryLevel!=='none'&&camera.position.distanceTo(medicalBay.position)<3.1?'[ E ]  TREAT IN MEDICAL BAY':nearMiniItem?'[ E ]  COLLECT '+nearMiniItem.label:nearMonitorTask?'[ E ]  RESTORE MEDICAL MONITOR':nearLocker?'[ E ]  HIDE IN LOCKER':nearbyRelay?'[ E ]  ACTIVATE RELAY':nearArchive?'[ E ]  READ INCIDENT RECORD':nearSpecimen?'[ E ]  READ OBSERVATION LOG':nearKeycard?'[ E ]  TAKE ACCESS CARD':nearMedkit?'[ E ]  TAKE MED KIT':'[ E ]  OPEN CRYO CAPSULE';
  interactHint.style.display=(playerHidden||(injuryLevel!=='none'&&camera.position.distanceTo(medicalBay.position)<3.1)||nearMiniItem||nearMonitorTask||nearLocker||nearbyRelay||nearArchive||nearSpecimen||nearMikhail||nearKeycard||nearMedkit)?'block':'none';
- if(recordPanel.style.display==='flex'||specimenPanel.style.display==='flex'||mikhailPanel.style.display==='flex'||medicalOperationActive||mikhailScenePlayed)interactHint.style.display='none';
+ if(recordPanel.style.display==='flex'||specimenPanel.style.display==='flex'||mikhailPanel.style.display==='flex'||medicalOperationActive||relayPuzzlePanel.style.display==='flex'||mikhailScenePlayed)interactHint.style.display='none';
  if(exitOpen){exitDoor.position.y=Math.min(4.2,exitDoor.position.y+dt*1.6);if(camera.position.z<-48&&Math.abs(camera.position.x)<1.5){if(mikhailRescued&&!mikhailScenePlayed)beginMikhailAttack();else if(!mikhailRescued)objectiveText.textContent='RESCUE DR. MIKHAIL IN THE MEDICAL BAY';else if(mikhailDead)completeMission();interactHint.style.display='none'}}
  const toPlayer=new THREE.Vector3(camera.position.x-creature.position.x,0,camera.position.z-creature.position.z);
  const distance=toPlayer.length();
