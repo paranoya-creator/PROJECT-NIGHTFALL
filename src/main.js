@@ -254,6 +254,47 @@ document.body.appendChild(specimenPanel);
 specimenPanel.querySelector('button').addEventListener('click',()=>specimenPanel.style.display='none');
 function openSpecimenLog(){if(specimenLogFound)return;specimenLogFound=true;specimenPanel.style.display='flex';objectiveText.textContent='OBSERVATION LOG RECOVERED';}
 
+
+/* DR. MIKHAIL — rescued researcher and scripted end-of-mission sacrifice. */
+const mikhail=new THREE.Group();mikhail.position.set(9.55,0,-43.1);scene.add(mikhail);
+const mikhailCoat=material(0x454b4b,.92),mikhailSkin=material(0x9b8272,.9),mikhailDark=material(0x242729,.95);
+const mikhailTorso=new THREE.Mesh(new THREE.CapsuleGeometry(.29,.72,4,8),mikhailCoat);mikhailTorso.position.y=1.18;mikhail.add(mikhailTorso);
+const mikhailHead=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),mikhailSkin);mikhailHead.position.set(0,1.88,0);mikhail.add(mikhailHead);
+const mikhailHair=new THREE.Mesh(new THREE.SphereGeometry(.225,10,8),mikhailDark);mikhailHair.scale.set(1,.48,1);mikhailHair.position.set(0,2.02,-.025);mikhail.add(mikhailHair);
+const mikhailArms=[],mikhailLegs=[];
+for(const side of [-1,1]){
+ const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.55,3,6),mikhailCoat);arm.position.set(side*.39,1.25,0);arm.rotation.z=side*-.12;mikhail.add(arm);mikhailArms.push(arm);
+ const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.62,3,6),mikhailDark);leg.position.set(side*.14,.48,0);mikhail.add(leg);mikhailLegs.push(leg);
+}
+const daughterPhoto=new THREE.Group();daughterPhoto.position.set(9.92,1.72,-43.08);daughterPhoto.rotation.y=-.2;mikhail.add(daughterPhoto);
+const photoFrame=new THREE.Mesh(new THREE.BoxGeometry(.27,.34,.035),metal);daughterPhoto.add(photoFrame);
+const photoFace=new THREE.Mesh(new THREE.CircleGeometry(.075,12),material(0xb9a18b));photoFace.position.z=.021;daughterPhoto.add(photoFace);
+const mikhailLight=new THREE.PointLight(0xb6c4c0,.42,3);mikhailLight.position.set(9.5,2.2,-43.1);scene.add(mikhailLight);
+let mikhailRescued=false,mikhailScenePlayed=false,mikhailDead=false,mikhailTime=0;
+const mikhailPanel=document.createElement('div');mikhailPanel.id='mikhail-dialogue';
+mikhailPanel.innerHTML='<section><small>LAST WIN // RESEARCH FACILITY</small><h2>DR. MIKHAIL</h2><p>“You came back for me… I thought the lower wing had already been sealed. My daughter is waiting outside this place. I have to get you to the exit.”</p><p class="record-copy">He shows you a small photograph. “If I do not make it, tell her that her father loves her. The creature follows sound. Stay close, and do not let it separate you.”</p><button type="button">HELP MIKHAIL</button></section>';
+Object.assign(mikhailPanel.style,{position:'fixed',inset:'0',zIndex:'14',display:'none',alignItems:'center',justifyContent:'center',padding:'22px',background:'#020506ed',color:'#e5e0d5',font:'12px IBM Plex Mono,monospace'});
+mikhailPanel.querySelector('section').style.cssText='max-width:520px;width:100%;padding:26px;background:#111719;border:1px solid #737b76;box-shadow:0 0 45px #000';
+mikhailPanel.querySelector('small').style.cssText='color:#a65a5d;letter-spacing:2px;font-size:9px';
+mikhailPanel.querySelector('h2').style.cssText='font:700 28px Barlow Condensed,sans-serif;letter-spacing:3px;margin:18px 0';
+mikhailPanel.querySelector('p').style.cssText='line-height:1.8;color:#d4d0c7';
+mikhailPanel.querySelector('.record-copy').style.cssText='line-height:1.8;color:#c5c0b5;border-left:2px solid #914047;padding-left:14px;margin:22px 0';
+mikhailPanel.querySelector('button').style.cssText='padding:11px 16px;background:#252d2e;border:1px solid #737b76;color:#fff;font:10px IBM Plex Mono,monospace;letter-spacing:1px';
+document.body.appendChild(mikhailPanel);
+function rescueMikhail(){if(mikhailRescued)return;mikhailRescued=true;mikhailPanel.style.display='flex';objectiveText.textContent='DR. MIKHAIL RESCUED — RESTORE THE POWER';}
+mikhailPanel.querySelector('button').addEventListener('click',()=>{mikhailPanel.style.display='none';});
+const mikhailCutscene=document.createElement('div');mikhailCutscene.id='mikhail-cutscene';
+mikhailCutscene.innerHTML='<div class="scene-line">MIKHAIL: “RUN! I WILL HOLD IT BACK!”</div>';
+Object.assign(mikhailCutscene.style,{position:'fixed',inset:'0',zIndex:'20',display:'none',alignItems:'flex-end',justifyContent:'center',padding:'12vh 8vw',background:'linear-gradient(transparent 35%,#000d)',color:'#fff',font:'600 14px IBM Plex Mono,monospace',letterSpacing:'1px',textAlign:'center',textShadow:'0 2px 8px #000',pointerEvents:'none'});
+document.body.appendChild(mikhailCutscene);
+function beginMikhailAttack(){
+ if(mikhailScenePlayed||!mikhailRescued)return;
+ mikhailScenePlayed=true;mikhailTime=0;creatureMode='cutscene';creature.position.set(0,0,-42.5);
+ mikhail.position.set(0,0,-47.2);mikhail.rotation.y=Math.PI;
+ mikhailCutscene.style.display='flex';mikhailCutscene.querySelector('.scene-line').textContent='MIKHAIL: “RUN! I WILL HOLD IT BACK!”';
+ objectiveText.textContent='MIKHAIL IS HOLDING THE CREATURE — ESCAPE!';
+}
+
  /* FIRST OBJECTIVE: restore power at three facility relays. */
 const relayData=[];
 const relayGlow=new THREE.MeshStandardMaterial({color:0x9b242c,emissive:0x5b080d,emissiveIntensity:1.2,metalness:.35,roughness:.4});
@@ -286,10 +327,11 @@ function activateNearestRelay(){
  }
  if(!archiveRecordFound&&camera.position.distanceTo(archiveTerminal.position)<2.5)openArchiveRecord();
  if(!specimenLogFound&&camera.position.distanceTo(observationConsole.position)<2.5)openSpecimenLog();
+ if(!mikhailRescued&&camera.position.distanceTo(mikhail.position)<2.7)rescueMikhail();
 }
 interactHint.addEventListener('click',activateNearestRelay);
 
-const keys={};addEventListener('keydown',e=>{if(e.code==='KeyE'&&started&&recordPanel.style.display!=='flex')activateNearestRelay();if(e.code==='Escape'){recordPanel.style.display='none';specimenPanel.style.display='none';}keys[e.code]=true;if(e.code==='KeyF'){flashlight.visible=!flashlight.visible;flashlightProp.visible=flashlight.visible;document.querySelector('#flash-state').textContent=flashlight.visible?'FLASHLIGHT ON':'FLASHLIGHT OFF'}});addEventListener('keyup',e=>keys[e.code]=false);
+const keys={};addEventListener('keydown',e=>{if(e.code==='KeyE'&&started&&recordPanel.style.display!=='flex')activateNearestRelay();if(e.code==='Escape'){recordPanel.style.display='none';specimenPanel.style.display='none';mikhailPanel.style.display='none';}keys[e.code]=true;if(e.code==='KeyF'){flashlight.visible=!flashlight.visible;flashlightProp.visible=flashlight.visible;document.querySelector('#flash-state').textContent=flashlight.visible?'FLASHLIGHT ON':'FLASHLIGHT OFF'}});addEventListener('keyup',e=>keys[e.code]=false);
 let yaw=0,pitch=0,started=false,drag=false,lastX=0,lastY=0;
 renderer.domElement.addEventListener('pointerdown',e=>{if(!started)return;drag=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);
 renderer.domElement.addEventListener('pointermove',e=>{if(!drag||!started)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.0032;pitch=THREE.MathUtils.clamp(pitch-dy*.0032,-1.2,1.2)});
@@ -303,10 +345,11 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  for(const relay of relayData){if(!relay.active&&camera.position.distanceTo(relay.group.position)<2.35)nearbyRelay=true}
  const nearArchive=!archiveRecordFound&&camera.position.distanceTo(archiveTerminal.position)<2.5;
  const nearSpecimen=!specimenLogFound&&camera.position.distanceTo(observationConsole.position)<2.5;
- interactHint.textContent=nearbyRelay?'[ E ]  ACTIVATE RELAY':nearArchive?'[ E ]  READ INCIDENT RECORD':'[ E ]  READ OBSERVATION LOG';
- interactHint.style.display=(nearbyRelay||nearArchive||nearSpecimen)?'block':'none';
- if(recordPanel.style.display==='flex'||specimenPanel.style.display==='flex')interactHint.style.display='none';
- if(exitOpen){exitDoor.position.y=Math.min(4.2,exitDoor.position.y+dt*1.6);if(camera.position.z<-48&&Math.abs(camera.position.x)<1.5){objectiveText.textContent='FACILITY EXIT REACHED';interactHint.style.display='none'}}
+ const nearMikhail=!mikhailRescued&&camera.position.distanceTo(mikhail.position)<2.7;
+ interactHint.textContent=nearbyRelay?'[ E ]  ACTIVATE RELAY':nearArchive?'[ E ]  READ INCIDENT RECORD':nearSpecimen?'[ E ]  READ OBSERVATION LOG':'[ E ]  RESCUE DR. MIKHAIL';
+ interactHint.style.display=(nearbyRelay||nearArchive||nearSpecimen||nearMikhail)?'block':'none';
+ if(recordPanel.style.display==='flex'||specimenPanel.style.display==='flex'||mikhailPanel.style.display==='flex'||mikhailScenePlayed)interactHint.style.display='none';
+ if(exitOpen){exitDoor.position.y=Math.min(4.2,exitDoor.position.y+dt*1.6);if(camera.position.z<-48&&Math.abs(camera.position.x)<1.5){if(mikhailRescued&&!mikhailScenePlayed)beginMikhailAttack();else if(!mikhailRescued)objectiveText.textContent='RESCUE DR. MIKHAIL IN THE MEDICAL BAY';else if(mikhailDead)objectiveText.textContent='FACILITY EXIT REACHED';interactHint.style.display='none'}}
  const toPlayer=new THREE.Vector3(camera.position.x-creature.position.x,0,camera.position.z-creature.position.z);
  const distance=toPlayer.length();
  if(audioContext){
@@ -333,6 +376,8 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  medicalAlarm.intensity=Math.max(0,Math.sin(t*.0032)>0.88?1.7:0);
  monitorScreen.material.emissiveIntensity=.65+Math.max(0,Math.sin(t*.006))*.9;
  creatureClock+=dt;
+ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.sin(t*.002)*.012;mikhailHead.rotation.y=Math.sin(t*.0012)*.08;}
+ if(mikhailScenePlayed&&!mikhailDead){mikhailTime+=dt;const p=THREE.MathUtils.clamp(mikhailTime/3.2,0,1);creature.position.z=THREE.MathUtils.lerp(-42.5,-47.1,p);creature.position.x=Math.sin(p*Math.PI)*.38;creature.rotation.y=Math.PI; mikhail.position.z=-47.2; mikhailArms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.18+p*.75);a.rotation.x=-p*.55;});mikhail.rotation.x=p*.22; if(mikhailTime>1.8)mikhailCutscene.querySelector('.scene-line').textContent='MIKHAIL: “TELL MY DAUGHTER… HER FATHER LOVES HER.”';if(mikhailTime>2.7){mikhail.rotation.x=1.25;mikhail.position.y=-.18;mikhailDead=true;creatureMode='waiting';creature.position.set(0,0,-42.5);mikhailCutscene.querySelector('.scene-line').textContent='MIKHAIL SACRIFICED HIMSELF. GET OUT.';objectiveText.textContent='MIKHAIL IS GONE — REACH THE EXIT';setTimeout(()=>{mikhailCutscene.style.display='none';},2600);}}
  // Procedural creature animation: breathing, head tracking, eye pulse and weighted gait.
  const breath=1+Math.sin(creatureClock*2.7)*.025;
  creature.scale.set(1,breath,1);
@@ -342,7 +387,7 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  for(const relay of relayData){if(!relay.active)relay.lamp.material.emissiveIntensity=.75+Math.sin(t*.006+relay.group.position.z)*.5;}
  if(creatureMode==='hunting'){creature.position.y=Math.sin(creatureClock*7)*.035;limbs.forEach((limb,i)=>limb.rotation.x=Math.sin(creatureClock*9+i*Math.PI)*.35);}
  else {limbs.forEach(limb=>limb.rotation.x=0);}
- if(distance<1.65&&t-lastScare>5000){lastScare=t;scare.style.display='flex';setTimeout(()=>{scare.style.display='none';creature.position.set(0,0,-38);creatureMode='waiting';camera.position.set(0,1.68,7.5);},850);}
+ if(creatureMode!=='cutscene'&&distance<1.65&&t-lastScare>5000){lastScare=t;scare.style.display='flex';setTimeout(()=>{scare.style.display='none';creature.position.set(0,0,-38);creatureMode='waiting';camera.position.set(0,1.68,7.5);},850);}
  camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-jy,s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx,l=Math.hypot(f,s)||1;f/=l;s/=l;const speed=keys.ShiftLeft||keys.ShiftRight?4.2:2.6;if(audioContext&&(Math.abs(f)+Math.abs(s))>.08){
    stepTimer-=dt;
    if(stepTimer<=0){soundPulse(58,.075,.035);stepTimer=keys.ShiftLeft||keys.ShiftRight?.31:.48;}
