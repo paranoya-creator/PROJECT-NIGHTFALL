@@ -154,6 +154,24 @@ function soundPulse(freq=72,duration=.12,volume=.07){
 }
 
 
+/* ARCHIVE ROOM INTERACTION: recover a staff incident record. */
+const archiveTerminal=new THREE.Group();archiveTerminal.position.set(10.55,0,-18.45);scene.add(archiveTerminal);
+const terminalBody=new THREE.Mesh(new THREE.BoxGeometry(.78,1.05,.48),metal);terminalBody.position.y=.53;terminalBody.castShadow=true;archiveTerminal.add(terminalBody);
+const terminalScreen=new THREE.Mesh(new THREE.BoxGeometry(.62,.42,.035),new THREE.MeshStandardMaterial({color:0x18312e,emissive:0x1c6555,emissiveIntensity:1.35,roughness:.35}));terminalScreen.position.set(0,.82,.255);archiveTerminal.add(terminalScreen);
+const terminalLight=new THREE.PointLight(0x56c9a0,.55,3);terminalLight.position.set(0,1.15,.5);archiveTerminal.add(terminalLight);
+let archiveRecordFound=false;
+const recordPanel=document.createElement('div');recordPanel.id='archive-record';
+recordPanel.innerHTML='<section><small>LAST WIN // RESEARCH FACILITY — ARCHIVE 01</small><h2>INCIDENT REPORT 04</h2><p>Personnel log recovered from the east archive terminal.</p><p class="record-copy">“The lower-level doors were sealed from the inside. The thing in the observation wing reacts to direct light, but it does not stay still for long. If the emergency relays are restored, the main exit should unlock. Do not follow the scraping sound.”</p><button type="button">CLOSE RECORD</button></section>';
+Object.assign(recordPanel.style,{position:'fixed',inset:'0',zIndex:'12',display:'none',alignItems:'center',justifyContent:'center',padding:'22px',background:'#020506eF',color:'#e5e0d5',font:'12px IBM Plex Mono,monospace'});
+recordPanel.querySelector('section').style.cssText='max-width:520px;width:100%;padding:26px;background:#111719;border:1px solid #56605c;box-shadow:0 0 45px #000';
+recordPanel.querySelector('small').style.cssText='color:#a65a5d;letter-spacing:2px;font-size:9px';
+recordPanel.querySelector('h2').style.cssText='font:700 28px Barlow Condensed,sans-serif;letter-spacing:3px;margin:18px 0';
+recordPanel.querySelector('.record-copy').style.cssText='line-height:1.8;color:#c5c0b5;border-left:2px solid #914047;padding-left:14px;margin:22px 0';
+recordPanel.querySelector('button').style.cssText='padding:11px 16px;background:#252d2e;border:1px solid #737b76;color:#fff;font:10px IBM Plex Mono,monospace;letter-spacing:1px';
+document.body.appendChild(recordPanel);
+function openArchiveRecord(){if(archiveRecordFound)return;archiveRecordFound=true;recordPanel.style.display='flex';objectiveText.textContent='ARCHIVE RECORD RECOVERED';}
+recordPanel.querySelector('button').addEventListener('click',()=>recordPanel.style.display='none');
+
 /* FIRST OBJECTIVE: restore power at three facility relays. */
 const relayData=[];
 const relayGlow=new THREE.MeshStandardMaterial({color:0x9b242c,emissive:0x5b080d,emissiveIntensity:1.2,metalness:.35,roughness:.4});
@@ -178,14 +196,17 @@ let relayCount=0;
 function activateNearestRelay(){
  let nearest=null,nearestDistance=2.35;
  for(const relay of relayData){if(relay.active)continue;const d=camera.position.distanceTo(relay.group.position);if(d<nearestDistance){nearest=relay;nearestDistance=d}}
- if(!nearest)return;
- nearest.active=true;relayCount++;nearest.lamp.material=relayDone;
- objectiveText.textContent='POWER RELAYS  '+relayCount+' / 3';
- if(relayCount===3){objectiveText.textContent='POWER RESTORED — REACH THE EXIT';exitOpen=true;interactHint.style.display='none'}
+ if(nearest){
+  nearest.active=true;relayCount++;nearest.lamp.material=relayDone;
+  objectiveText.textContent='POWER RELAYS  '+relayCount+' / 3';
+  if(relayCount===3){objectiveText.textContent='POWER RESTORED — REACH THE EXIT';exitOpen=true;interactHint.style.display='none'}
+  return;
+ }
+ if(!archiveRecordFound&&camera.position.distanceTo(archiveTerminal.position)<2.5)openArchiveRecord();
 }
 interactHint.addEventListener('click',activateNearestRelay);
 
-const keys={};addEventListener('keydown',e=>{if(e.code==='KeyE'&&started)activateNearestRelay();keys[e.code]=true;if(e.code==='KeyF'){flashlight.visible=!flashlight.visible;document.querySelector('#flash-state').textContent=flashlight.visible?'FLASHLIGHT ON':'FLASHLIGHT OFF'}});addEventListener('keyup',e=>keys[e.code]=false);
+const keys={};addEventListener('keydown',e=>{if(e.code==='KeyE'&&started&&recordPanel.style.display!=='flex')activateNearestRelay();if(e.code==='Escape')recordPanel.style.display='none';keys[e.code]=true;if(e.code==='KeyF'){flashlight.visible=!flashlight.visible;document.querySelector('#flash-state').textContent=flashlight.visible?'FLASHLIGHT ON':'FLASHLIGHT OFF'}});addEventListener('keyup',e=>keys[e.code]=false);
 let yaw=0,pitch=0,started=false,drag=false,lastX=0,lastY=0;
 renderer.domElement.addEventListener('pointerdown',e=>{if(!started)return;drag=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);
 renderer.domElement.addEventListener('pointermove',e=>{if(!drag||!started)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.0032;pitch=THREE.MathUtils.clamp(pitch-dy*.0032,-1.2,1.2)});
@@ -197,7 +218,10 @@ document.addEventListener('mousemove',e=>{if(document.pointerLockElement===rende
 let previous=performance.now();function animate(t){requestAnimationFrame(animate);const dt=Math.min((t-previous)/1000,.04);previous=t;if(started){
  let nearbyRelay=false;
  for(const relay of relayData){if(!relay.active&&camera.position.distanceTo(relay.group.position)<2.35)nearbyRelay=true}
- interactHint.style.display=nearbyRelay?'block':'none';
+ const nearArchive=!archiveRecordFound&&camera.position.distanceTo(archiveTerminal.position)<2.5;
+ interactHint.textContent=nearbyRelay?'[ E ]  ACTIVATE RELAY':'[ E ]  READ INCIDENT RECORD';
+ interactHint.style.display=(nearbyRelay||nearArchive)?'block':'none';
+ if(recordPanel.style.display==='flex')interactHint.style.display='none';
  if(exitOpen){exitDoor.position.y=Math.min(4.2,exitDoor.position.y+dt*1.6);if(camera.position.z<-48&&Math.abs(camera.position.x)<1.5){objectiveText.textContent='FACILITY EXIT REACHED';interactHint.style.display='none'}}
  const toPlayer=new THREE.Vector3(camera.position.x-creature.position.x,0,camera.position.z-creature.position.z);
  const distance=toPlayer.length();
