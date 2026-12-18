@@ -432,6 +432,24 @@ const interactHint=document.createElement('button');interactHint.id='interact-hi
 Object.assign(interactHint.style,{position:'fixed',left:'50%',bottom:'17%',transform:'translateX(-50%)',zIndex:'7',padding:'12px 16px',background:'#080a0ddd',border:'1px solid #9c343a',color:'#fff',font:'10px IBM Plex Mono,monospace',letterSpacing:'1px',display:'none',cursor:'pointer',whiteSpace:'nowrap'});
 document.body.appendChild(interactHint);
 const exitDoor=box(2.05,2.55,.18,0,1.42,-50.35,dark);let exitOpen=false;
+let missionComplete=false;
+const endingScreen=document.createElement('div');endingScreen.id='nightfall-ending';
+endingScreen.innerHTML='<div class="ending-kicker">PROJECT NIGHTFALL — BY LAST WIN</div><h1>YOU MADE IT OUT.</h1><p>The facility is silent behind you. Mikhail kept his promise. His daughter must hear the truth.</p><div class="ending-credit">MISSION 01 COMPLETE</div><button id="ending-restart">RETURN TO TITLE</button>';
+Object.assign(endingScreen.style,{position:'fixed',inset:'0',zIndex:'40',display:'none',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:'18px',padding:'28px',background:'radial-gradient(ellipse at center,#252020 0%,#080909 72%)',color:'#eee',font:'12px IBM Plex Mono,monospace',textAlign:'center'});
+endingScreen.querySelector('h1').style.cssText='font-size:clamp(28px,7vw,58px);letter-spacing:5px;margin:8px 0;color:#e8dddd';
+endingScreen.querySelector('p').style.cssText='max-width:520px;line-height:1.9;color:#b8b0aa';
+endingScreen.querySelector('.ending-kicker').style.cssText='font-size:10px;letter-spacing:3px;color:#a94a50';
+endingScreen.querySelector('.ending-credit').style.cssText='margin-top:16px;color:#a94a50;letter-spacing:3px';
+endingScreen.querySelector('button').style.cssText='margin-top:20px;padding:14px 22px;background:#171313;border:1px solid #a94a50;color:#fff;font:11px IBM Plex Mono,monospace;letter-spacing:2px';
+document.body.appendChild(endingScreen);
+function completeMission(){
+ if(missionComplete)return;
+ missionComplete=true;started=false;objectiveText.textContent='MISSION 01 COMPLETE';
+ interactHint.style.display='none';mikhailCutscene.style.display='none';
+ document.exitPointerLock?.();endingScreen.style.display='flex';
+ soundPulse(220,.45,.06);
+}
+endingScreen.querySelector('#ending-restart').addEventListener('click',()=>location.reload());
 let relayCount=0,keycardCollected=false,medkitCharges=0;
 let playerHidden=false,hideReturnPosition=null,hideReturnYaw=0;
 function toggleArchiveHiding(){
@@ -588,7 +606,7 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  interactHint.textContent=playerHidden?'[ E ]  LEAVE LOCKER':nearMiniItem?'[ E ]  COLLECT '+nearMiniItem.label:nearMonitorTask?'[ E ]  RESTORE MEDICAL MONITOR':nearLocker?'[ E ]  HIDE IN LOCKER':nearbyRelay?'[ E ]  ACTIVATE RELAY':nearArchive?'[ E ]  READ INCIDENT RECORD':nearSpecimen?'[ E ]  READ OBSERVATION LOG':nearKeycard?'[ E ]  TAKE ACCESS CARD':nearMedkit?'[ E ]  TAKE MED KIT':'[ E ]  OPEN CRYO CAPSULE';
  interactHint.style.display=(playerHidden||nearMiniItem||nearMonitorTask||nearLocker||nearbyRelay||nearArchive||nearSpecimen||nearMikhail||nearKeycard||nearMedkit)?'block':'none';
  if(recordPanel.style.display==='flex'||specimenPanel.style.display==='flex'||mikhailPanel.style.display==='flex'||mikhailScenePlayed)interactHint.style.display='none';
- if(exitOpen){exitDoor.position.y=Math.min(4.2,exitDoor.position.y+dt*1.6);if(camera.position.z<-48&&Math.abs(camera.position.x)<1.5){if(mikhailRescued&&!mikhailScenePlayed)beginMikhailAttack();else if(!mikhailRescued)objectiveText.textContent='RESCUE DR. MIKHAIL IN THE MEDICAL BAY';else if(mikhailDead)objectiveText.textContent='FACILITY EXIT REACHED';interactHint.style.display='none'}}
+ if(exitOpen){exitDoor.position.y=Math.min(4.2,exitDoor.position.y+dt*1.6);if(camera.position.z<-48&&Math.abs(camera.position.x)<1.5){if(mikhailRescued&&!mikhailScenePlayed)beginMikhailAttack();else if(!mikhailRescued)objectiveText.textContent='RESCUE DR. MIKHAIL IN THE MEDICAL BAY';else if(mikhailDead)completeMission();interactHint.style.display='none'}}
  const toPlayer=new THREE.Vector3(camera.position.x-creature.position.x,0,camera.position.z-creature.position.z);
  const distance=toPlayer.length();
  if(audioContext){
