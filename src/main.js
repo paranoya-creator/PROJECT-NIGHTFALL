@@ -39,7 +39,39 @@ const scare=document.createElement('div');scare.id='nightfall-scare';scare.inner
 Object.assign(scare.style,{position:'fixed',inset:'0',zIndex:'8',display:'none',alignItems:'center',justifyContent:'center',flexDirection:'column',background:'#65050bd9',color:'#fff',font:'800 clamp(38px,10vw,90px) Barlow Condensed, sans-serif',letterSpacing:'5px',textShadow:'0 0 25px #ff001e',pointerEvents:'none'});
 scare.querySelector('small').style.cssText='font:10px IBM Plex Mono,monospace;letter-spacing:4px;margin-top:18px';
 document.body.appendChild(scare);
-\nconst keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyF'){flashlight.visible=!flashlight.visible;document.querySelector('#flash-state').textContent=flashlight.visible?'FLASHLIGHT ON':'FLASHLIGHT OFF'}});addEventListener('keyup',e=>keys[e.code]=false);
+\n
+/* FIRST OBJECTIVE: restore power at three facility relays. */
+const relayData=[];
+const relayGlow=new THREE.MeshStandardMaterial({color:0x9b242c,emissive:0x5b080d,emissiveIntensity:1.2,metalness:.35,roughness:.4});
+const relayDone=new THREE.MeshStandardMaterial({color:0x39a878,emissive:0x12633d,emissiveIntensity:1.4});
+for(let i=0;i<3;i++){
+ const x=i===1?2.45:-2.45,z=-9-i*13;
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const base=new THREE.Mesh(new THREE.BoxGeometry(.85,1.35,.42),metal);base.position.y=.68;base.castShadow=true;g.add(base);
+ const screen=new THREE.Mesh(new THREE.BoxGeometry(.56,.48,.06),dark);screen.position.set(0,.92,.245);g.add(screen);
+ const lamp=new THREE.Mesh(new THREE.SphereGeometry(.105,12,8),relayGlow);lamp.position.set(0,1.23,.27);g.add(lamp);
+ const label=new THREE.Mesh(new THREE.BoxGeometry(.35,.035,.02),red);label.position.set(0,.62,.28);g.add(label);
+ relayData.push({group:g,lamp,active:false});
+}
+const objectiveText=document.createElement('div');objectiveText.id='objective-progress';objectiveText.textContent='POWER RELAYS  0 / 3';
+Object.assign(objectiveText.style,{position:'fixed',top:'78px',right:'27px',zIndex:'4',color:'#e4d7d7',font:'10px IBM Plex Mono,monospace',letterSpacing:'1px',textShadow:'0 2px 8px #000',pointerEvents:'none'});
+document.body.appendChild(objectiveText);
+const interactHint=document.createElement('button');interactHint.id='interact-hint';interactHint.textContent='[ E ]  ACTIVATE RELAY';
+Object.assign(interactHint.style,{position:'fixed',left:'50%',bottom:'17%',transform:'translateX(-50%)',zIndex:'7',padding:'12px 16px',background:'#080a0ddd',border:'1px solid #9c343a',color:'#fff',font:'10px IBM Plex Mono,monospace',letterSpacing:'1px',display:'none',cursor:'pointer',whiteSpace:'nowrap'});
+document.body.appendChild(interactHint);
+const exitDoor=box(2.05,2.55,.18,0,1.42,-50.35,dark);let exitOpen=false;
+let relayCount=0;
+function activateNearestRelay(){
+ let nearest=null,nearestDistance=2.35;
+ for(const relay of relayData){if(relay.active)continue;const d=camera.position.distanceTo(relay.group.position);if(d<nearestDistance){nearest=relay;nearestDistance=d}}
+ if(!nearest)return;
+ nearest.active=true;relayCount++;nearest.lamp.material=relayDone;
+ objectiveText.textContent='POWER RELAYS  '+relayCount+' / 3';
+ if(relayCount===3){objectiveText.textContent='POWER RESTORED — REACH THE EXIT';exitOpen=true;interactHint.style.display='none'}
+}
+interactHint.addEventListener('click',activateNearestRelay);
+
+const keys={};addEventListener('keydown',e=>{if(e.code==='KeyE'&&started)activateNearestRelay();keys[e.code]=true;if(e.code==='KeyF'){flashlight.visible=!flashlight.visible;document.querySelector('#flash-state').textContent=flashlight.visible?'FLASHLIGHT ON':'FLASHLIGHT OFF'}});addEventListener('keyup',e=>keys[e.code]=false);
 let yaw=0,pitch=0,started=false,drag=false,lastX=0,lastY=0;
 renderer.domElement.addEventListener('pointerdown',e=>{if(!started)return;drag=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);
 renderer.domElement.addEventListener('pointermove',e=>{if(!drag||!started)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.0032;pitch=THREE.MathUtils.clamp(pitch-dy*.0032,-1.2,1.2)});
@@ -49,6 +81,10 @@ joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(j
 document.querySelector('#start').addEventListener('click',()=>{started=true;const intro=document.querySelector('#intro');intro.style.opacity='0';setTimeout(()=>intro.remove(),850);document.querySelector('#hud').style.opacity='1';document.querySelector('#crosshair').style.opacity='.8';if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.()});
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&started){yaw-=e.movementX*.0022;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0022,-1.2,1.2)}});
 let previous=performance.now();function animate(t){requestAnimationFrame(animate);const dt=Math.min((t-previous)/1000,.04);previous=t;if(started){
+ let nearbyRelay=false;
+ for(const relay of relayData){if(!relay.active&&camera.position.distanceTo(relay.group.position)<2.35)nearbyRelay=true}
+ interactHint.style.display=nearbyRelay?'block':'none';
+ if(exitOpen){exitDoor.position.y=Math.min(4.2,exitDoor.position.y+dt*1.6);if(camera.position.z<-48&&Math.abs(camera.position.x)<1.5){objectiveText.textContent='FACILITY EXIT REACHED';interactHint.style.display='none'}}
  const toPlayer=new THREE.Vector3(camera.position.x-creature.position.x,0,camera.position.z-creature.position.z);
  const distance=toPlayer.length();
  const viewDir=new THREE.Vector3();camera.getWorldDirection(viewDir);
