@@ -401,7 +401,7 @@ Object.assign(inventoryPanel.style,{position:'fixed',left:'18px',top:'78px',zInd
 inventoryPanel.querySelector('b').style.cssText='color:#a94a50;font-size:8px;letter-spacing:2px;margin-bottom:2px';
 document.body.appendChild(inventoryPanel);
 function refreshInventory(){document.querySelector('#inv-keycard').textContent='ACCESS CARD: '+(keycardCollected?'FOUND':'—');document.querySelector('#inv-medkit').textContent='MED KIT: '+medkitCharges;}
-function emitNoise(radius,label){if(playerHidden||creatureMode==='cutscene'||creatureMode==='frozen')return;const d=camera.position.distanceTo(creature.position);if(d<=radius){lastNoisePosition.set(camera.position.x,0,camera.position.z);noiseInvestigationTimer=0;creatureMode='investigating';objectiveText.textContent='THE CREATURE IS INVESTIGATING THE NOISE — HIDE!';soundPulse(42,.3,.1);}}
+function emitNoise(radius,label){if(playerHidden||creatureMode==='cutscene'||creatureMode==='frozen'||creatureMode==='hunting')return;const d=camera.position.distanceTo(creature.position);if(d<=radius){lastNoisePosition.set(camera.position.x,0,camera.position.z);noiseInvestigationTimer=0;creatureMode='investigating';objectiveText.textContent='THE CREATURE HEARD '+label+' — HIDE!';soundPulse(42,.3,.1);}}
 const keycard=new THREE.Group();keycard.position.set(8.35,.72,-13.1);scene.add(keycard);
 const cardBody=new THREE.Mesh(new THREE.BoxGeometry(.34,.035,.23),material(0x9a343b,.38,.55));cardBody.rotation.z=-.12;keycard.add(cardBody);
 const cardChip=new THREE.Mesh(new THREE.BoxGeometry(.075,.012,.07),material(0xc5b887,.3,.7));cardChip.position.set(-.07,.024,0);keycard.add(cardChip);
@@ -545,7 +545,7 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  const viewDir=new THREE.Vector3();camera.getWorldDirection(viewDir);
  const toMonster=new THREE.Vector3(creature.position.x-camera.position.x,creature.position.y+1.6-camera.position.y,creature.position.z-camera.position.z).normalize();
  const illuminated=flashlight.visible&&distance<19&&viewDir.dot(toMonster)>.88;
- const sprinting=!!(keys.ShiftLeft||keys.ShiftRight);const hearingRange=sprinting?31:24;if(!playerHidden&&distance<hearingRange&&creatureMode==='waiting')creatureMode='hunting';
+ const sprinting=!!(keys.ShiftLeft||keys.ShiftRight);
  if(!playerHidden&&illuminated&&creatureMode==='hunting')creatureMode='frozen';
  if(!playerHidden&&!illuminated&&creatureMode==='frozen')creatureMode='hunting';
  if(creatureMode==='investigating'){
@@ -621,9 +621,9 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.si
  if(!playerHidden&&!grabActive&&!playerDowned&&creatureMode!=='cutscene'&&distance<1.65&&t-lastScare>5000){
   lastScare=t;beginCreatureGrab();
  }
- camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;camera.rotation.z=grabActive?Math.sin(t*.035)*.045:0;let f=(playerHidden||grabActive||playerDowned)?0:(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-jy,s=(playerHidden||grabActive||playerDowned)?0:(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx;if(mikhailScenePlayed&&!mikhailDead){f=0;s=0;yaw=0;pitch=0}let l=Math.hypot(f,s)||1;f/=l;s/=l;const speed=keys.ShiftLeft||keys.ShiftRight?4.2:2.6;if(audioContext&&(Math.abs(f)+Math.abs(s))>.08){
+ camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;camera.rotation.z=grabActive?Math.sin(t*.035)*.045:0;let f=(playerHidden||grabActive||playerDowned)?0:(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-jy,s=(playerHidden||grabActive||playerDowned)?0:(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx;if(mikhailScenePlayed&&!mikhailDead){f=0;s=0;yaw=0;pitch=0}let l=Math.hypot(f,s)||1;f/=l;s/=l;const speed=keys.ShiftLeft||keys.ShiftRight?4.2:2.6;if((Math.abs(f)+Math.abs(s))>.08){
    stepTimer-=dt;
-   if(stepTimer<=0){soundPulse(58,.075,.035);stepTimer=keys.ShiftLeft||keys.ShiftRight?.31:.48;}
+   if(stepTimer<=0){const sprintingNow=!!(keys.ShiftLeft||keys.ShiftRight);if(audioContext)soundPulse(sprintingNow?54:62,.075,sprintingNow?.055:.025);emitNoise(sprintingNow?32:17,sprintingNow?'RUNNING FOOTSTEPS':'FOOTSTEPS');stepTimer=sprintingNow?.31:.48;}
  }
  const nextX=camera.position.x+(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt;
  const nextZ=camera.position.z+(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt;
