@@ -262,6 +262,40 @@ specimenPanel.querySelector('button').addEventListener('click',()=>specimenPanel
 function openSpecimenLog(){if(specimenLogFound)return;specimenLogFound=true;specimenPanel.style.display='flex';objectiveText.textContent='OBSERVATION LOG RECOVERED';}
 
 
+
+// OPTIONAL MINI-TASKS — recover two specimen vials, a field recorder and restore the medical monitor.
+let miniTaskCount=0;
+const miniTaskTotal=4;
+const miniTaskItems=[];
+function makeMiniPickup(x,z,label,color=0x9b343b){
+ const g=new THREE.Group();g.position.set(x,.35,z);scene.add(g);
+ const vial=new THREE.Mesh(new THREE.CylinderGeometry(.095,.095,.42,10),material(0x9ba9a4,.25,.25));vial.position.y=.12;g.add(vial);
+ const cap=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.07,10),material(color,.35,.4));cap.position.y=.36;g.add(cap);
+ const glow=new THREE.PointLight(color,.28,1.8);glow.position.y=.4;g.add(glow);
+ miniTaskItems.push({group:g,label,done:false});
+}
+makeMiniPickup(-10.25,-33.35,'SPECIMEN VIAL A');
+makeMiniPickup(-6.15,-38.55,'SPECIMEN VIAL B');
+const fieldRecorder=new THREE.Group();fieldRecorder.position.set(6.45,.42,-18.85);scene.add(fieldRecorder);
+const recorderBody=new THREE.Mesh(new THREE.BoxGeometry(.42,.18,.3),material(0x333b3d,.55,.55));fieldRecorder.add(recorderBody);
+const recorderLed=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),new THREE.MeshBasicMaterial({color:0xb72d36}));recorderLed.position.set(.13,.1,.08);fieldRecorder.add(recorderLed);
+miniTaskItems.push({group:fieldRecorder,label:'FIELD RECORDER',done:false});
+const monitorTaskPanel=new THREE.Group();monitorTaskPanel.position.set(10.8,1.05,-41.15);scene.add(monitorTaskPanel);
+const fuseBox=new THREE.Mesh(new THREE.BoxGeometry(.48,.62,.16),metal);monitorTaskPanel.add(fuseBox);
+const fuseScreen=new THREE.Mesh(new THREE.BoxGeometry(.28,.2,.025),material(0x79242b,.35,.1));fuseScreen.position.set(0,.08,.095);monitorTaskPanel.add(fuseScreen);
+let medicalMonitorRestored=false;
+const miniTaskHud=document.createElement('div');miniTaskHud.id='nightfall-mini-tasks';
+miniTaskHud.innerHTML='<b>OPTIONAL TASKS</b><span id="mini-task-count">RECOVERED: 0 / 4</span><small>2 SPECIMEN VIALS · FIELD RECORDER · MEDICAL MONITOR</small>';
+Object.assign(miniTaskHud.style,{position:'fixed',left:'18px',top:'168px',zIndex:'6',display:'flex',flexDirection:'column',gap:'6px',maxWidth:'220px',padding:'10px 12px',background:'#070a0dcc',border:'1px solid #59605c',color:'#c9c7bd',font:'8px IBM Plex Mono,monospace',letterSpacing:'1px',pointerEvents:'none'});
+document.body.appendChild(miniTaskHud);
+function refreshMiniTasks(){document.querySelector('#mini-task-count').textContent='COMPLETED: '+miniTaskCount+' / '+miniTaskTotal;}
+function completeMiniTask(item){
+ if(item.done)return;
+ item.done=true;item.group.visible=false;miniTaskCount++;refreshMiniTasks();
+ objectiveText.textContent=item.label+' SECURED — OPTIONAL TASK '+miniTaskCount+'/'+miniTaskTotal;
+ soundPulse(620,.12,.07);
+}
+
 /* DR. MIKHAIL — rescued researcher and scripted end-of-mission sacrifice. */
 // Mikhail is held inside a sealed cryogenic capsule until the player releases him.
 const mikhailCapsule=new THREE.Group();mikhailCapsule.position.set(9.55,0,-43.1);scene.add(mikhailCapsule);
@@ -395,7 +429,62 @@ function activateNearestRelay(){
 }
 interactHint.addEventListener('click',activateNearestRelay);
 
-const keys={};addEventListener('keydown',e=>{if(e.code==='KeyE'&&started&&recordPanel.style.display!=='flex')activateNearestRelay();if(e.code==='Escape'){recordPanel.style.display='none';specimenPanel.style.display='none';mikhailPanel.style.display='none';}keys[e.code]=true;if(e.code==='KeyF'){flashlight.visible=!flashlight.visible;flashlightProp.visible=flashlight.visible;document.querySelector('#flash-state').textContent=flashlight.visible?'FLASHLIGHT ON':'FLASHLIGHT OFF'}});addEventListener('keyup',e=>keys[e.code]=false);
+
+// HEALTH + CREATURE GRAB QUICK-TIME EVENT.
+let playerHealth=100,grabActive=false,grabTaps=0,grabTimer=0,playerDowned=false;
+const grabPanel=document.createElement('div');grabPanel.id='nightfall-grab';
+grabPanel.innerHTML='<section><small>THE CREATURE HAS GRABBED YOU</small><h2>BREAK FREE!</h2><p id="grab-instruction">TAP THE BUTTON REPEATEDLY!</p><div class="grab-track"><i id="grab-progress"></i></div><button type="button">STRUGGLE</button><small id="grab-count">0 / 12</small></section>';
+Object.assign(grabPanel.style,{position:'fixed',inset:'0',zIndex:'24',display:'none',alignItems:'center',justifyContent:'center',padding:'20px',background:'#080205dd',color:'#fff',font:'11px IBM Plex Mono,monospace',textAlign:'center'});
+grabPanel.querySelector('section').style.cssText='width:min(420px,100%);padding:26px;background:#171012;border:1px solid #a52d34;box-shadow:0 0 45px #650b12';
+grabPanel.querySelector('h2').style.cssText='font:800 42px Barlow Condensed,sans-serif;letter-spacing:3px;margin:12px 0';
+grabPanel.querySelector('small').style.cssText='color:#d36a70;letter-spacing:2px;font-size:9px';
+grabPanel.querySelector('p').style.cssText='color:#ddd;letter-spacing:1px';
+const grabTrack=grabPanel.querySelector('.grab-track');grabTrack.style.cssText='height:9px;background:#382326;margin:20px 0;overflow:hidden';
+grabPanel.querySelector('#grab-progress').style.cssText='display:block;width:0;height:100%;background:#c43a43;transition:width .08s';
+grabPanel.querySelector('button').style.cssText='width:100%;padding:20px;background:#9c2029;border:1px solid #e66a70;color:white;font:700 16px IBM Plex Mono,monospace;letter-spacing:3px;touch-action:manipulation';
+grabPanel.querySelector('#grab-count').style.cssText='display:block;margin-top:12px;color:#aaa';
+document.body.appendChild(grabPanel);
+const healthHud=document.createElement('div');healthHud.id='nightfall-health';healthHud.innerHTML='<b>VITALS</b><span id="health-value">100%</span><i><em id="health-fill"></em></i>';
+Object.assign(healthHud.style,{position:'fixed',right:'18px',bottom:'65px',zIndex:'6',display:'flex',flexDirection:'column',gap:'5px',width:'142px',padding:'9px 11px',background:'#070a0dcc',border:'1px solid #59605c',color:'#ddd',font:'9px IBM Plex Mono,monospace',pointerEvents:'none'});
+healthHud.querySelector('i').style.cssText='display:block;height:6px;background:#392326';healthHud.querySelector('em').style.cssText='display:block;width:100%;height:100%;background:#a7353c;transition:width .2s';
+document.body.appendChild(healthHud);
+function refreshHealth(){document.querySelector('#health-value').textContent=playerHealth+'%';document.querySelector('#health-fill').style.width=playerHealth+'%';}
+function beginCreatureGrab(){
+ if(grabActive||playerDowned||playerHidden||creatureMode==='cutscene')return;
+ grabActive=true;grabTaps=0;grabTimer=5.2;creatureMode='grabbing';grabPanel.style.display='flex';
+ grabPanel.querySelector('#grab-count').textContent='0 / 12';
+ grabPanel.querySelector('#grab-progress').style.width='0%';
+ grabPanel.querySelector('#grab-instruction').textContent='TAP THE BUTTON 12 TIMES BEFORE TIME RUNS OUT!';
+ soundPulse(36,.55,.2);
+ if(document.pointerLockElement)document.exitPointerLock?.();
+}
+function struggle(){
+ if(!grabActive||playerDowned)return;
+ grabTaps++;grabPanel.querySelector('#grab-count').textContent=Math.min(grabTaps,12)+' / 12';
+ grabPanel.querySelector('#grab-progress').style.width=Math.min(100,grabTaps/12*100)+'%';
+ soundPulse(110+Math.random()*35,.055,.045);
+ if(grabTaps>=12){
+  grabActive=false;grabPanel.style.display='none';
+  playerHealth=Math.max(0,playerHealth-25);refreshHealth();
+  creature.position.set(0,0,-38);creatureMode='waiting';lastScare=performance.now();
+  objectiveText.textContent='YOU BROKE FREE — 25% HEALTH LOST';
+  camera.position.x+=Math.sin(yaw)*1.1;camera.position.z+=Math.cos(yaw)*1.1;
+  soundPulse(58,.3,.13);
+  if(playerHealth<=0)knockPlayerDown();
+ }
+}
+function knockPlayerDown(){
+ playerDowned=true;grabActive=false;grabPanel.style.display='none';
+ const down=document.createElement('div');down.id='nightfall-downed';
+ down.innerHTML='<section><h2>YOU ARE DOWN</h2><p>YOUR VITALS HAVE REACHED ZERO.</p><small>THIS RUN HAS ENDED. START A NEW SESSION TO TRY AGAIN.</small></section>';
+ Object.assign(down.style,{position:'fixed',inset:'0',zIndex:'40',display:'flex',alignItems:'center',justifyContent:'center',background:'#050507f2',color:'#eee',textAlign:'center',font:'11px IBM Plex Mono,monospace',letterSpacing:'2px'});
+ down.querySelector('section').style.cssText='padding:30px;border:1px solid #8e252d;background:#100b0d';
+ down.querySelector('h2').style.cssText='font:800 52px Barlow Condensed,sans-serif;color:#c43a43;margin:0 0 14px';
+ document.body.appendChild(down);
+}
+grabPanel.querySelector('button').addEventListener('pointerdown',e=>{e.preventDefault();struggle();});
+
+const keys={};addEventListener('keydown',e=>{if(e.code==='Space'&&grabActive&&!e.repeat){e.preventDefault();struggle();}if(e.code==='KeyE'&&started&&recordPanel.style.display!=='flex')activateNearestRelay();if(e.code==='Escape'){recordPanel.style.display='none';specimenPanel.style.display='none';mikhailPanel.style.display='none';}keys[e.code]=true;if(e.code==='KeyF'){flashlight.visible=!flashlight.visible;flashlightProp.visible=flashlight.visible;document.querySelector('#flash-state').textContent=flashlight.visible?'FLASHLIGHT ON':'FLASHLIGHT OFF'}});addEventListener('keyup',e=>keys[e.code]=false);
 let yaw=0,pitch=0,started=false,drag=false,lastX=0,lastY=0;
 renderer.domElement.addEventListener('pointerdown',e=>{if(!started)return;drag=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);
 renderer.domElement.addEventListener('pointermove',e=>{if(!drag||!started)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.0032;pitch=THREE.MathUtils.clamp(pitch-dy*.0032,-1.2,1.2)});
@@ -434,8 +523,8 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  const nearMikhail=!mikhailRescued&&camera.position.distanceTo(mikhailCapsule.position)<2.7;
  const nearLocker=!playerHidden&&camera.position.distanceTo(archiveLocker.position)<2.65;
 
- interactHint.textContent=playerHidden?'[ E ]  LEAVE LOCKER':nearLocker?'[ E ]  HIDE IN LOCKER':nearbyRelay?'[ E ]  ACTIVATE RELAY':nearArchive?'[ E ]  READ INCIDENT RECORD':nearSpecimen?'[ E ]  READ OBSERVATION LOG':nearKeycard?'[ E ]  TAKE ACCESS CARD':nearMedkit?'[ E ]  TAKE MED KIT':'[ E ]  OPEN CRYO CAPSULE';
- interactHint.style.display=(playerHidden||nearLocker||nearbyRelay||nearArchive||nearSpecimen||nearMikhail||nearKeycard||nearMedkit)?'block':'none';
+ interactHint.textContent=playerHidden?'[ E ]  LEAVE LOCKER':nearMiniItem?'[ E ]  COLLECT '+nearMiniItem.label:nearMonitorTask?'[ E ]  RESTORE MEDICAL MONITOR':nearLocker?'[ E ]  HIDE IN LOCKER':nearbyRelay?'[ E ]  ACTIVATE RELAY':nearArchive?'[ E ]  READ INCIDENT RECORD':nearSpecimen?'[ E ]  READ OBSERVATION LOG':nearKeycard?'[ E ]  TAKE ACCESS CARD':nearMedkit?'[ E ]  TAKE MED KIT':'[ E ]  OPEN CRYO CAPSULE';
+ interactHint.style.display=(playerHidden||nearMiniItem||nearMonitorTask||nearLocker||nearbyRelay||nearArchive||nearSpecimen||nearMikhail||nearKeycard||nearMedkit)?'block':'none';
  if(recordPanel.style.display==='flex'||specimenPanel.style.display==='flex'||mikhailPanel.style.display==='flex'||mikhailScenePlayed)interactHint.style.display='none';
  if(exitOpen){exitDoor.position.y=Math.min(4.2,exitDoor.position.y+dt*1.6);if(camera.position.z<-48&&Math.abs(camera.position.x)<1.5){if(mikhailRescued&&!mikhailScenePlayed)beginMikhailAttack();else if(!mikhailRescued)objectiveText.textContent='RESCUE DR. MIKHAIL IN THE MEDICAL BAY';else if(mikhailDead)objectiveText.textContent='FACILITY EXIT REACHED';interactHint.style.display='none'}}
  const toPlayer=new THREE.Vector3(camera.position.x-creature.position.x,0,camera.position.z-creature.position.z);
@@ -454,7 +543,7 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  const sprinting=!!(keys.ShiftLeft||keys.ShiftRight);const hearingRange=sprinting?31:24;if(!playerHidden&&distance<hearingRange&&creatureMode==='waiting')creatureMode='hunting';
  if(!playerHidden&&illuminated&&creatureMode==='hunting')creatureMode='frozen';
  if(!playerHidden&&!illuminated&&creatureMode==='frozen')creatureMode='hunting';
- if(!playerHidden&&creatureMode==='hunting'&&distance>1.65){toPlayer.normalize();const huntSpeed=sprinting?1.62:1.35;creature.position.x+=toPlayer.x*huntSpeed*dt;creature.position.z+=toPlayer.z*huntSpeed*dt;creature.rotation.y=Math.atan2(toPlayer.x,toPlayer.z);}
+ if(!playerHidden&&!grabActive&&creatureMode==='hunting'&&distance>1.65){toPlayer.normalize();const huntSpeed=sprinting?1.62:1.35;creature.position.x+=toPlayer.x*huntSpeed*dt;creature.position.z+=toPlayer.z*huntSpeed*dt;creature.rotation.y=Math.atan2(toPlayer.x,toPlayer.z);}
  // The specimen chamber has a slow pulse and a subtle suspended-body sway.
  specimen.rotation.y=Math.sin(t*.00045)*.11;
  specimen.position.y=.35+Math.sin(t*.0017)*.035;
@@ -515,7 +604,7 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.si
  if(medkitCharges>0){medkitCharges=0;refreshInventory();scare.querySelector('div').textContent='MED KIT SAVED YOU';scare.querySelector('small').textContent='ONE CHANCE USED';soundPulse(180,.32,.16);setTimeout(()=>{scare.style.display='none';scare.querySelector('div').textContent='IT FOUND YOU';scare.querySelector('small').textContent='KEEP MOVING';creature.position.set(0,0,-38);creatureMode='waiting';},1050);}
  else{scare.querySelector('div').textContent='IT FOUND YOU';scare.querySelector('small').textContent='KEEP MOVING';setTimeout(()=>{scare.style.display='none';creature.position.set(0,0,-38);creatureMode='waiting';camera.position.set(0,1.68,7.5);},850);}
 }
- camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;let f=playerHidden?0:(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-jy,s=playerHidden?0:(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx;if(mikhailScenePlayed&&!mikhailDead){f=0;s=0;yaw=0;pitch=0}let l=Math.hypot(f,s)||1;f/=l;s/=l;const speed=keys.ShiftLeft||keys.ShiftRight?4.2:2.6;if(audioContext&&(Math.abs(f)+Math.abs(s))>.08){
+ camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;let f=(playerHidden||grabActive||playerDowned)?0:(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-jy,s=(playerHidden||grabActive||playerDowned)?0:(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx;if(mikhailScenePlayed&&!mikhailDead){f=0;s=0;yaw=0;pitch=0}let l=Math.hypot(f,s)||1;f/=l;s/=l;const speed=keys.ShiftLeft||keys.ShiftRight?4.2:2.6;if(audioContext&&(Math.abs(f)+Math.abs(s))>.08){
    stepTimer-=dt;
    if(stepTimer<=0){soundPulse(58,.075,.035);stepTimer=keys.ShiftLeft||keys.ShiftRight?.31:.48;}
  }
