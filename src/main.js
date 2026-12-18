@@ -413,6 +413,8 @@ function activateNearestRelay(){
  if(playerHidden){toggleArchiveHiding();return;}
  if(camera.position.distanceTo(archiveLocker.position)<2.65){toggleArchiveHiding();return;}
 
+ for(const item of miniTaskItems){if(!item.done&&camera.position.distanceTo(item.group.position)<2.1){completeMiniTask(item);return;}}
+ if(!medicalMonitorRestored&&camera.position.distanceTo(monitorTaskPanel.position)<2.35){medicalMonitorRestored=true;miniTaskCount++;refreshMiniTasks();fuseScreen.material=relayDone;objectiveText.textContent='MEDICAL MONITOR RESTORED — OPTIONAL TASK '+miniTaskCount+'/'+miniTaskTotal;soundPulse(680,.14,.08);return;}
  let nearest=null,nearestDistance=2.35;
  for(const relay of relayData){if(relay.active)continue;const d=camera.position.distanceTo(relay.group.position);if(d<nearestDistance){nearest=relay;nearestDistance=d}}
  if(nearest){
