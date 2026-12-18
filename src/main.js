@@ -918,13 +918,19 @@ function updateOrientationGuard(){
  guard.hidden=!portrait;
 }
 function requestLandscapeMode(){
- // Browsers only permit orientation locking from a user gesture and usually
- // after fullscreen has been requested. Rotation prompt remains the fallback.
+ // Request fullscreen first; lock orientation after the browser confirms it.
+ // Unsupported browsers keep the on-screen rotate-device prompt as fallback.
+ const lockLandscape=()=>{
+  try{const lock=screen.orientation?.lock?.('landscape');lock?.catch?.(()=>{});}catch{}
+ };
  const root=document.documentElement;
  if(root.requestFullscreen&&!document.fullscreenElement){
-  try{const fullscreen=root.requestFullscreen();fullscreen?.catch?.(()=>{});}catch{}
- }
- try{const lock=screen.orientation?.lock?.('landscape');lock?.catch?.(()=>{});}catch{}
+  try{
+   const fullscreen=root.requestFullscreen();
+   if(fullscreen&&typeof fullscreen.then==='function')fullscreen.then(lockLandscape).catch(lockLandscape);
+   else lockLandscape();
+  }catch{lockLandscape();}
+ }else lockLandscape();
  updateOrientationGuard();
 }
 updateOrientationGuard();
