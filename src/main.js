@@ -25,14 +25,82 @@ function applySurface(mat,base,seed,repeatX,repeatY,streaks=false,bump=.08){
 
 applySurface(concrete,'#34383b',17,2,2,true,.11);applySurface(floor,'#242729',29,7,48,false,.065);applySurface(metal,'#555b5e',41,2,2,true,.035);
 
-// Main-menu researcher silhouette: a fully 3D character standing in the corridor behind the title.
-const menuNpc=new THREE.Group();menuNpc.position.set(0,0,-7.2);menuNpc.rotation.y=Math.PI;scene.add(menuNpc);
-const menuCoat=material(0x252a2d,.92),menuSkin=material(0x8e7768,.9),menuHair=material(0x171719,.96);
-const npcTorso=new THREE.Mesh(new THREE.CapsuleGeometry(.29,.72,5,10),menuCoat);npcTorso.position.y=1.12;menuNpc.add(npcTorso);
-const npcHead=new THREE.Mesh(new THREE.SphereGeometry(.23,16,12),menuSkin);npcHead.position.set(0,1.86,0);menuNpc.add(npcHead);
-const npcHair=new THREE.Mesh(new THREE.SphereGeometry(.235,16,10),menuHair);npcHair.scale.set(1, .52,1);npcHair.position.set(0,2.01,-.015);menuNpc.add(npcHair);
-for(const side of [-1,1]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.62,4,8),menuCoat);arm.position.set(side*.39,1.17,0);arm.rotation.z=side*-.08;menuNpc.add(arm);const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.72,4,8),dark);leg.position.set(side*.16,.42,0);menuNpc.add(leg);}
-const npcRim=new THREE.SpotLight(0x91a3b7,32,12,Math.PI/4,.7,1.4);npcRim.position.set(-2.2,3.3,-4.5);npcRim.target=menuNpc;scene.add(npcRim);
+// Reusable character construction: layered clothing, articulated limbs and modeled facial features.
+const characterMaterials={
+ skin:material(0x9a796a,.82,0),skinShadow:material(0x604b45,.9,0),
+ hair:material(0x171719,.94,0),hairLight:material(0x29272a,.88,0),
+ shirt:material(0x20272a,.94,0),coat:material(0x343b3e,.91,.02),
+ coatEdge:material(0x596064,.82,.08),pants:material(0x171d20,.96,0),
+ boots:material(0x101416,.72,.12),metal:material(0x687174,.42,.7),
+ eye:material(0xd0c8b7,.38,0),pupil:new THREE.MeshBasicMaterial({color:0x17191b}),
+ badge:material(0x9b343b,.45,.28)
+};
+function createHumanoid({coatColor=0x343b3e,skinColor=0x9a796a,hairColor=0x171719,scientist=false,flashlight=false}={}){
+ const root=new THREE.Group(),parts={},mats=characterMaterials;
+ const coatMat=material(coatColor,.9,.025),skinMat=material(skinColor,.84,0),hairMat=material(hairColor,.94,0);
+ const add=(geo,mat,parent,x,y,z,sx=1,sy=1,sz=1)=>{const mesh=new THREE.Mesh(geo,mat);mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh};
+ const sphere=(parent,mat,x,y,z,sx,sy,sz)=>add(new THREE.SphereGeometry(1,20,16),mat,parent,x,y,z,sx,sy,sz);
+ // Legs with articulated hip and knee pivots.
+ for(const side of [-1,1]){
+  const hip=new THREE.Group();hip.position.set(side*.145,.91,0);root.add(hip);parts['leg'+side]=hip;
+  add(new THREE.CapsuleGeometry(.105,.48,5,10),mats.pants,hip,0,-.29,0,1,.95,1);
+  const knee=new THREE.Group();knee.position.y=-.55;hip.add(knee);
+  add(new THREE.CapsuleGeometry(.085,.42,5,10),mats.pants,knee,0,-.22,0);
+  add(new THREE.BoxGeometry(.19,.13,.34),mats.boots,knee,0,-.49,-.075);
+  add(new THREE.BoxGeometry(.2,.035,.35),mats.metal,knee,0,-.555,-.075);
+ }
+ // Torso, layered jacket, seams, collar, zipper and pockets.
+ const torso=new THREE.Group();torso.position.y=1.13;root.add(torso);parts.torso=torso;
+ add(new THREE.CapsuleGeometry(.255,.55,7,14),coatMat,torso,0,0,0,1.08,1.12,.78);
+ add(new THREE.BoxGeometry(.16,.55,.035),mats.coatEdge,torso,0,.01,.205);
+ add(new THREE.BoxGeometry(.13,.16,.07),mats.shirt,torso,0,.32,.205);
+ for(const side of [-1,1]){
+  const lapel=add(new THREE.BoxGeometry(.13,.31,.045),mats.coatEdge,torso,side*.09,.24,.21);lapel.rotation.z=side*-.24;
+  add(new THREE.BoxGeometry(.15,.12,.035),mats.shirt,torso,side*.145,-.12,.207);
+  add(new THREE.BoxGeometry(.12,.08,.025),mats.metal,torso,side*.145,-.12,.23);
+ }
+ add(new THREE.CylinderGeometry(.075,.085,.13,12),skinMat,torso,0,.38,0);
+ // Shoulder, upper arm and forearm joints.
+ for(const side of [-1,1]){
+  const shoulder=new THREE.Group();shoulder.position.set(side*.29,.34,0);torso.add(shoulder);parts['arm'+side]=shoulder;
+  const sleeve=add(new THREE.CapsuleGeometry(.095,.29,5,10),coatMat,shoulder,side*.015,-.19,0,1,1.1,1);
+  const elbow=new THREE.Group();elbow.position.set(side*.025,-.4,0);shoulder.add(elbow);
+  add(new THREE.CapsuleGeometry(.075,.28,5,10),coatMat,elbow,0,-.16,.005);
+  add(new THREE.CylinderGeometry(.073,.07,.08,12),mats.coatEdge,elbow,0,-.32,0);
+  add(new THREE.SphereGeometry(.078,14,12),skinMat,elbow,0,-.405,.005);
+  parts['forearm'+side]=elbow;
+ }
+ // Head, ears, jaw and readable facial silhouette.
+ const head=new THREE.Group();head.position.set(0,1.89,.015);root.add(head);parts.head=head;
+ sphere(head,skinMat,0,0,0,.205,.265,.19);
+ sphere(head,skinMat,0,-.105,.075,.15,.105,.14);
+ for(const side of [-1,1]){
+  sphere(head,skinMat,side*.205,-.015,0,.045,.075,.055);
+  sphere(head,mats.eye,side*.082,.025,.166,.052,.033,.018);
+  sphere(head,mats.pupil,side*.082,.024,.181,.018,.024,.009);
+  const brow=sphere(head,hairMat,side*.082,.083,.167,.06,.016,.02);brow.rotation.z=side*-.1;
+ }
+ const nose=add(new THREE.ConeGeometry(.035,.095,8),skinMat,head,0,-.015,.205);nose.rotation.x=Math.PI/2;
+ const mouth=add(new THREE.BoxGeometry(.07,.012,.012),mats.skinShadow,head,0,-.105,.191);
+ // Hair cap and swept locks; separate meshes give a non-spherical hairline.
+ sphere(head,hairMat,0,.19,-.015,.212,.12,.2);
+ const fringe=add(new THREE.SphereGeometry(1,16,10),hairMat,head,0,.115,.145,.2,.09,.09);fringe.rotation.x=-.25;
+ for(let i=0;i<5;i++){const lock=add(new THREE.CapsuleGeometry(.025,.16,3,7),hairMat,head,-.14+i*.07,.16,.09);lock.rotation.z=-.22+i*.1;}
+ if(scientist){
+  const coatTail=add(new THREE.BoxGeometry(.47,.38,.07),coatMat,torso,0,-.34,-.09);
+  add(new THREE.BoxGeometry(.105,.09,.025),mats.badge,.15,.25,.238);
+  add(new THREE.BoxGeometry(.09,.04,.025),mats.metal,.15,.25,.253);
+ }
+ if(flashlight){
+  const hand=new THREE.Group();hand.position.set(.03,-.39,.015);parts.flashlightHand=hand;parts.arm1.add(hand);
+  const torch=add(new THREE.CylinderGeometry(.035,.05,.25,12),mats.metal,hand,0,-.02,.08);torch.rotation.x=Math.PI/2;
+  const lens=add(new THREE.CircleGeometry(.033,12),mats.eye,hand,0,-.02,.21);lens.rotation.x=0;
+ }
+ return {root,parts};
+}
+const menuCharacter=createHumanoid({scientist:true,coatColor:0x30383b,skinColor:0x927c70,hairColor:0x202024});
+const menuNpc=menuCharacter.root;menuNpc.position.set(0,0,-7.2);menuNpc.rotation.y=Math.PI;scene.add(menuNpc);
+const menuRim=new THREE.SpotLight(0x91a3b7,32,12,Math.PI/4,.7,1.4);menuRim.position.set(-2.2,3.3,-4.5);menuRim.target=menuNpc;scene.add(menuRim);
 const menuFill=new THREE.PointLight(0x8c2630,1.2,7);menuFill.position.set(.4,2.1,-6);scene.add(menuFill);
 
 // THREE-DIMENSIONAL OPENING SET: forest path, abandoned laboratory facade and walking team.
@@ -50,14 +118,14 @@ const redLamp=new THREE.PointLight(0xb72d36,2.2,9);redLamp.position.set(0,2.9,6.
 const outsideMoon=new THREE.DirectionalLight(0x8190a3,.42);outsideMoon.position.set(-8,12,16);outsideMoon.castShadow=true;outsideMoon.shadow.mapSize.set(1024,1024);exteriorGroup.add(outsideMoon);
 const team=[];
 function makeTeamMember(x,z,coatColor,hasFlashlight=false){
- const g=new THREE.Group();g.position.set(x,0,z);exteriorGroup.add(g);
- const coatMat=material(coatColor,.92,0),skinMat=material(0x927c70,.92,0),hairMat=material(0x171719,.95,0);
- const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.22,.62,4,8),coatMat);torso.position.y=1.08;g.add(torso);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.17,12,10),skinMat);head.position.y=1.82;g.add(head);
- const hair=new THREE.Mesh(new THREE.SphereGeometry(.175,12,8),hairMat);hair.scale.y=.48;hair.position.y=1.94;g.add(hair);
- const legs=[];for(const s of [-1,1]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.62,4,8),dark);leg.position.set(s*.13,.43,0);g.add(leg);legs.push(leg);const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.065,.55,4,8),coatMat);arm.position.set(s*.29,1.12,0);arm.rotation.z=s*.08;g.add(arm);}
- if(hasFlashlight){const beam=new THREE.SpotLight(0xe4edff,28,16,Math.PI/8,.7,1.3);beam.position.set(.27,1.4,-.08);beam.target.position.set(.27,1.2,-8);g.add(beam,beam.target);const torch=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.28,8),metal);torch.rotation.x=Math.PI/2;torch.position.set(.27,1.36,-.18);g.add(torch);}
- team.push({group:g,legs});
+ const model=createHumanoid({coatColor,flashlight:hasFlashlight});
+ model.root.position.set(x,0,z);exteriorGroup.add(model.root);
+ if(hasFlashlight){
+  const beam=new THREE.SpotLight(0xe4edff,28,16,Math.PI/8,.7,1.3);
+  beam.position.set(.04,-.38,.2);beam.target.position.set(.04,-.45,-8);
+  model.parts.flashlightHand.add(beam,beam.target);
+ }
+ team.push({group:model.root,legs:[model.parts.leg-1,model.parts.leg1],arms:[model.parts.arm-1,model.parts.arm1],head:model.parts.head});
 }
 makeTeamMember(-1.1,14.4,0x353b3c);makeTeamMember(0,13.4,0x3b4142,true);makeTeamMember(1.1,14.8,0x292f31);
 const cornerStalker=new THREE.Group();cornerStalker.position.set(3.2,0,-8.6);scene.add(cornerStalker);
@@ -290,16 +358,22 @@ for(let z=0;z>-48;z-=8){box(1.15,.025,1.5,0,-.015,z,metal,false);box(.22,.012,.9
 /* NIGHTFALL CREATURE: a visible stalker with light-reactive pursuit. */
 const creature=new THREE.Group();
 const skin=material(0x171719,.96),bone=material(0x343238,.8),eyeMat=new THREE.MeshBasicMaterial({color:0xff2635});
-function creaturePart(geo,mat,x,y,z,sx=1,sy=1,sz=1){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;creature.add(m);return m}
-creaturePart(new THREE.SphereGeometry(.48,12,10),skin,0,1.65,0,.72,1.65,.52);
-creaturePart(new THREE.SphereGeometry(.37,12,10),bone,0,2.85,.13,.9,1.12,.8);
-creaturePart(new THREE.SphereGeometry(.075,8,8),eyeMat,-.15,2.91,.43);
-creaturePart(new THREE.SphereGeometry(.075,8,8),eyeMat,.15,2.91,.43);
-creaturePart(new THREE.ConeGeometry(.12,.35,8),bone,0,2.62,.45,1,1,.6);
-const limbs=[];
+function creaturePart(geo,mat,x,y,z,sx=1,sy=1,sz=1){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;creature.add(m);return m}
+creaturePart(new THREE.SphereGeometry(.46,20,16),skin,0,1.62,0,.68,1.58,.48);
+creaturePart(new THREE.CapsuleGeometry(.2,.6,6,12),bone,0,1.5,.12,.7,1.2,.35);
+const skull=creaturePart(new THREE.SphereGeometry(.34,20,16),bone,0,2.78,.13,.88,1.2,.8);
+creaturePart(new THREE.SphereGeometry(.29,16,12),skin,0,2.59,.23,.88,.72,.8);
 for(const side of [-1,1]){
- const arm=creaturePart(new THREE.CylinderGeometry(.11,.18,1.35,8),skin,side*.57,1.85,.03,1,1,1);arm.rotation.z=side*-.24;limbs.push(arm);
- const leg=creaturePart(new THREE.CylinderGeometry(.13,.2,1.35,8),skin,side*.25,.68,0,1,1,1);leg.rotation.z=side*.08;limbs.push(leg);
+ creaturePart(new THREE.SphereGeometry(.075,12,10),eyeMat,side*.145,2.84,.43);
+ creaturePart(new THREE.ConeGeometry(.045,.17,7),bone,side*.13,2.48,.46,1,1,1);
+ const shoulder=creaturePart(new THREE.SphereGeometry(.2,12,10),skin,side*.52,2.05,.02,1.1,1.2,1);
+ const arm=creaturePart(new THREE.CapsuleGeometry(.105,.83,5,10),skin,side*.67,1.58,.02,1,1.25,1);
+ arm.rotation.z=side*-.18;
+ const fore=creaturePart(new THREE.CapsuleGeometry(.075,.72,5,10),skin,side*.79,.94,.06,1,1.2,1);
+ fore.rotation.z=side*-.12;
+ for(let finger=0;finger<3;finger++){const claw=creaturePart(new THREE.ConeGeometry(.035,.22,7),bone,side*(.83+(finger-1)*.075),.49,.12+(finger%2)*.07);claw.rotation.x=Math.PI;}
+ const leg=creaturePart(new THREE.CapsuleGeometry(.12,.75,5,10),skin,side*.24,.65,0,1,1.25,1);leg.rotation.z=side*.08;
+ creaturePart(new THREE.ConeGeometry(.045,.18,7),bone,side*.24,.18,.1);
 }
 creature.position.set(0,0,-38);scene.add(creature);
 let creatureMode='waiting',creatureClock=0,lastScare=0,creatureSearchStage=0,creatureSearchTimer=0,noiseInvestigationTimer=0,creatureStaggerTimer=0;
@@ -806,7 +880,8 @@ document.querySelector('#start').addEventListener('click',()=>{
  document.querySelector('#opening-cinematic').classList.remove('play');
 });
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&started){yaw-=e.movementX*.0022;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0022,-1.2,1.2)}});
-let previous=performance.now();function animate(t){requestAnimationFrame(animate);const dt=Math.min((t-previous)/1000,.04);previous=t;if(cinemaActive){
+let previous=performance.now();function animate(t){requestAnimationFrame(animate);const dt=Math.min((t-previous)/1000,.04);previous=t;if(!started&&!cinemaActive){menuCharacter.parts.torso.rotation.z=Math.sin(t*.00075)*.012;menuCharacter.parts.head.rotation.y=Math.sin(t*.00042)*.045;menuCharacter.parts.head.rotation.x=Math.sin(t*.00061)*.018;menuCharacter.parts.arm-1.rotation.x=Math.sin(t*.0008)*.018;menuCharacter.parts.arm1.rotation.x=-.025+Math.sin(t*.0007)*.018;}
+ if(cinemaActive){
  const elapsed=(t-cinemaStartedAt)/1000;
  // Team walks the muddy approach; camera follows at human eye height.
  const approach=Math.min(1,elapsed/7.2);
