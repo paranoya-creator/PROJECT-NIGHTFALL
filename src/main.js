@@ -10,7 +10,8 @@ const flashlight=new THREE.SpotLight(0xe4edff,95,24,Math.PI/7,.55,1.25);camera.a
 const material=(c,r=.85,m=.05)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const concrete=material(0x34383b),floor=material(0x242729),metal=material(0x555b5e,.45,.65),red=material(0x6f171d,.5,.2),dark=material(0x111416);
 function box(w,h,d,x,y,z,mat,cast=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;scene.add(o);return o}
-box(9,.3,65,0,-.18,-21,floor,false);box(9,.3,65,0,3.8,-21,concrete,false);box(.35,4,65,-4.5,1.8,-21,concrete); 
+box(9,.3,65,0,-.18,-21,floor,false);box(9,.3,65,0,3.8,-21,concrete,false);// West wall opening connects to a second walkable observation room.
+box(.35,4,46.1,-4.5,1.8,-11.55,concrete);box(.35,4,16.1,-4.5,1.8,-45.45,concrete); 
 // The east wall has a real opening into the first accessible archive room.
 box(.35,4,26.25,4.5,1.8,-1.625,concrete);box(.35,4,36.25,4.5,1.8,-35.375,concrete);
 
@@ -20,6 +21,29 @@ box(7.5,.3,9.5,8.25,3.8,-16,concrete,false);
 box(.3,4,9.5,12,1.8,-16,concrete);
 box(7.5,4,.3,8.25,1.8,-20.75,concrete);
 box(7.5,4,.3,8.25,1.8,-11.25,concrete);
+// ACCESSIBLE OBSERVATION ROOM 02 — glass specimen containment bay.
+box(7.5,.3,9.5,-8.25,-.18,-36,floor,false);
+box(7.5,.3,9.5,-8.25,3.8,-36,concrete,false);
+box(.3,4,9.5,-12,1.8,-36,concrete);
+box(7.5,4,.3,-8.25,1.8,-40.75,concrete);
+box(7.5,4,.3,-8.25,1.8,-31.25,concrete);
+box(-0.01,0.01,0,-8,0,-36,dark,false);
+box(-8.25+3.45,4,.22,-4.8,1.8,-37.35,metal);box(-4.8,1.8,.22,-4.8,1.8,-34.65,metal);
+box(.3,.28,2.9,-4.5,3.72,-36,metal);
+const chamber=new THREE.Group();chamber.position.set(-8.4,0,-36);scene.add(chamber);
+const glass=new THREE.Mesh(new THREE.CylinderGeometry(.78,.78,2.45,24,1,true),new THREE.MeshPhysicalMaterial({color:0x9ab8b8,transparent:true,opacity:.2,roughness:.08,metalness:.18,side:THREE.DoubleSide}));
+glass.position.y=1.42;chamber.add(glass);
+const ringMat=material(0x687174,.35,.8);
+for(const y of [.22,2.65]){const ring=new THREE.Mesh(new THREE.TorusGeometry(.8,.075,8,24),ringMat);ring.rotation.x=Math.PI/2;ring.position.y=y;chamber.add(ring)}
+const specimen=new THREE.Group();specimen.position.y=.35;chamber.add(specimen);
+const specimenMat=material(0x252326,.9),specimenBone=material(0x57504a,.85);
+const specimenBody=new THREE.Mesh(new THREE.SphereGeometry(.38,12,10),specimenMat);specimenBody.scale.set(.72,1.55,.65);specimenBody.position.y=1.15;specimen.add(specimenBody);
+const specimenHead=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),specimenBone);specimenHead.scale.set(.85,1.15,.75);specimenHead.position.set(0,1.85,.08);specimen.add(specimenHead);
+const specimenEyes=new THREE.Mesh(new THREE.SphereGeometry(.045,8,8),new THREE.MeshBasicMaterial({color:0xb72d36}));specimenEyes.position.set(-.09,1.88,.31);specimen.add(specimenEyes);
+const specimenEye2=specimenEyes.clone();specimenEye2.position.x=.09;specimen.add(specimenEye2);
+const chamberLight=new THREE.PointLight(0x9b343b,.9,6,2);chamberLight.position.set(-8.4,2.4,-36);scene.add(chamberLight);
+box(1.7,.08,.5,-8.4,3.56,-36,material(0x9b343b,.3),false);
+const observationLabel=box(1.4,.28,.05,-8.4,2.95,-38.7,red,false);
 // Doorway pillars and lintel leave a clear 2.5-unit passage from the corridor.
 box(.28,4,.22,4.5,1.8,-17.35,metal);box(.28,4,.22,4.5,1.8,-14.65,metal);
 box(.3,.28,2.9,4.5,3.72,-16,metal);
@@ -238,6 +262,10 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  if(illuminated&&creatureMode==='hunting')creatureMode='frozen';
  if(!illuminated&&creatureMode==='frozen')creatureMode='hunting';
  if(creatureMode==='hunting'&&distance>1.65){toPlayer.normalize();creature.position.x+=toPlayer.x*1.35*dt;creature.position.z+=toPlayer.z*1.35*dt;creature.rotation.y=Math.atan2(toPlayer.x,toPlayer.z);}
+ // The specimen chamber has a slow pulse and a subtle suspended-body sway.
+ specimen.rotation.y=Math.sin(t*.00045)*.11;
+ specimen.position.y=.35+Math.sin(t*.0017)*.035;
+ chamberLight.intensity=.55+Math.sin(t*.0021)*.28;
  creatureClock+=dt;
  // Procedural creature animation: breathing, head tracking, eye pulse and weighted gait.
  const breath=1+Math.sin(creatureClock*2.7)*.025;
@@ -256,7 +284,9 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  const nextX=camera.position.x+(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt;
  const nextZ=camera.position.z+(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt;
  const inArchive=nextX>4.05&&nextZ<-11.15&&nextZ>-20.85;
+ const inObservation=nextX<-4.05&&nextZ<-31.15&&nextZ>-40.85;
  if(inArchive){camera.position.x=THREE.MathUtils.clamp(nextX,4.7,11.35);camera.position.z=THREE.MathUtils.clamp(nextZ,-20.25,-11.75);}
- else if(nextX>3.8&&nextZ<-14.55&&nextZ>-17.45){camera.position.x=THREE.MathUtils.clamp(nextX,-3.8,4.7);camera.position.z=THREE.MathUtils.clamp(nextZ,-49.3,7.5);}
+ else if(inObservation){camera.position.x=THREE.MathUtils.clamp(nextX,-11.35,-4.7);camera.position.z=THREE.MathUtils.clamp(nextZ,-40.25,-31.75);}
+ else if((nextX>3.8&&nextZ<-14.55&&nextZ>-17.45)||(nextX<-3.8&&nextZ<-37.45&&nextZ>-34.55)){camera.position.x=THREE.MathUtils.clamp(nextX,-4.7,4.7);camera.position.z=THREE.MathUtils.clamp(nextZ,-49.3,7.5);}
  else {camera.position.x=THREE.MathUtils.clamp(nextX,-3.8,3.8);camera.position.z=THREE.MathUtils.clamp(nextZ,-49.3,7.5);}camera.position.y=1.68+Math.sin(t*.008)*.012*(Math.abs(f)+Math.abs(s))}renderer.render(scene,camera)}requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
