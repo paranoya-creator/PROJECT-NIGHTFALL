@@ -86,3 +86,5 @@
 @media(max-width:600px){#nightfall-mini-tasks{left:10px!important;top:158px!important;max-width:170px!important;padding:7px 8px!important;font-size:7px!important}#nightfall-health{right:10px!important;bottom:65px!important;width:112px!important;padding:7px 8px!important;font-size:8px!important}#nightfall-grab section{padding:18px!important}#nightfall-grab button{padding:24px!important;font-size:14px!important}}
 
 #flash-state{margin-left:14px;padding:5px 8px;background:#090c0dcc;border:1px solid #59605c;color:#ddd;font:inherit;letter-spacing:1px;cursor:pointer;touch-action:manipulation}#flash-state:active{background:#7d2028}@media(max-width:600px){#flash-state{margin-left:5px;padding:6px 7px;font-size:8px}}
+
+#mobile-run{display:none;position:fixed;z-index:4;right:18px;bottom:140px;width:78px;height:54px;border:1px solid #b94a50;border-radius:8px;background:#1a0c0ed9;color:#fff;font:700 11px 'IBM Plex Mono',monospace;letter-spacing:2px;touch-action:none;user-select:none}#mobile-run:active{background:#98252d;box-shadow:0 0 18px #9b3035}@media(pointer:coarse){#mobile-run{display:block}}@media(max-width:600px){#mobile-run{right:14px;bottom:140px}}
