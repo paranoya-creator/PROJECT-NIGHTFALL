@@ -66,3 +66,9 @@
 @keyframes doorImpact{0%{opacity:0;transform:scaleX(.2)}25%{opacity:1;transform:scaleX(1)}100%{opacity:.25;transform:scaleX(1)}}
 @keyframes chaseRush{0%{transform:translateY(22px) scale(.8)}100%{transform:translateY(-8px) scale(1.25)}}
 @media(prefers-reduced-motion:reduce){#opening-cinematic .cinema-chase,#opening-cinematic .cinema-eyes{animation:none!important}}
+
+/* Cryogenic capsule release and Mikhail's cinematic sacrifice. */
+#mikhail-cutscene{backdrop-filter:blur(1px);animation:mikhailSceneIn .35s ease-out both;}
+#mikhail-cutscene .scene-line{max-width:760px;padding:18px 24px;border-top:1px solid #9c454b;background:linear-gradient(90deg,transparent,#08090bee 18% 82%,transparent);font-size:clamp(11px,2.2vw,16px);letter-spacing:2px;line-height:1.8;animation:mikhailLinePulse 2.4s infinite;}
+@keyframes mikhailSceneIn{from{opacity:0}to{opacity:1}}
+@keyframes mikhailLinePulse{0%,100%{text-shadow:0 2px 8px #000}50%{text-shadow:0 0 18px #b72d36,0 2px 8px #000}}
