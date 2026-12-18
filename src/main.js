@@ -266,7 +266,9 @@ for(const side of [-1,1]){
  const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.55,3,6),mikhailCoat);arm.position.set(side*.39,1.25,0);arm.rotation.z=side*-.12;mikhail.add(arm);mikhailArms.push(arm);
  const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.62,3,6),mikhailDark);leg.position.set(side*.14,.48,0);mikhail.add(leg);mikhailLegs.push(leg);
 }
-const daughterPhoto=new THREE.Group();daughterPhoto.position.set(9.92,1.72,-43.08);daughterPhoto.rotation.y=-.2;mikhail.add(daughterPhoto);
+const daughterPhoto=new THREE.Group();
+// Keep the photograph in Mikhail's hand, in local character space (not world coordinates).
+daughterPhoto.position.set(.37,1.48,-.24);daughterPhoto.rotation.y=-.2;mikhail.add(daughterPhoto);
 const photoFrame=new THREE.Mesh(new THREE.BoxGeometry(.27,.34,.035),metal);daughterPhoto.add(photoFrame);
 const photoFace=new THREE.Mesh(new THREE.CircleGeometry(.075,12),material(0xb9a18b));photoFace.position.z=.021;daughterPhoto.add(photoFace);
 const mikhailLight=new THREE.PointLight(0xb6c4c0,.42,3);mikhailLight.position.set(9.5,2.2,-43.1);scene.add(mikhailLight);
