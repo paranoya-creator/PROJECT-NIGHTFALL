@@ -125,7 +125,7 @@ function makeTeamMember(x,z,coatColor,hasFlashlight=false){
   beam.position.set(.04,-.38,.2);beam.target.position.set(.04,-.45,-8);
   model.parts.flashlightHand.add(beam,beam.target);
  }
- team.push({group:model.root,legs:[model.parts.leg-1,model.parts.leg1],arms:[model.parts.arm-1,model.parts.arm1],head:model.parts.head});
+ team.push({group:model.root,legs:[model.parts['leg-1'],model.parts['leg1']],arms:[model.parts['arm-1'],model.parts['arm1']],head:model.parts.head});
 }
 makeTeamMember(-1.1,14.4,0x353b3c);makeTeamMember(0,13.4,0x3b4142,true);makeTeamMember(1.1,14.8,0x292f31);
 const cornerStalker=new THREE.Group();cornerStalker.position.set(3.2,0,-8.6);scene.add(cornerStalker);
@@ -880,7 +880,7 @@ document.querySelector('#start').addEventListener('click',()=>{
  document.querySelector('#opening-cinematic').classList.remove('play');
 });
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&started){yaw-=e.movementX*.0022;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0022,-1.2,1.2)}});
-let previous=performance.now();function animate(t){requestAnimationFrame(animate);const dt=Math.min((t-previous)/1000,.04);previous=t;if(!started&&!cinemaActive){menuCharacter.parts.torso.rotation.z=Math.sin(t*.00075)*.012;menuCharacter.parts.head.rotation.y=Math.sin(t*.00042)*.045;menuCharacter.parts.head.rotation.x=Math.sin(t*.00061)*.018;menuCharacter.parts.arm-1.rotation.x=Math.sin(t*.0008)*.018;menuCharacter.parts.arm1.rotation.x=-.025+Math.sin(t*.0007)*.018;}
+let previous=performance.now();function animate(t){requestAnimationFrame(animate);const dt=Math.min((t-previous)/1000,.04);previous=t;if(!started&&!cinemaActive){menuCharacter.parts.torso.rotation.z=Math.sin(t*.00075)*.012;menuCharacter.parts.head.rotation.y=Math.sin(t*.00042)*.045;menuCharacter.parts.head.rotation.x=Math.sin(t*.00061)*.018;menuCharacter.parts['arm-1'].rotation.x=Math.sin(t*.0008)*.018;menuCharacter.parts['arm1'].rotation.x=-.025+Math.sin(t*.0007)*.018;}
  if(cinemaActive){
  const elapsed=(t-cinemaStartedAt)/1000;
  // Team walks the muddy approach; camera follows at human eye height.
