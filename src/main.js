@@ -371,7 +371,7 @@ document.querySelector('#start').addEventListener('click',()=>{
  setTimeout(()=>{setBeat('phase-corridor','THE ENTRY CORRIDOR IS NOT EMPTY.');soundPulse(74,.28,.08);},8200);
  setTimeout(()=>{setBeat('phase-eyes','SOMETHING IS WATCHING.');soundPulse(54,.58,.14);},10200);
  setTimeout(()=>{setBeat('phase-slam','THE DOORS SLAM SHUT.');soundPulse(38,.62,.2);},12100);
- setTimeout(()=>{setBeat('phase-chase','RUN. DON'T LET IT CATCH YOU.');soundPulse(96,.18,.12);setTimeout(()=>soundPulse(62,.2,.12),240);},13700);
+ setTimeout(()=>{setBeat('phase-chase','RUN. DO NOT LET IT CATCH YOU.');soundPulse(96,.18,.12);setTimeout(()=>soundPulse(62,.2,.12),240);},13700);
  setTimeout(()=>{setBeat('phase-lock','THEY BARRICADE THE DOOR. THE NIGHT BEGINS.');soundPulse(43,.55,.16);},15200);
  setTimeout(()=>{
    opening.classList.add('fade-out');
