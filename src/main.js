@@ -18,7 +18,28 @@ for(let z=5;z>-46;z-=10){box(.65,.8,.65,-3.45,.4,z-1,metal);box(.68,.08,.68,-3.4
 for(const x of [-3.65,-3.3,3.3,3.65]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,63,8),metal);p.rotation.x=Math.PI/2;p.position.set(x,3.25,-21);scene.add(p)}
 for(let z=7;z>-53;z-=4)box(.06,.08,1.8,0,3.62,z,dark,false);
 for(let z=0;z>-48;z-=8){box(1.15,.025,1.5,0,-.015,z,metal,false);box(.22,.012,.9,0,.005,z,red,false);box(.35,.38,.06,4.25,2.35,z-2,red,false)}
-const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyF'){flashlight.visible=!flashlight.visible;document.querySelector('#flash-state').textContent=flashlight.visible?'FLASHLIGHT ON':'FLASHLIGHT OFF'}});addEventListener('keyup',e=>keys[e.code]=false);
+
+/* NIGHTFALL CREATURE: a visible stalker with light-reactive pursuit. */
+const creature=new THREE.Group();
+const skin=material(0x171719,.96),bone=material(0x343238,.8),eyeMat=new THREE.MeshBasicMaterial({color:0xff2635});
+function creaturePart(geo,mat,x,y,z,sx=1,sy=1,sz=1){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;creature.add(m);return m}
+creaturePart(new THREE.SphereGeometry(.48,12,10),skin,0,1.65,0,.72,1.65,.52);
+creaturePart(new THREE.SphereGeometry(.37,12,10),bone,0,2.85,.13,.9,1.12,.8);
+creaturePart(new THREE.SphereGeometry(.075,8,8),eyeMat,-.15,2.91,.43);
+creaturePart(new THREE.SphereGeometry(.075,8,8),eyeMat,.15,2.91,.43);
+creaturePart(new THREE.ConeGeometry(.12,.35,8),bone,0,2.62,.45,1,1,.6);
+const limbs=[];
+for(const side of [-1,1]){
+ const arm=creaturePart(new THREE.CylinderGeometry(.11,.18,1.35,8),skin,side*.57,1.85,.03,1,1,1);arm.rotation.z=side*-.24;limbs.push(arm);
+ const leg=creaturePart(new THREE.CylinderGeometry(.13,.2,1.35,8),skin,side*.25,.68,0,1,1,1);leg.rotation.z=side*.08;limbs.push(leg);
+}
+creature.position.set(0,0,-38);scene.add(creature);
+let creatureMode='waiting',creatureClock=0,lastScare=0;
+const scare=document.createElement('div');scare.id='nightfall-scare';scare.innerHTML='<div>IT FOUND YOU</div><small>KEEP MOVING</small>';
+Object.assign(scare.style,{position:'fixed',inset:'0',zIndex:'8',display:'none',alignItems:'center',justifyContent:'center',flexDirection:'column',background:'#65050bd9',color:'#fff',font:'800 clamp(38px,10vw,90px) Barlow Condensed, sans-serif',letterSpacing:'5px',textShadow:'0 0 25px #ff001e',pointerEvents:'none'});
+scare.querySelector('small').style.cssText='font:10px IBM Plex Mono,monospace;letter-spacing:4px;margin-top:18px';
+document.body.appendChild(scare);
+\nconst keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyF'){flashlight.visible=!flashlight.visible;document.querySelector('#flash-state').textContent=flashlight.visible?'FLASHLIGHT ON':'FLASHLIGHT OFF'}});addEventListener('keyup',e=>keys[e.code]=false);
 let yaw=0,pitch=0,started=false,drag=false,lastX=0,lastY=0;
 renderer.domElement.addEventListener('pointerdown',e=>{if(!started)return;drag=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);
 renderer.domElement.addEventListener('pointermove',e=>{if(!drag||!started)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.0032;pitch=THREE.MathUtils.clamp(pitch-dy*.0032,-1.2,1.2)});
@@ -27,5 +48,19 @@ function joyMove(e){const r=joy.getBoundingClientRect();let dx=e.clientX-(r.left
 joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(joyId);joyMove(e)});joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e)});function joyReset(){joyId=null;jx=jy=0;stick.style.transform='translate(0,0)'}joy.addEventListener('pointerup',joyReset);joy.addEventListener('pointercancel',joyReset);
 document.querySelector('#start').addEventListener('click',()=>{started=true;const intro=document.querySelector('#intro');intro.style.opacity='0';setTimeout(()=>intro.remove(),850);document.querySelector('#hud').style.opacity='1';document.querySelector('#crosshair').style.opacity='.8';if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.()});
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&started){yaw-=e.movementX*.0022;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0022,-1.2,1.2)}});
-let previous=performance.now();function animate(t){requestAnimationFrame(animate);const dt=Math.min((t-previous)/1000,.04);previous=t;if(started){camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-jy,s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx,l=Math.hypot(f,s)||1;f/=l;s/=l;const speed=keys.ShiftLeft||keys.ShiftRight?4.2:2.6;camera.position.x+=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt;camera.position.z+=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt;camera.position.x=THREE.MathUtils.clamp(camera.position.x,-3.8,3.8);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-49.3,7.5);camera.position.y=1.68+Math.sin(t*.008)*.012*(Math.abs(f)+Math.abs(s))}renderer.render(scene,camera)}requestAnimationFrame(animate);
+let previous=performance.now();function animate(t){requestAnimationFrame(animate);const dt=Math.min((t-previous)/1000,.04);previous=t;if(started){
+ const toPlayer=new THREE.Vector3(camera.position.x-creature.position.x,0,camera.position.z-creature.position.z);
+ const distance=toPlayer.length();
+ const viewDir=new THREE.Vector3();camera.getWorldDirection(viewDir);
+ const toMonster=new THREE.Vector3(creature.position.x-camera.position.x,creature.position.y+1.6-camera.position.y,creature.position.z-camera.position.z).normalize();
+ const illuminated=flashlight.visible&&distance<19&&viewDir.dot(toMonster)>.88;
+ if(distance<24&&creatureMode==='waiting')creatureMode='hunting';
+ if(illuminated&&creatureMode==='hunting')creatureMode='frozen';
+ if(!illuminated&&creatureMode==='frozen')creatureMode='hunting';
+ if(creatureMode==='hunting'&&distance>1.65){toPlayer.normalize();creature.position.x+=toPlayer.x*1.35*dt;creature.position.z+=toPlayer.z*1.35*dt;creature.rotation.y=Math.atan2(toPlayer.x,toPlayer.z);}
+ creatureClock+=dt;
+ if(creatureMode==='hunting'){creature.position.y=Math.sin(creatureClock*7)*.035;limbs.forEach((limb,i)=>limb.rotation.x=Math.sin(creatureClock*9+i*Math.PI)*.35);}
+ else {limbs.forEach(limb=>limb.rotation.x=0);}
+ if(distance<1.65&&t-lastScare>5000){lastScare=t;scare.style.display='flex';setTimeout(()=>{scare.style.display='none';creature.position.set(0,0,-38);creatureMode='waiting';camera.position.set(0,1.68,7.5);},850);}
+ camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-jy,s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx,l=Math.hypot(f,s)||1;f/=l;s/=l;const speed=keys.ShiftLeft||keys.ShiftRight?4.2:2.6;camera.position.x+=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt;camera.position.z+=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt;camera.position.x=THREE.MathUtils.clamp(camera.position.x,-3.8,3.8);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-49.3,7.5);camera.position.y=1.68+Math.sin(t*.008)*.012*(Math.abs(f)+Math.abs(s))}renderer.render(scene,camera)}requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
