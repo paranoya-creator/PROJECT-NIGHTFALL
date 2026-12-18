@@ -334,18 +334,37 @@ const interactHint=document.createElement('button');interactHint.id='interact-hi
 Object.assign(interactHint.style,{position:'fixed',left:'50%',bottom:'17%',transform:'translateX(-50%)',zIndex:'7',padding:'12px 16px',background:'#080a0ddd',border:'1px solid #9c343a',color:'#fff',font:'10px IBM Plex Mono,monospace',letterSpacing:'1px',display:'none',cursor:'pointer',whiteSpace:'nowrap'});
 document.body.appendChild(interactHint);
 const exitDoor=box(2.05,2.55,.18,0,1.42,-50.35,dark);let exitOpen=false;
-let relayCount=0;
+let relayCount=0,keycardCollected=false,medkitCharges=0;
+const inventoryPanel=document.createElement('div');inventoryPanel.id='nightfall-inventory';
+inventoryPanel.innerHTML='<b>INVENTORY</b><span id="inv-keycard">ACCESS CARD: —</span><span id="inv-medkit">MED KIT: 0</span>';
+Object.assign(inventoryPanel.style,{position:'fixed',left:'18px',top:'78px',zIndex:'6',display:'flex',flexDirection:'column',gap:'7px',padding:'11px 13px',background:'#070a0dcc',border:'1px solid #59605c',color:'#c9c7bd',font:'9px IBM Plex Mono,monospace',letterSpacing:'1px',pointerEvents:'none'});
+inventoryPanel.querySelector('b').style.cssText='color:#a94a50;font-size:8px;letter-spacing:2px;margin-bottom:2px';
+document.body.appendChild(inventoryPanel);
+function refreshInventory(){document.querySelector('#inv-keycard').textContent='ACCESS CARD: '+(keycardCollected?'FOUND':'—');document.querySelector('#inv-medkit').textContent='MED KIT: '+medkitCharges;}
+const keycard=new THREE.Group();keycard.position.set(8.35,.72,-13.1);scene.add(keycard);
+const cardBody=new THREE.Mesh(new THREE.BoxGeometry(.34,.035,.23),material(0x9a343b,.38,.55));cardBody.rotation.z=-.12;keycard.add(cardBody);
+const cardChip=new THREE.Mesh(new THREE.BoxGeometry(.075,.012,.07),material(0xc5b887,.3,.7));cardChip.position.set(-.07,.024,0);keycard.add(cardChip);
+const cardGlow=new THREE.PointLight(0xb83b45,.45,2);cardGlow.position.y=.2;keycard.add(cardGlow);
+const medkit=new THREE.Group();medkit.position.set(8.15,.42,-46.5);scene.add(medkit);
+const kitBox=new THREE.Mesh(new THREE.BoxGeometry(.48,.28,.34),material(0xbbb7a9,.72,.08));medkit.add(kitBox);
+const kitCrossV=new THREE.Mesh(new THREE.BoxGeometry(.07,.012,.2),red);kitCrossV.position.y=.15;medkit.add(kitCrossV);
+const kitCrossH=new THREE.Mesh(new THREE.BoxGeometry(.2,.012,.07),red);kitCrossH.position.y=.15;medkit.add(kitCrossH);
+const kitGlow=new THREE.PointLight(0x9b343b,.38,2);kitGlow.position.y=.35;medkit.add(kitGlow);
+function tryUnlockExit(){if(relayCount===3&&keycardCollected&&!exitOpen){exitOpen=true;objectiveText.textContent='ACCESS GRANTED — REACH THE EXIT';}else if(relayCount===3&&!keycardCollected){objectiveText.textContent='POWER RESTORED — FIND THE ACCESS CARD';}}
+refreshInventory();
 function activateNearestRelay(){
  let nearest=null,nearestDistance=2.35;
  for(const relay of relayData){if(relay.active)continue;const d=camera.position.distanceTo(relay.group.position);if(d<nearestDistance){nearest=relay;nearestDistance=d}}
  if(nearest){
   nearest.active=true;relayCount++;nearest.lamp.material=relayDone;
   objectiveText.textContent='POWER RELAYS  '+relayCount+' / 3';
-  if(relayCount===3){objectiveText.textContent='POWER RESTORED — REACH THE EXIT';exitOpen=true;interactHint.style.display='none'}
+  if(relayCount===3){tryUnlockExit();interactHint.style.display='none'}
   return;
  }
  if(!archiveRecordFound&&camera.position.distanceTo(archiveTerminal.position)<2.5)openArchiveRecord();
  if(!specimenLogFound&&camera.position.distanceTo(observationConsole.position)<2.5)openSpecimenLog();
+ if(!keycardCollected&&camera.position.distanceTo(keycard.position)<2.25){keycardCollected=true;keycard.visible=false;refreshInventory();soundPulse(720,.09,.06);objectiveText.textContent='ACCESS CARD RECOVERED';tryUnlockExit();return;}
+ if(medkitCharges<1&&camera.position.distanceTo(medkit.position)<2.25){medkitCharges=1;medkit.visible=false;refreshInventory();soundPulse(520,.12,.05);objectiveText.textContent='MED KIT RECOVERED — ONE EMERGENCY USE';return;}
  if(!mikhailRescued&&camera.position.distanceTo(mikhailCapsule.position)<2.7)rescueMikhail();
 }
 interactHint.addEventListener('click',activateNearestRelay);
@@ -384,9 +403,11 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  for(const relay of relayData){if(!relay.active&&camera.position.distanceTo(relay.group.position)<2.35)nearbyRelay=true}
  const nearArchive=!archiveRecordFound&&camera.position.distanceTo(archiveTerminal.position)<2.5;
  const nearSpecimen=!specimenLogFound&&camera.position.distanceTo(observationConsole.position)<2.5;
+ const nearKeycard=!keycardCollected&&camera.position.distanceTo(keycard.position)<2.25;
+ const nearMedkit=medkitCharges<1&&camera.position.distanceTo(medkit.position)<2.25;
  const nearMikhail=!mikhailRescued&&camera.position.distanceTo(mikhailCapsule.position)<2.7;
- interactHint.textContent=nearbyRelay?'[ E ]  ACTIVATE RELAY':nearArchive?'[ E ]  READ INCIDENT RECORD':nearSpecimen?'[ E ]  READ OBSERVATION LOG':'[ E ]  OPEN CRYO CAPSULE';
- interactHint.style.display=(nearbyRelay||nearArchive||nearSpecimen||nearMikhail)?'block':'none';
+ interactHint.textContent=nearbyRelay?'[ E ]  ACTIVATE RELAY':nearArchive?'[ E ]  READ INCIDENT RECORD':nearSpecimen?'[ E ]  READ OBSERVATION LOG':nearKeycard?'[ E ]  TAKE ACCESS CARD':nearMedkit?'[ E ]  TAKE MED KIT':'[ E ]  OPEN CRYO CAPSULE';
+ interactHint.style.display=(nearbyRelay||nearArchive||nearSpecimen||nearMikhail||nearKeycard||nearMedkit)?'block':'none';
  if(recordPanel.style.display==='flex'||specimenPanel.style.display==='flex'||mikhailPanel.style.display==='flex'||mikhailScenePlayed)interactHint.style.display='none';
  if(exitOpen){exitDoor.position.y=Math.min(4.2,exitDoor.position.y+dt*1.6);if(camera.position.z<-48&&Math.abs(camera.position.x)<1.5){if(mikhailRescued&&!mikhailScenePlayed)beginMikhailAttack();else if(!mikhailRescued)objectiveText.textContent='RESCUE DR. MIKHAIL IN THE MEDICAL BAY';else if(mikhailDead)objectiveText.textContent='FACILITY EXIT REACHED';interactHint.style.display='none'}}
  const toPlayer=new THREE.Vector3(camera.position.x-creature.position.x,0,camera.position.z-creature.position.z);
@@ -400,10 +421,10 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  const viewDir=new THREE.Vector3();camera.getWorldDirection(viewDir);
  const toMonster=new THREE.Vector3(creature.position.x-camera.position.x,creature.position.y+1.6-camera.position.y,creature.position.z-camera.position.z).normalize();
  const illuminated=flashlight.visible&&distance<19&&viewDir.dot(toMonster)>.88;
- if(distance<24&&creatureMode==='waiting')creatureMode='hunting';
+ const sprinting=!!(keys.ShiftLeft||keys.ShiftRight);const hearingRange=sprinting?31:24;if(distance<hearingRange&&creatureMode==='waiting')creatureMode='hunting';
  if(illuminated&&creatureMode==='hunting')creatureMode='frozen';
  if(!illuminated&&creatureMode==='frozen')creatureMode='hunting';
- if(creatureMode==='hunting'&&distance>1.65){toPlayer.normalize();creature.position.x+=toPlayer.x*1.35*dt;creature.position.z+=toPlayer.z*1.35*dt;creature.rotation.y=Math.atan2(toPlayer.x,toPlayer.z);}
+ if(creatureMode==='hunting'&&distance>1.65){toPlayer.normalize();const huntSpeed=sprinting?1.62:1.35;creature.position.x+=toPlayer.x*huntSpeed*dt;creature.position.z+=toPlayer.z*huntSpeed*dt;creature.rotation.y=Math.atan2(toPlayer.x,toPlayer.z);}
  // The specimen chamber has a slow pulse and a subtle suspended-body sway.
  specimen.rotation.y=Math.sin(t*.00045)*.11;
  specimen.position.y=.35+Math.sin(t*.0017)*.035;
@@ -459,7 +480,11 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.si
  for(const relay of relayData){if(!relay.active)relay.lamp.material.emissiveIntensity=.75+Math.sin(t*.006+relay.group.position.z)*.5;}
  if(creatureMode==='hunting'){creature.position.y=Math.sin(creatureClock*7)*.035;limbs.forEach((limb,i)=>limb.rotation.x=Math.sin(creatureClock*9+i*Math.PI)*.35);}
  else {limbs.forEach(limb=>limb.rotation.x=0);}
- if(creatureMode!=='cutscene'&&distance<1.65&&t-lastScare>5000){lastScare=t;scare.style.display='flex';setTimeout(()=>{scare.style.display='none';creature.position.set(0,0,-38);creatureMode='waiting';camera.position.set(0,1.68,7.5);},850);}
+ if(creatureMode!=='cutscene'&&distance<1.65&&t-lastScare>5000){
+ lastScare=t;scare.style.display='flex';
+ if(medkitCharges>0){medkitCharges=0;refreshInventory();scare.querySelector('div').textContent='MED KIT SAVED YOU';scare.querySelector('small').textContent='ONE CHANCE USED';soundPulse(180,.32,.16);setTimeout(()=>{scare.style.display='none';scare.querySelector('div').textContent='IT FOUND YOU';scare.querySelector('small').textContent='KEEP MOVING';creature.position.set(0,0,-38);creatureMode='waiting';},1050);}
+ else{scare.querySelector('div').textContent='IT FOUND YOU';scare.querySelector('small').textContent='KEEP MOVING';setTimeout(()=>{scare.style.display='none';creature.position.set(0,0,-38);creatureMode='waiting';camera.position.set(0,1.68,7.5);},850);}
+}
  camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-jy,s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx;if(mikhailScenePlayed&&!mikhailDead){f=0;s=0;yaw=0;pitch=0}let l=Math.hypot(f,s)||1;f/=l;s/=l;const speed=keys.ShiftLeft||keys.ShiftRight?4.2:2.6;if(audioContext&&(Math.abs(f)+Math.abs(s))>.08){
    stepTimer-=dt;
    if(stepTimer<=0){soundPulse(58,.075,.035);stepTimer=keys.ShiftLeft||keys.ShiftRight?.31:.48;}
