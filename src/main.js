@@ -514,6 +514,7 @@ function tryUnlockExit(){if(relayCount===3&&keycardCollected&&!exitOpen){exitOpe
 refreshInventory();
 function activateNearestRelay(){
  if(playerHidden){toggleArchiveHiding();return;}
+ if(injuryLevel!=='none'&&camera.position.distanceTo(medicalBay.position)<3.1){startMedicalOperation();return;}
  if(camera.position.distanceTo(archiveLocker.position)<2.65){toggleArchiveHiding();return;}
 
  for(const item of miniTaskItems){if(!item.done&&camera.position.distanceTo(item.group.position)<2.1){completeMiniTask(item);return;}}
@@ -553,9 +554,66 @@ const healthHud=document.createElement('div');healthHud.id='nightfall-health';he
 Object.assign(healthHud.style,{position:'fixed',right:'18px',bottom:'65px',zIndex:'6',display:'flex',flexDirection:'column',gap:'5px',width:'142px',padding:'9px 11px',background:'#070a0dcc',border:'1px solid #59605c',color:'#ddd',font:'9px IBM Plex Mono,monospace',pointerEvents:'none'});
 healthHud.querySelector('i').style.cssText='display:block;height:6px;background:#392326';healthHud.querySelector('em').style.cssText='display:block;width:100%;height:100%;background:#a7353c;transition:width .2s';
 document.body.appendChild(healthHud);
+
+// FIELD MEDICAL SYSTEM — injury tiers and a phone-friendly treatment sequence.
+let injuryLevel='none',medicalOperationActive=false,medicalStage=0,medicalStageTaps=0;
+const medicalStages=[
+ {name:'CLEAN THE WOUND',target:3,hint:'REMOVE DEBRIS AND DISINFECT THE WOUND'},
+ {name:'STITCH THE WOUND',target:5,hint:'CLOSE THE DEEP LACERATION'},
+ {name:'APPLY BANDAGES',target:3,hint:'WRAP AND SECURE THE DRESSING'},
+ {name:'STABILIZE THE PATIENT',target:4,hint:'KEEP PRESSURE AND CHECK VITALS'}
+];
+const medicalPanel=document.createElement('div');medicalPanel.id='nightfall-medical-operation';
+medicalPanel.innerHTML='<section><small class="med-kicker">MEDICAL BAY / EMERGENCY PROCEDURE</small><h2>FIELD SURGERY</h2><p class="med-status"></p><div class="med-track"><i></i></div><b class="med-stage"></b><p class="med-hint"></p><div class="med-actions"><button type="button" class="med-action">PERFORM STEP</button><button type="button" class="med-close">LEAVE PROCEDURE</button></div><small class="med-count"></small></section>';
+Object.assign(medicalPanel.style,{position:'fixed',inset:'0',zIndex:'28',display:'none',alignItems:'center',justifyContent:'center',padding:'16px',background:'#050708ed',color:'#eee',font:'10px IBM Plex Mono,monospace',textAlign:'center'});
+medicalPanel.querySelector('section').style.cssText='width:min(440px,100%);padding:22px;background:#111719;border:1px solid #9b343b;box-shadow:0 0 42px #4b1018';
+medicalPanel.querySelector('h2').style.cssText='font:800 36px Barlow Condensed,sans-serif;letter-spacing:3px;margin:10px 0;color:#e5dddd';
+medicalPanel.querySelector('.med-kicker').style.cssText='color:#d36a70;letter-spacing:2px;font-size:9px';
+medicalPanel.querySelector('.med-status').style.cssText='color:#e0b7b7;line-height:1.6';
+medicalPanel.querySelector('.med-track').style.cssText='height:9px;background:#392326;margin:18px 0;overflow:hidden';
+medicalPanel.querySelector('.med-track i').style.cssText='display:block;width:0;height:100%;background:#c43a43;transition:width .15s';
+medicalPanel.querySelector('.med-stage').style.cssText='display:block;color:#fff;letter-spacing:2px;margin:12px 0';
+medicalPanel.querySelector('.med-hint').style.cssText='color:#aaa;line-height:1.7;min-height:34px';
+for(const b of medicalPanel.querySelectorAll('button'))b.style.cssText='width:100%;min-height:48px;padding:12px;background:#84232b;border:1px solid #d45a61;color:#fff;font:700 11px IBM Plex Mono,monospace;letter-spacing:1px;touch-action:manipulation';
+medicalPanel.querySelector('.med-actions').style.cssText='display:grid;grid-template-columns:1fr;gap:9px;margin-top:16px';
+medicalPanel.querySelector('.med-close').style.cssText='background:#171c1e;border-color:#59605c';
+medicalPanel.querySelector('.med-count').style.cssText='display:block;color:#aaa;margin-top:12px';
+document.body.appendChild(medicalPanel);
+function refreshMedicalPanel(){
+ const stage=medicalStages[medicalStage];
+ medicalPanel.querySelector('.med-status').textContent='INJURY: '+injuryLevel.toUpperCase()+' — DO NOT STOP THE PROCEDURE';
+ medicalPanel.querySelector('.med-stage').textContent=(medicalStage+1)+' / 4  •  '+stage.name;
+ medicalPanel.querySelector('.med-hint').textContent=stage.hint;
+ medicalPanel.querySelector('.med-track i').style.width=((medicalStageTaps/stage.target)*100)+'%';
+ medicalPanel.querySelector('.med-count').textContent='PROCEDURE ACTIONS: '+medicalStageTaps+' / '+stage.target+'  |  KEEP THE DOOR SECURE';
+ medicalPanel.querySelector('.med-action').textContent=medicalStage===1?'STITCH  ('+medicalStageTaps+'/'+stage.target+')':'CONTINUE  ('+medicalStageTaps+'/'+stage.target+')';
+}
+function startMedicalOperation(){
+ if(injuryLevel==='none'||playerDowned||grabActive||medicalOperationActive)return;
+ medicalOperationActive=true;medicalStage=0;medicalStageTaps=0;medicalPanel.style.display='flex';refreshMedicalPanel();
+ objectiveText.textContent='EMERGENCY TREATMENT IN PROGRESS — THE CREATURE MAY HEAR YOU';
+ soundPulse(52,.42,.13);emitNoise(38,'MEDICAL EQUIPMENT');
+}
+function performMedicalStep(){
+ if(!medicalOperationActive)return;
+ medicalStageTaps++;const stage=medicalStages[medicalStage];
+ soundPulse(medicalStage===1?260:420,.07,.045);
+ if(medicalStageTaps>=stage.target){
+  medicalStage++;medicalStageTaps=0;
+  if(medicalStage>=medicalStages.length){
+   medicalOperationActive=false;medicalPanel.style.display='none';injuryLevel='none';playerHealth=Math.max(playerHealth,85);refreshHealth();
+   objectiveText.textContent='PATIENT STABILIZED — YOU CAN MOVE AGAIN';soundPulse(720,.22,.08);return;
+  }
+  soundPulse(610,.12,.06);
+ }
+ refreshMedicalPanel();
+}
+medicalPanel.querySelector('.med-action').addEventListener('click',performMedicalStep);
+medicalPanel.querySelector('.med-close').addEventListener('click',()=>{medicalOperationActive=false;medicalPanel.style.display='none';objectiveText.textContent='TREATMENT PAUSED — RETURN TO THE MEDICAL BED';});
 function refreshHealth(){document.querySelector('#health-value').textContent=playerHealth+'%';document.querySelector('#health-fill').style.width=playerHealth+'%';document.querySelector('#health-fill').style.background=playerHealth<=35?'#ff303d':'#a7353c';healthHud.style.borderColor=playerHealth<=35?'#c52b36':'#59605c';}
 function beginCreatureGrab(){
  if(grabActive||playerDowned||playerHidden||creatureMode==='cutscene')return;
+ if(medicalOperationActive){medicalOperationActive=false;medicalPanel.style.display='none';}
  grabActive=true;grabTaps=0;grabTimer=5.2;grabStartedAt=performance.now();creatureMode='grabbing';grabPanel.style.display='flex';
  grabPanel.querySelector('#grab-count').textContent='0 / 12';
  grabPanel.querySelector('#grab-progress').style.width='0%';
@@ -570,10 +628,10 @@ function struggle(){
  soundPulse(110+Math.random()*35,.055,.045);
  if(grabTaps>=12){
   grabActive=false;grabPanel.style.display='none';
-  const damage=medkitCharges>0?10:25;if(medkitCharges>0){medkitCharges=0;refreshInventory();}
-  playerHealth=Math.max(0,playerHealth-damage);refreshHealth();
+  const usedMedkit=medkitCharges>0;const damage=usedMedkit?10:25;if(usedMedkit){medkitCharges=0;refreshInventory();}
+  playerHealth=Math.max(0,playerHealth-damage);injuryLevel=usedMedkit?'medium':'severe';refreshHealth();
   const retreat=new THREE.Vector3(creature.position.x-camera.position.x,0,creature.position.z-camera.position.z);if(retreat.lengthSq()<.01)retreat.set(0,0,-1);retreat.normalize();creature.position.addScaledVector(retreat,1.8);creatureMode='staggered';creatureStaggerTimer=1.35;lastScare=performance.now();
-  objectiveText.textContent='YOU BROKE FREE — '+damage+'% HEALTH LOST';
+  objectiveText.textContent='YOU BROKE FREE — '+damage+'% HEALTH LOST — '+injuryLevel.toUpperCase()+' INJURY: REACH THE MEDICAL BAY';
   camera.position.x+=Math.sin(yaw)*1.1;camera.position.z+=Math.cos(yaw)*1.1;
   soundPulse(58,.3,.13);
   if(playerHealth<=0)knockPlayerDown();
@@ -629,9 +687,9 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  const nearMikhail=!mikhailRescued&&camera.position.distanceTo(mikhailCapsule.position)<2.7;
  const nearLocker=!playerHidden&&camera.position.distanceTo(archiveLocker.position)<2.65;
 
- interactHint.textContent=playerHidden?'[ E ]  LEAVE LOCKER':nearMiniItem?'[ E ]  COLLECT '+nearMiniItem.label:nearMonitorTask?'[ E ]  RESTORE MEDICAL MONITOR':nearLocker?'[ E ]  HIDE IN LOCKER':nearbyRelay?'[ E ]  ACTIVATE RELAY':nearArchive?'[ E ]  READ INCIDENT RECORD':nearSpecimen?'[ E ]  READ OBSERVATION LOG':nearKeycard?'[ E ]  TAKE ACCESS CARD':nearMedkit?'[ E ]  TAKE MED KIT':'[ E ]  OPEN CRYO CAPSULE';
- interactHint.style.display=(playerHidden||nearMiniItem||nearMonitorTask||nearLocker||nearbyRelay||nearArchive||nearSpecimen||nearMikhail||nearKeycard||nearMedkit)?'block':'none';
- if(recordPanel.style.display==='flex'||specimenPanel.style.display==='flex'||mikhailPanel.style.display==='flex'||mikhailScenePlayed)interactHint.style.display='none';
+ interactHint.textContent=playerHidden?'[ E ]  LEAVE LOCKER':injuryLevel!=='none'&&camera.position.distanceTo(medicalBay.position)<3.1?'[ E ]  TREAT IN MEDICAL BAY':nearMiniItem?'[ E ]  COLLECT '+nearMiniItem.label:nearMonitorTask?'[ E ]  RESTORE MEDICAL MONITOR':nearLocker?'[ E ]  HIDE IN LOCKER':nearbyRelay?'[ E ]  ACTIVATE RELAY':nearArchive?'[ E ]  READ INCIDENT RECORD':nearSpecimen?'[ E ]  READ OBSERVATION LOG':nearKeycard?'[ E ]  TAKE ACCESS CARD':nearMedkit?'[ E ]  TAKE MED KIT':'[ E ]  OPEN CRYO CAPSULE';
+ interactHint.style.display=(playerHidden||(injuryLevel!=='none'&&camera.position.distanceTo(medicalBay.position)<3.1)||nearMiniItem||nearMonitorTask||nearLocker||nearbyRelay||nearArchive||nearSpecimen||nearMikhail||nearKeycard||nearMedkit)?'block':'none';
+ if(recordPanel.style.display==='flex'||specimenPanel.style.display==='flex'||mikhailPanel.style.display==='flex'||medicalOperationActive||mikhailScenePlayed)interactHint.style.display='none';
  if(exitOpen){exitDoor.position.y=Math.min(4.2,exitDoor.position.y+dt*1.6);if(camera.position.z<-48&&Math.abs(camera.position.x)<1.5){if(mikhailRescued&&!mikhailScenePlayed)beginMikhailAttack();else if(!mikhailRescued)objectiveText.textContent='RESCUE DR. MIKHAIL IN THE MEDICAL BAY';else if(mikhailDead)completeMission();interactHint.style.display='none'}}
  const toPlayer=new THREE.Vector3(camera.position.x-creature.position.x,0,camera.position.z-creature.position.z);
  const distance=toPlayer.length();
@@ -721,7 +779,7 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.si
  if(!playerHidden&&!grabActive&&!playerDowned&&creatureMode!=='cutscene'&&distance<1.65&&t-lastScare>5000){
   lastScare=t;beginCreatureGrab();
  }
- camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;camera.rotation.z=grabActive?Math.sin(t*.035)*.045:0;let f=(playerHidden||grabActive||playerDowned)?0:(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-jy,s=(playerHidden||grabActive||playerDowned)?0:(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx;if(mikhailScenePlayed&&!mikhailDead){f=0;s=0;yaw=0;pitch=0}let l=Math.hypot(f,s)||1;f/=l;s/=l;const speed=keys.ShiftLeft||keys.ShiftRight?4.2:2.6;if((Math.abs(f)+Math.abs(s))>.08){
+ camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;camera.rotation.z=grabActive?Math.sin(t*.035)*.045:0;let f=(playerHidden||grabActive||playerDowned||medicalOperationActive)?0:(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-jy,s=(playerHidden||grabActive||playerDowned||medicalOperationActive)?0:(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx;if(mikhailScenePlayed&&!mikhailDead){f=0;s=0;yaw=0;pitch=0}let l=Math.hypot(f,s)||1;f/=l;s/=l;const speed=injuryLevel==='severe'?1.15:injuryLevel==='medium'?1.75:(keys.ShiftLeft||keys.ShiftRight?4.2:2.6);if((Math.abs(f)+Math.abs(s))>.08){
    stepTimer-=dt;
    if(stepTimer<=0){const sprintingNow=!!(keys.ShiftLeft||keys.ShiftRight);if(audioContext)soundPulse(sprintingNow?54:62,.075,sprintingNow?.055:.025);emitNoise(sprintingNow?32:17,sprintingNow?'RUNNING FOOTSTEPS':'FOOTSTEPS');stepTimer=sprintingNow?.31:.48;}
  }
