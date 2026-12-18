@@ -12,3 +12,33 @@
 #interact-hint{animation:warningPulse 1.8s infinite;transition:opacity .2s,background .2s}
 #interact-hint:active{background:#9c2029}
 #nightfall-scare{animation:scareFlash .85s ease-out both}
+
+/* OPENING CINEMATIC — a night approach to the abandoned research facility. */
+#opening-cinematic{position:fixed;inset:0;z-index:30;display:none;overflow:hidden;background:#03060b;color:#e8e4dc;font-family:'IBM Plex Mono',monospace;}
+#opening-cinematic.play{display:block;}
+#opening-cinematic .night-sky{position:absolute;inset:0;background:radial-gradient(circle at 76% 18%,#9aa4aa 0 1px,transparent 2px),radial-gradient(ellipse at 75% 22%,#26313b 0,transparent 36%),linear-gradient(#050912 0%,#101722 58%,#07090c 100%);}
+#opening-cinematic .moon{position:absolute;width:clamp(42px,8vw,82px);height:clamp(42px,8vw,82px);right:17%;top:12%;border-radius:50%;background:#c3c6bd;box-shadow:0 0 42px #9ca8b755;opacity:.72;}
+#opening-cinematic .horizon{position:absolute;left:0;right:0;bottom:0;height:44%;background:linear-gradient(transparent,#030507 78%);}
+#opening-cinematic .facility{position:absolute;left:50%;bottom:27%;width:min(58vw,560px);height:38%;transform:translateX(-50%) scale(.78);transform-origin:50% 100%;background:linear-gradient(90deg,#090d11,#252c30 48%,#080b0f);clip-path:polygon(12% 18%,35% 18%,35% 0,65% 0,65% 18%,88% 18%,100% 100%,0 100%);box-shadow:0 0 45px #000;}
+#opening-cinematic .facility:before{content:'';position:absolute;left:39%;top:24%;width:22%;height:76%;background:#020407;border:4px solid #3a4244;box-shadow:0 0 20px #000 inset;}
+#opening-cinematic .facility:after{content:'';position:absolute;left:47%;top:30%;width:6%;height:12%;background:#a32931;box-shadow:0 0 20px #d21e2c;}
+#opening-cinematic .trees{position:absolute;inset:auto 0 18%;height:50%;background:linear-gradient(72deg,transparent 0 8%,#05080b 8.2% 10%,transparent 10.2% 25%,#06090c 25.2% 28%,transparent 28.2% 72%,#05080b 72.2% 75%,transparent 75.2% 90%,#05080b 90.2% 93%,transparent 93.2%);opacity:.9;}
+#opening-cinematic .ground{position:absolute;left:-15%;right:-15%;bottom:-17%;height:55%;background:linear-gradient(#111820,#030507 65%);transform:perspective(240px) rotateX(18deg);}
+#opening-cinematic .walkers{position:absolute;left:50%;bottom:13%;width:240px;height:190px;transform:translateX(-50%);display:flex;align-items:flex-end;justify-content:center;gap:22px;animation:nightApproach 8.4s ease-in forwards;}
+#opening-cinematic .walker{position:relative;width:28px;height:104px;flex:none;filter:drop-shadow(0 0 8px #000);}
+#opening-cinematic .walker:before{content:'';position:absolute;left:7px;top:0;width:15px;height:18px;border-radius:50%;background:#080b0e;}
+#opening-cinematic .walker .torso{position:absolute;left:3px;top:18px;width:23px;height:48px;border-radius:8px 8px 3px 3px;background:#090d11;}
+#opening-cinematic .walker .leg{position:absolute;top:60px;width:9px;height:43px;background:#05080b;transform-origin:top;animation:walkLeg .55s infinite alternate ease-in-out;}
+#opening-cinematic .walker .leg.left{left:5px;}#opening-cinematic .walker .leg.right{right:5px;animation-delay:-.55s;}
+#opening-cinematic .walker .beam{position:absolute;left:18px;top:35px;width:180px;height:100px;background:linear-gradient(90deg,#d9e3e5aa,transparent);clip-path:polygon(0 44%,100% 0,100% 100%);transform:rotate(-5deg);transform-origin:left center;opacity:.52;}
+#opening-cinematic .cinema-copy{position:absolute;left:0;right:0;top:9%;text-align:center;padding:0 18px;text-shadow:0 2px 15px #000;animation:openingText 8.8s ease both;}
+#opening-cinematic .cinema-copy small{color:#c15a60;font-size:9px;letter-spacing:4px;}
+#opening-cinematic .cinema-copy strong{display:block;margin-top:12px;font:700 clamp(24px,5vw,46px) 'Barlow Condensed';letter-spacing:3px;}
+#opening-cinematic .cinema-caption{position:absolute;bottom:7%;left:0;right:0;text-align:center;color:#d4d1c9;font-size:10px;letter-spacing:2px;animation:captionShift 8.8s both;text-shadow:0 2px 9px #000;}
+#opening-cinematic.fade-out{animation:cinemaFade .85s forwards;}
+@keyframes nightApproach{0%{transform:translate(-50%,0) scale(.5);opacity:.55}35%{transform:translate(-50%,-4vh) scale(.78);opacity:1}78%{transform:translate(-50%,-10vh) scale(1.16);opacity:1}100%{transform:translate(-50%,-15vh) scale(1.42);opacity:0}}
+@keyframes walkLeg{from{transform:rotate(-19deg)}to{transform:rotate(19deg)}}
+@keyframes openingText{0%,12%{opacity:0;transform:translateY(-8px)}22%,66%{opacity:1;transform:translateY(0)}82%,100%{opacity:0}}
+@keyframes captionShift{0%,24%{opacity:0}34%,68%{opacity:1}88%,100%{opacity:0}}
+@keyframes cinemaFade{to{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){#opening-cinematic .walkers,#opening-cinematic .walker .leg{animation-duration:1ms!important}}
