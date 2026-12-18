@@ -465,9 +465,10 @@ function struggle(){
  soundPulse(110+Math.random()*35,.055,.045);
  if(grabTaps>=12){
   grabActive=false;grabPanel.style.display='none';
-  playerHealth=Math.max(0,playerHealth-25);refreshHealth();
+  const damage=medkitCharges>0?10:25;if(medkitCharges>0){medkitCharges=0;refreshInventory();}
+  playerHealth=Math.max(0,playerHealth-damage);refreshHealth();
   creature.position.set(0,0,-38);creatureMode='waiting';lastScare=performance.now();
-  objectiveText.textContent='YOU BROKE FREE — 25% HEALTH LOST';
+  objectiveText.textContent='YOU BROKE FREE — '+damage+'% HEALTH LOST';
   camera.position.x+=Math.sin(yaw)*1.1;camera.position.z+=Math.cos(yaw)*1.1;
   soundPulse(58,.3,.13);
   if(playerHealth<=0)knockPlayerDown();
@@ -599,11 +600,9 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.si
  for(const relay of relayData){if(!relay.active)relay.lamp.material.emissiveIntensity=.75+Math.sin(t*.006+relay.group.position.z)*.5;}
  if(creatureMode==='hunting'){creature.position.y=Math.sin(creatureClock*7)*.035;limbs.forEach((limb,i)=>limb.rotation.x=Math.sin(creatureClock*9+i*Math.PI)*.35);}
  else {limbs.forEach(limb=>limb.rotation.x=0);}
- if(!playerHidden&&creatureMode!=='cutscene'&&distance<1.65&&t-lastScare>5000){
- lastScare=t;scare.style.display='flex';
- if(medkitCharges>0){medkitCharges=0;refreshInventory();scare.querySelector('div').textContent='MED KIT SAVED YOU';scare.querySelector('small').textContent='ONE CHANCE USED';soundPulse(180,.32,.16);setTimeout(()=>{scare.style.display='none';scare.querySelector('div').textContent='IT FOUND YOU';scare.querySelector('small').textContent='KEEP MOVING';creature.position.set(0,0,-38);creatureMode='waiting';},1050);}
- else{scare.querySelector('div').textContent='IT FOUND YOU';scare.querySelector('small').textContent='KEEP MOVING';setTimeout(()=>{scare.style.display='none';creature.position.set(0,0,-38);creatureMode='waiting';camera.position.set(0,1.68,7.5);},850);}
-}
+ if(!playerHidden&&!grabActive&&!playerDowned&&creatureMode!=='cutscene'&&distance<1.65&&t-lastScare>5000){
+  lastScare=t;beginCreatureGrab();
+ }
  camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;let f=(playerHidden||grabActive||playerDowned)?0:(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-jy,s=(playerHidden||grabActive||playerDowned)?0:(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx;if(mikhailScenePlayed&&!mikhailDead){f=0;s=0;yaw=0;pitch=0}let l=Math.hypot(f,s)||1;f/=l;s/=l;const speed=keys.ShiftLeft||keys.ShiftRight?4.2:2.6;if(audioContext&&(Math.abs(f)+Math.abs(s))>.08){
    stepTimer-=dt;
    if(stepTimer<=0){soundPulse(58,.075,.035);stepTimer=keys.ShiftLeft||keys.ShiftRight?.31:.48;}
