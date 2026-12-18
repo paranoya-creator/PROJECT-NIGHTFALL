@@ -67,6 +67,7 @@ const generatorLabel=box(1.5,.26,.05,-11.78,2.65,-25,red,false);
  box(.28,4,.22,4.5,1.8,-26.35,metal);box(.28,4,.22,4.5,1.8,-23.65,metal);
  box(.3,.28,2.9,4.5,3.72,-25,metal);
  const deconRoom=new THREE.Group();deconRoom.position.set(8.35,0,-25);scene.add(deconRoom);
+ const deconSecurityDoor=box(2.35,2.7,.16,4.52,1.35,-25,metal);let deconDoorOpen=false;
  const airlockFrame=new THREE.Mesh(new THREE.BoxGeometry(2.15,2.8,.18),metal);airlockFrame.position.set(-2.2,1.4,-3.15);deconRoom.add(airlockFrame);
  const airlockInner=new THREE.Mesh(new THREE.BoxGeometry(1.72,2.42,.08),material(0x252a2b,.48,.5));airlockInner.position.set(-2.2,1.4,-3.04);deconRoom.add(airlockInner);
  for(let i=0;i<4;i++){const nozzle=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.72,8),metal);nozzle.position.set(-2.2+i*.34,2.45,-2.88);deconRoom.add(nozzle);}
@@ -527,7 +528,7 @@ function activateNearestRelay(){
  }
  if(!archiveRecordFound&&camera.position.distanceTo(archiveTerminal.position)<2.5)openArchiveRecord();
  if(!specimenLogFound&&camera.position.distanceTo(observationConsole.position)<2.5)openSpecimenLog();
- if(!keycardCollected&&camera.position.distanceTo(keycard.position)<2.25){keycardCollected=true;keycard.visible=false;refreshInventory();soundPulse(720,.09,.06);objectiveText.textContent='ACCESS CARD RECOVERED';tryUnlockExit();return;}
+ if(!keycardCollected&&camera.position.distanceTo(keycard.position)<2.25){keycardCollected=true;keycard.visible=false;deconDoorOpen=true;refreshInventory();soundPulse(720,.09,.06);objectiveText.textContent='ACCESS CARD RECOVERED — DECONTAMINATION UNLOCKED';tryUnlockExit();return;}
  if(medkitCharges<1&&camera.position.distanceTo(medkit.position)<2.25){medkitCharges=1;medkit.visible=false;refreshInventory();soundPulse(520,.12,.05);objectiveText.textContent='MED KIT RECOVERED — ONE EMERGENCY USE';return;}
  if(!mikhailRescued&&camera.position.distanceTo(mikhailCapsule.position)<2.7)rescueMikhail();
 }
@@ -665,7 +666,7 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  specimen.position.y=.35+Math.sin(t*.0017)*.035;
  chamberLight.intensity=.55+Math.sin(t*.0021)*.28;
  // The abandoned treatment bay still has a weak, unstable power circuit.
- ventFan.rotation.y=t*.00075;generatorFan.rotation.x=t*.0018;generatorGlow.intensity=.55+Math.max(0,Math.sin(t*.005))*.65;deconFan.rotation.z=t*.0011;deconWarning.intensity=.35+Math.max(0,Math.sin(t*.0047))*.85;
+ ventFan.rotation.y=t*.00075;generatorFan.rotation.x=t*.0018;generatorGlow.intensity=.55+Math.max(0,Math.sin(t*.005))*.65;deconFan.rotation.z=t*.0011;deconWarning.intensity=.35+Math.max(0,Math.sin(t*.0047))*.85;if(deconDoorOpen&&deconSecurityDoor.position.y>-1.35){deconSecurityDoor.position.y=Math.max(-1.35,deconSecurityDoor.position.y-dt*2.1);if(deconSecurityDoor.position.y<=-1.35)soundPulse(72,.22,.07);}
  const medFlicker=.72+.28*Math.sin(t*.0041)+.12*Math.sin(t*.017);
  medicalLamp.intensity=Math.max(.12,1.05*medFlicker);
  medicalAlarm.intensity=Math.max(0,Math.sin(t*.0032)>0.88?1.7:0);
@@ -742,8 +743,9 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.si
    else if(camera.position.z<-20.25&&camera.position.z>-29.75){camera.position.x=THREE.MathUtils.clamp(nextX,-11.35,-4.7);camera.position.z=THREE.MathUtils.clamp(nextZ,-29.25,-20.75);}
    else {camera.position.x=THREE.MathUtils.clamp(nextX,-11.35,-4.7);camera.position.z=THREE.MathUtils.clamp(nextZ,-40.25,-31.75);}
  }else if(nextX>4.05&&(archiveDoor||medicalDoor||deconDoor)){
-   camera.position.x=THREE.MathUtils.clamp(nextX,4.7,11.35);
-   camera.position.z=medicalDoor?THREE.MathUtils.clamp(nextZ,-48.25,-39.75):deconDoor?THREE.MathUtils.clamp(nextZ,-29.25,-20.75):THREE.MathUtils.clamp(nextZ,-20.25,-11.75);
+   if(deconDoor&&!keycardCollected){camera.position.x=Math.min(nextX,3.8);camera.position.z=nextZ;objectiveText.textContent='DECONTAMINATION LOCKED — ACCESS CARD REQUIRED';}
+   else {camera.position.x=THREE.MathUtils.clamp(nextX,4.7,11.35);
+   camera.position.z=medicalDoor?THREE.MathUtils.clamp(nextZ,-48.25,-39.75):deconDoor?THREE.MathUtils.clamp(nextZ,-29.25,-20.75):THREE.MathUtils.clamp(nextZ,-20.25,-11.75);}}
  }else if(nextX<-4.05&&(observationDoor||generatorDoor)){
    camera.position.x=THREE.MathUtils.clamp(nextX,-11.35,-4.7);camera.position.z=generatorDoor?THREE.MathUtils.clamp(nextZ,-29.25,-20.75):THREE.MathUtils.clamp(nextZ,-40.25,-31.75);
  }else {camera.position.x=THREE.MathUtils.clamp(nextX,-3.8,3.8);camera.position.z=THREE.MathUtils.clamp(nextZ,-49.3,7.5);}const moving=Math.min(1,Math.abs(f)+Math.abs(s));
