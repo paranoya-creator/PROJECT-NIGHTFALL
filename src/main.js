@@ -289,8 +289,11 @@ Object.assign(mikhailCutscene.style,{position:'fixed',inset:'0',zIndex:'20',disp
 document.body.appendChild(mikhailCutscene);
 function beginMikhailAttack(){
  if(mikhailScenePlayed||!mikhailRescued)return;
- mikhailScenePlayed=true;mikhailTime=0;creatureMode='cutscene';creature.position.set(0,0,-42.5);
- mikhail.position.set(0,0,-47.2);mikhail.rotation.y=Math.PI;
+ mikhailScenePlayed=true;mikhailTime=0;creatureMode='cutscene';
+ // Place the attack in front of the player's first-person camera and lock the shot.
+ camera.position.set(0,1.68,-47.25);yaw=0;pitch=0;
+ creature.position.set(0,0,-48.15);
+ mikhail.position.set(0,0,-49.0);mikhail.rotation.y=Math.PI;
  mikhailCutscene.style.display='flex';mikhailCutscene.querySelector('.scene-line').textContent='MIKHAIL: “RUN! I WILL HOLD IT BACK!”';
  objectiveText.textContent='MIKHAIL IS HOLDING THE CREATURE — ESCAPE!';
 }
@@ -387,7 +390,7 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  monitorScreen.material.emissiveIntensity=.65+Math.max(0,Math.sin(t*.006))*.9;
  creatureClock+=dt;
  if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.sin(t*.002)*.012;mikhailHead.rotation.y=Math.sin(t*.0012)*.08;}
- if(mikhailScenePlayed&&!mikhailDead){mikhailTime+=dt;const p=THREE.MathUtils.clamp(mikhailTime/3.2,0,1);creature.position.z=THREE.MathUtils.lerp(-42.5,-47.1,p);creature.position.x=Math.sin(p*Math.PI)*.38;creature.rotation.y=Math.PI; mikhail.position.z=-47.2; mikhailArms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.18+p*.75);a.rotation.x=-p*.55;});mikhail.rotation.x=p*.22; if(mikhailTime>1.8)mikhailCutscene.querySelector('.scene-line').textContent='MIKHAIL: “TELL MY DAUGHTER… HER FATHER LOVES HER.”';if(mikhailTime>2.7){mikhail.rotation.x=1.25;mikhail.position.y=-.18;mikhailDead=true;creatureMode='waiting';creature.position.set(0,0,-42.5);mikhailCutscene.querySelector('.scene-line').textContent='MIKHAIL SACRIFICED HIMSELF. GET OUT.';objectiveText.textContent='MIKHAIL IS GONE — REACH THE EXIT';setTimeout(()=>{mikhailCutscene.style.display='none';},2600);}}
+ if(mikhailScenePlayed&&!mikhailDead){mikhailTime+=dt;const p=THREE.MathUtils.clamp(mikhailTime/3.2,0,1);creature.position.z=THREE.MathUtils.lerp(-48.15,-48.88,p);creature.position.x=Math.sin(p*Math.PI)*.38;creature.rotation.y=Math.PI; mikhail.position.z=-49.0; mikhailArms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.18+p*.75);a.rotation.x=-p*.55;});mikhail.rotation.x=p*.22; if(mikhailTime>1.8)mikhailCutscene.querySelector('.scene-line').textContent='MIKHAIL: “TELL MY DAUGHTER… HER FATHER LOVES HER.”';if(mikhailTime>2.7){mikhail.rotation.x=1.25;mikhail.position.y=-.18;mikhailDead=true;creatureMode='waiting';creature.position.set(0,0,-42.5);mikhailCutscene.querySelector('.scene-line').textContent='MIKHAIL SACRIFICED HIMSELF. GET OUT.';objectiveText.textContent='MIKHAIL IS GONE — REACH THE EXIT';setTimeout(()=>{mikhailCutscene.style.display='none';},2600);}}
  // Procedural creature animation: breathing, head tracking, eye pulse and weighted gait.
  const breath=1+Math.sin(creatureClock*2.7)*.025;
  creature.scale.set(1,breath,1);
@@ -398,7 +401,7 @@ let previous=performance.now();function animate(t){requestAnimationFrame(animate
  if(creatureMode==='hunting'){creature.position.y=Math.sin(creatureClock*7)*.035;limbs.forEach((limb,i)=>limb.rotation.x=Math.sin(creatureClock*9+i*Math.PI)*.35);}
  else {limbs.forEach(limb=>limb.rotation.x=0);}
  if(creatureMode!=='cutscene'&&distance<1.65&&t-lastScare>5000){lastScare=t;scare.style.display='flex';setTimeout(()=>{scare.style.display='none';creature.position.set(0,0,-38);creatureMode='waiting';camera.position.set(0,1.68,7.5);},850);}
- camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-jy,s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx,l=Math.hypot(f,s)||1;f/=l;s/=l;const speed=keys.ShiftLeft||keys.ShiftRight?4.2:2.6;if(audioContext&&(Math.abs(f)+Math.abs(s))>.08){
+ camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-jy,s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx;if(mikhailScenePlayed&&!mikhailDead){f=0;s=0;yaw=0;pitch=0}let l=Math.hypot(f,s)||1;f/=l;s/=l;const speed=keys.ShiftLeft||keys.ShiftRight?4.2:2.6;if(audioContext&&(Math.abs(f)+Math.abs(s))>.08){
    stepTimer-=dt;
    if(stepTimer<=0){soundPulse(58,.075,.035);stepTimer=keys.ShiftLeft||keys.ShiftRight?.31:.48;}
  }
