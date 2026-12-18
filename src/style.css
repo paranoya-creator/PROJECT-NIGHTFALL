@@ -72,3 +72,7 @@
 #mikhail-cutscene .scene-line{max-width:760px;padding:18px 24px;border-top:1px solid #9c454b;background:linear-gradient(90deg,transparent,#08090bee 18% 82%,transparent);font-size:clamp(11px,2.2vw,16px);letter-spacing:2px;line-height:1.8;animation:mikhailLinePulse 2.4s infinite;}
 @keyframes mikhailSceneIn{from{opacity:0}to{opacity:1}}
 @keyframes mikhailLinePulse{0%,100%{text-shadow:0 2px 8px #000}50%{text-shadow:0 0 18px #b72d36,0 2px 8px #000}}
+
+/* Inventory stays readable above touch controls on narrow screens. */
+#nightfall-inventory{min-width:145px;box-shadow:0 4px 20px #0008;backdrop-filter:blur(5px)}
+@media(max-width:600px){#nightfall-inventory{left:10px!important;top:66px!important;padding:8px 9px!important;font-size:8px!important;gap:5px!important;min-width:126px}#nightfall-inventory b{font-size:7px!important}}
