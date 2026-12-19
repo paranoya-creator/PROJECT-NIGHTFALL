@@ -1242,17 +1242,18 @@ function knockPlayerDown(){
 }
 grabPanel.querySelector('button').addEventListener('pointerdown',e=>{e.preventDefault();struggle();});
 
-function toggleFlashlight(){flashlight.visible=!flashlight.visible;flashlightFill.visible=flashlight.visible;flashlightBeam.visible=flashlight.visible;flashlightProp.visible=flashlight.visible;torchLens.material.color.setHex(flashlight.visible?0xe7f3ff:0x30363a);torchSwitch.material.color.setHex(flashlight.visible?0x8e252b:0x25282a);playSfx('lightSwitch',.48,flashlight.visible?1.08:.92);const state=document.querySelector('#flash-state');state.textContent=flashlight.visible?'FLASHLIGHT ON':'FLASHLIGHT OFF';state.setAttribute('aria-pressed',String(flashlight.visible));mobileFlashButton?.setAttribute('aria-label',flashlight.visible?'Выключить фонарик':'Включить фонарик');}
+function syncFlashlightControls(){const on=flashlight.visible;flashlightFill.visible=on;flashlightBeam.visible=on;flashlightProp.visible=on;torchLens.material.color.setHex(on?0xe7f3ff:0x30363a);torchSwitch.material.color.setHex(on?0x8e252b:0x25282a);const state=document.querySelector('#flash-state');state.textContent=on?'ФОНАРИК ВКЛ':'ФОНАРИК ВЫКЛ';state.setAttribute('aria-pressed',String(on));mobileFlashButton?.setAttribute('aria-label',on?'Выключить фонарик':'Включить фонарик');mobileFlashButton?.setAttribute('aria-pressed',String(on));mobileFlashButton?.classList.toggle('is-on',on);}
+function toggleFlashlight(){if(!started||cinemaActive)return;flashlight.visible=!flashlight.visible;syncFlashlightControls();playSfx('lightSwitch',.48,flashlight.visible?1.08:.92);}
 document.querySelector('#flash-state').addEventListener('click',toggleFlashlight);
 // Mobile actions support pointer, touch-generated click, and keyboard activation without double firing.
-let lastMobileActionAt=0;function mobileAction(action){const now=performance.now();if(now-lastMobileActionAt<220)return;lastMobileActionAt=now;if(started)action();}
-const mobileFlashButton=document.querySelector('#mobile-flash');mobileFlashButton.textContent='🔦';mobileFlashButton.setAttribute('aria-label','Use flashlight');
+const mobileActionTimes=new WeakMap();function mobileAction(button,action){const now=performance.now(),last=mobileActionTimes.get(button)||0;if(now-last<260)return;mobileActionTimes.set(button,now);if(started&&!cinemaActive)action();}
+const mobileFlashButton=document.querySelector('#mobile-flash');mobileFlashButton.textContent='🔦';mobileFlashButton.setAttribute('aria-label','Включить фонарик');mobileFlashButton.setAttribute('aria-pressed',String(flashlight.visible));mobileFlashButton.classList.toggle('is-on',flashlight.visible);
 // Use click as the primary action on mobile: Android WebViews reliably synthesize it
 // for taps even when PointerEvent delivery is interrupted by browser gesture handling.
-mobileFlashButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();mobileAction(toggleFlashlight)});
+mobileFlashButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();mobileAction(mobileFlashButton,toggleFlashlight)});
 const mobileInteractButton=document.querySelector('#mobile-interact');
-mobileInteractButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();mobileAction(activateNearestRelay)});
-const keys={};addEventListener('keydown',e=>{if(e.code==='Space'&&grabActive&&!e.repeat){e.preventDefault();struggle();}if(e.code==='KeyE'&&started&&recordPanel.style.display!=='flex')activateNearestRelay();if(e.code==='Escape'){if(settingsPanel.style.display==='flex')closeGameSettings();recordPanel.style.display='none';specimenPanel.style.display='none';mikhailPanel.style.display='none';if(activeRelayPuzzle){activeRelayPuzzle=null;relayPuzzlePanel.style.display='none';}}keys[e.code]=true;if(e.code==='KeyF')toggleFlashlight();});addEventListener('keyup',e=>keys[e.code]=false);
+mobileInteractButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();mobileAction(mobileInteractButton,activateNearestRelay)});
+const keys={};addEventListener('keydown',e=>{if(e.code==='Space'&&grabActive&&!e.repeat){e.preventDefault();struggle();}if(e.code==='KeyE'&&started&&recordPanel.style.display!=='flex')activateNearestRelay();if(e.code==='Escape'){if(settingsPanel.style.display==='flex')closeGameSettings();recordPanel.style.display='none';specimenPanel.style.display='none';mikhailPanel.style.display='none';if(activeRelayPuzzle){activeRelayPuzzle=null;relayPuzzlePanel.style.display='none';}}keys[e.code]=true;if(e.code==='KeyF'&&started)toggleFlashlight();});addEventListener('keyup',e=>keys[e.code]=false);
 let yaw=0,pitch=0,started=false,drag=false,lastX=0,lastY=0;
 if(!mobileDevice){
  renderer.domElement.addEventListener('pointerdown',e=>{if(!started)return;drag=true;lastX=e.clientX;lastY=e.clientY;try{renderer.domElement.setPointerCapture(e.pointerId)}catch{}});
@@ -1291,7 +1292,9 @@ function routeTouchStart(e){
   if(joyTouchId===null&&isInside(joy,touch.clientX,touch.clientY)){
    joyTouchId=touch.identifier;e.preventDefault();joyMovePoint(touch.clientX,touch.clientY);continue;
   }
-  const target=e.target;
+  // Each finger has its own target. Using the event's first target here
+  // misclassified a second finger as a control and silently disabled camera look.
+  const target=touch.target||e.target;
   const onControl=target&&target.closest&&target.closest('#mobile-actions,#mobile-run,#joystick');
   if(lookTouchId===null&&!onControl&&touch.clientX>innerWidth*.42){
    lookTouchId=touch.identifier;lookX=touch.clientX;lookY=touch.clientY;
@@ -1544,7 +1547,7 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.si
  camera.position.y=1.68+Math.sin(t*.008)*.012*moving+(grabActive?Math.sin(t*.045)*.045:0)}if(!webglContextLost&&(!mobileDevice||t-lastMobileRender>=25)){renderer.render(scene,camera);lastMobileRender=t}}requestAnimationFrame(animate);
 if(new URLSearchParams(location.search).has('qa')){
  window.__NIGHTFALL_QA__={
-  snapshot:()=>({started,cinemaActive,position:{x:camera.position.x,y:camera.position.y,z:camera.position.z},yaw,pitch,joystick:{x:jx,y:jy},flashlight:flashlight.visible,flashlightBeam:flashlightBeam.visible,sprinting:mobileSprint,audioContext:audioContext?.state||'unavailable',models:{...characterAssetState}}),
+  snapshot:()=>({started,cinemaActive,position:{x:camera.position.x,y:camera.position.y,z:camera.position.z},yaw,pitch,joystick:{x:jx,y:jy},flashlight:flashlight.visible,flashlightBeam:flashlightBeam.visible,flashlightButtonPressed:mobileFlashButton?.getAttribute('aria-pressed')==='true',sprinting:mobileSprint,audioContext:audioContext?.state||'unavailable',models:{...characterAssetState}}),
   testFootstep:()=>playFootstep(false),
   testDoor:()=>playDoorSound(),
   testScreamer:()=>playCreatureScreamer(),
