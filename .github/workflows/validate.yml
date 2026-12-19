@@ -13,12 +13,34 @@ jobs:
       - name: Install bundled Nightfall audio assets
         shell: bash
         run: |
-          if [ -f PROJECT_NIGHTFALL_AUDIO_ASSETS.zip ]; then
-            unzip -oq PROJECT_NIGHTFALL_AUDIO_ASSETS.zip -d .
+          archive=""
+          for candidate in PROJECT_NIGHTFALL_AUDIO_ASSETS.zip LoFi_Horror_SFX_ALL_OGG.zip; do
+            if [ -f "$candidate" ]; then archive="$candidate"; break; fi
+          done
+          if [ -n "$archive" ]; then
+            temp_dir="$(mktemp -d)"
+            unzip -oq "$archive" -d "$temp_dir"
+            if [ -d "$temp_dir/OGG" ]; then
+              mkdir -p public/audio
+              rm -rf public/audio/OGG
+              cp -R "$temp_dir/OGG" public/audio/OGG
+            elif [ -d "$temp_dir/public/audio/OGG" ]; then
+              mkdir -p public/audio
+              rm -rf public/audio/OGG
+              cp -R "$temp_dir/public/audio/OGG" public/audio/OGG
+            elif [ -d "$temp_dir/audio/OGG" ]; then
+              mkdir -p public/audio
+              rm -rf public/audio/OGG
+              cp -R "$temp_dir/audio/OGG" public/audio/OGG
+            else
+              echo "::error::Audio archive has no OGG folder."
+              exit 1
+            fi
             test -f public/audio/OGG/ambience/amb_low_drone_loop.ogg
-            echo "Nightfall audio assets installed."
+            test -f public/audio/OGG/footsteps/step_concrete_01.ogg
+            echo "Nightfall CC0 OGG assets installed from $archive."
           else
-            echo "::warning::PROJECT_NIGHTFALL_AUDIO_ASSETS.zip is not in the repository root; game will build without bundled audio."
+            echo "::warning::No Nightfall audio ZIP found in the repository root; the game will use procedural fallback sounds."
           fi
       - uses: actions/setup-node@v4
         with:
