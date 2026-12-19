@@ -147,6 +147,7 @@ for(const actor of menuCast){
 // existing procedural characters remain as a safe fallback on mobile/offline.
 const characterGLTFLoader=new GLTFLoader();
 const characterMixers=[];
+const characterIdleTargets=[];
 const characterAssetState={male:'pending',female:'pending'};
 async function attachCharacterGLB(path,target,fallbackRoot,kind,preserveChildren=[]){
  try{
@@ -160,6 +161,7 @@ async function attachCharacterGLB(path,target,fallbackRoot,kind,preserveChildren
   model.position.y=-scaledBounds.min.y;
   target.add(model);
   if(gltf.animations?.length){const mixer=new THREE.AnimationMixer(model);gltf.animations.forEach((clip,index)=>{if(/idle|stand/i.test(clip.name)||index===0)mixer.clipAction(clip).play();});characterMixers.push(mixer);}
+  else {characterIdleTargets.push({model,baseY:model.position.y,phase:kind==='female'?1.4:2.8});console.info('[NIGHTFALL] '+kind+' GLB has no embedded animation; subtle procedural idle enabled.');}
   fallbackRoot.children.forEach(child=>{if(child!==target&&!preserveChildren.includes(child))child.visible=false;});
   characterAssetState[kind]='loaded';
   console.info('[NIGHTFALL] '+kind+' character GLB loaded:',path);
@@ -941,8 +943,7 @@ const daughterPhoto=new THREE.Group();
 daughterPhoto.position.set(.37,1.48,-.24);daughterPhoto.rotation.y=-.2;mikhail.add(daughterPhoto);
 const photoFrame=new THREE.Mesh(new THREE.BoxGeometry(.27,.34,.035),metal);daughterPhoto.add(photoFrame);
 const photoFace=new THREE.Mesh(new THREE.CircleGeometry(.075,12),material(0xb9a18b));photoFace.position.z=.021;daughterPhoto.add(photoFace);
-const mikhailRig=new THREE.Group();mikhail.add(mikhailRig);
-attachCharacterGLB(characterAssetRoot+'male/Male_NPC.glb',mikhailRig,mikhail,'male-mikhail',[daughterPhoto]);
+// Dr. Mikhail keeps his articulated procedural body so the rescue/death cutscene can animate his arms and legs. The supplied male GLB is a static, unrigged mesh and is used only for the menu NPC.
 const mikhailLight=new THREE.PointLight(0xb6c4c0,.42,3);mikhailLight.position.set(9.5,2.2,-43.1);scene.add(mikhailLight);
 let mikhailRescued=false,mikhailScenePlayed=false,mikhailDead=false,mikhailTime=0,mikhailImpactPlayed=false;
 const mikhailPanel=document.createElement('div');mikhailPanel.id='mikhail-dialogue';
@@ -1367,7 +1368,7 @@ document.querySelector('#start').addEventListener('click',()=>{requestLandscapeM
  document.querySelector('#opening-cinematic').classList.remove('play');
 });
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&started){yaw-=e.movementX*.0022*gameSettings.sensitivity;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0022*gameSettings.sensitivity,-1.2,1.2)}});
-let previous=performance.now(),qualityWindowStart=previous,qualityFrameCount=0,mobileQualityScale=Math.min(devicePixelRatio,.78);let lastMobileRender=0;function animate(t){requestAnimationFrame(animate);if(document.hidden){previous=t;return;}characterMixers.forEach(mixer=>mixer.update(Math.min((t-previous)/1000,.04)));const dt=Math.min((t-previous)/1000,.04);previous=t;
+let previous=performance.now(),qualityWindowStart=previous,qualityFrameCount=0,mobileQualityScale=Math.min(devicePixelRatio,.78);let lastMobileRender=0;function animate(t){requestAnimationFrame(animate);if(document.hidden){previous=t;return;}characterMixers.forEach(mixer=>mixer.update(Math.min((t-previous)/1000,.04)));characterIdleTargets.forEach(actor=>{actor.model.position.y=actor.baseY+Math.sin(t*.0017+actor.phase)*.012;actor.model.rotation.y=Math.sin(t*.00065+actor.phase)*.028;actor.model.rotation.z=Math.sin(t*.0011+actor.phase)*.009;});const dt=Math.min((t-previous)/1000,.04);previous=t;
 if(mobileDevice){
  qualityFrameCount++;
  if(t-qualityWindowStart>=2200){
@@ -1477,7 +1478,7 @@ if(!started&&!cinemaActive){for(const actor of menuCast){const p=actor.model.par
  capsuleGlassMat.opacity=.32*(1-open*.82);capsuleStatus.intensity=1.2+Math.sin(t*.018)*.35;
  if(capsuleOpenTime>2.1){capsuleOpening=false;capsuleGlass.visible=false;capsuleStatus.intensity=.25;objectiveText.textContent='DR. MIKHAIL RESCUED — RESTORE THE POWER';}
 }
-if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.sin(t*.002)*.012;mikhailHead.rotation.y=Math.sin(t*.0012)*.08;}
+if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){const breath=Math.sin(t*.0021);mikhail.position.y=Math.sin(t*.002)*.012;mikhailTorso.scale.y=1+breath*.012;mikhailHead.rotation.y=Math.sin(t*.0012)*.08;mikhailHead.rotation.x=Math.sin(t*.0017)*.025;mikhailArms.forEach((arm,i)=>{arm.rotation.x=Math.sin(t*.0018+i*.8)*.025;arm.rotation.z=(i===0?-.12:.12)+Math.sin(t*.0014+i)*.018;});mikhailLegs.forEach((leg,i)=>{leg.rotation.x=Math.sin(t*.0013+i*Math.PI)*.012;});}
  if(mikhailScenePlayed&&!mikhailDead){
  mikhailTime+=dt;
  const approach=THREE.MathUtils.smoothstep(mikhailTime,.15,1.35);
