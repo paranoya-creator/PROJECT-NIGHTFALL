@@ -909,8 +909,17 @@ const mobileInteractButton=document.querySelector('#mobile-interact');
 mobileInteractButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();mobileAction(activateNearestRelay)});
 const keys={};addEventListener('keydown',e=>{if(e.code==='Space'&&grabActive&&!e.repeat){e.preventDefault();struggle();}if(e.code==='KeyE'&&started&&recordPanel.style.display!=='flex')activateNearestRelay();if(e.code==='Escape'){recordPanel.style.display='none';specimenPanel.style.display='none';mikhailPanel.style.display='none';if(activeRelayPuzzle){activeRelayPuzzle=null;relayPuzzlePanel.style.display='none';}}keys[e.code]=true;if(e.code==='KeyF')toggleFlashlight();});addEventListener('keyup',e=>keys[e.code]=false);
 let yaw=0,pitch=0,started=false,drag=false,lastX=0,lastY=0;
-renderer.domElement.addEventListener('pointerdown',e=>{if(!started||e.pointerType==='mouse')return;drag=true;lastX=e.clientX;lastY=e.clientY;try{renderer.domElement.setPointerCapture(e.pointerId)}catch{}});renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);window.addEventListener('pointerup',()=>drag=false);window.addEventListener('pointercancel',()=>drag=false);
-renderer.domElement.addEventListener('pointermove',e=>{if(!drag||!started)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.0032;pitch=THREE.MathUtils.clamp(pitch-dy*.0032,-1.2,1.2)});
+if(!mobileDevice){
+ renderer.domElement.addEventListener('pointerdown',e=>{if(!started)return;drag=true;lastX=e.clientX;lastY=e.clientY;try{renderer.domElement.setPointerCapture(e.pointerId)}catch{}});
+ renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);
+ renderer.domElement.addEventListener('pointermove',e=>{if(!drag||!started)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.0032;pitch=THREE.MathUtils.clamp(pitch-dy*.0032,-1.2,1.2)});
+}else{
+ let lookTouchId=null,lookX=0,lookY=0;
+ renderer.domElement.addEventListener('touchstart',e=>{if(!started)return;for(const touch of e.changedTouches){if(touch.clientX>innerWidth*.42){lookTouchId=touch.identifier;lookX=touch.clientX;lookY=touch.clientY;break;}}},{passive:true});
+ window.addEventListener('touchmove',e=>{if(lookTouchId===null||!started)return;for(const touch of e.changedTouches){if(touch.identifier===lookTouchId){const dx=touch.clientX-lookX,dy=touch.clientY-lookY;lookX=touch.clientX;lookY=touch.clientY;yaw-=dx*.004;pitch=THREE.MathUtils.clamp(pitch-dy*.004,-1.2,1.2);break;}}},{passive:true});
+ const stopLook=e=>{for(const touch of e.changedTouches){if(touch.identifier===lookTouchId){lookTouchId=null;break;}}};
+ window.addEventListener('touchend',stopLook,{passive:true});window.addEventListener('touchcancel',stopLook,{passive:true});
+}
 const joy=document.querySelector('#joystick'),stick=document.querySelector('#stick');let joyId=null,jx=0,jy=0;
 let mobileSprint=false;const mobileRun=document.querySelector('#mobile-run');
 const startMobileSprint=e=>{if(!started||injuryLevel!=='none')return;e.preventDefault();mobileSprint=true;};
@@ -922,12 +931,14 @@ mobileRun.addEventListener('touchend',stopMobileSprint);mobileRun.addEventListen
 window.addEventListener('pointerup',stopMobileSprint);window.addEventListener('pointercancel',stopMobileSprint);
 function joyMovePoint(clientX,clientY){const r=joy.getBoundingClientRect();let dx=clientX-(r.left+r.width/2),dy=clientY-(r.top+r.height/2),l=Math.hypot(dx,dy),max=Math.min(38,r.width*.38);if(l>max){dx=dx/l*max;dy=dy/l*max}jx=dx/max;jy=dy/max;stick.style.transform=`translate(${dx}px,${dy}px)`}
 function joyMove(e){joyMovePoint(e.clientX,e.clientY)}
-joy.addEventListener('pointerdown',e=>{if(!started)return;e.preventDefault();e.stopPropagation();joyId=e.pointerId;try{joy.setPointerCapture(joyId)}catch{}joyMove(e)});
-joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId){e.preventDefault();joyMove(e)}});
 function joyReset(){joyId=null;jx=jy=0;stick.style.transform='translate(0,0)'}
-joy.addEventListener('pointerup',joyReset);joy.addEventListener('pointercancel',joyReset);joy.addEventListener('lostpointercapture',joyReset);
-window.addEventListener('pointerup',e=>{if(joyId===e.pointerId)joyReset()});window.addEventListener('pointercancel',e=>{if(joyId===e.pointerId)joyReset()});
-// Touch-event fallback for Android browsers/WebViews that fail to deliver pointer events.
+if(!mobileDevice){
+ joy.addEventListener('pointerdown',e=>{if(!started)return;e.preventDefault();e.stopPropagation();joyId=e.pointerId;try{joy.setPointerCapture(joyId)}catch{}joyMove(e)});
+ joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId){e.preventDefault();joyMove(e)}});
+ joy.addEventListener('pointerup',joyReset);joy.addEventListener('pointercancel',joyReset);joy.addEventListener('lostpointercapture',joyReset);
+ window.addEventListener('pointerup',e=>{if(joyId===e.pointerId)joyReset()});window.addEventListener('pointercancel',e=>{if(joyId===e.pointerId)joyReset()});
+}
+// On phones use Touch Events exclusively: mixing Pointer and Touch events can reset the stick mid-gesture.
 let joyTouchId=null;
 joy.addEventListener('touchstart',e=>{if(!started||!e.changedTouches.length)return;e.preventDefault();e.stopPropagation();const touch=e.changedTouches[0];joyTouchId=touch.identifier;joyMovePoint(touch.clientX,touch.clientY)},{passive:false});
 joy.addEventListener('touchmove',e=>{if(joyTouchId===null)return;e.preventDefault();for(const touch of e.changedTouches){if(touch.identifier===joyTouchId){joyMovePoint(touch.clientX,touch.clientY);break;}}},{passive:false});
