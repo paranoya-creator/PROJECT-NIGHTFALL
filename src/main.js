@@ -1411,4 +1411,11 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.si
  flashlightProp.position.y=-.29+Math.abs(Math.sin(t*.012))*.018*moving;
  flashlightProp.rotation.z=-.12+Math.sin(t*.009)*.025*moving;
  camera.position.y=1.68+Math.sin(t*.008)*.012*moving+(grabActive?Math.sin(t*.045)*.045:0)}renderer.render(scene,camera)}requestAnimationFrame(animate);
+if(new URLSearchParams(location.search).has('qa')){
+ window.__NIGHTFALL_QA__={
+  snapshot:()=>({started,cinemaActive,position:{x:camera.position.x,y:camera.position.y,z:camera.position.z},yaw,pitch,joystick:{x:jx,y:jy},audioContext:audioContext?.state||'unavailable',models:{...characterAssetState}}),
+  testFootstep:()=>playFootstep(false),
+  testDoor:()=>playDoorSound()
+ };
+}
 addEventListener('resize',()=>{updateOrientationGuard();camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?1.15:1.6))});
