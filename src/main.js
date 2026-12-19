@@ -5,7 +5,8 @@ import './style.css';
 const app=document.querySelector('#app');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x080a0d);scene.fog=new THREE.FogExp2(0x080a0d,.024);
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.08,100);camera.position.set(0,1.68,8);
-const mobileDevice=matchMedia('(pointer:coarse)').matches||innerWidth<700;const renderer=new THREE.WebGLRenderer({antialias:!mobileDevice,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?1.15:1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!mobileDevice;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.outputColorSpace=THREE.SRGBColorSpace;app.prepend(renderer.domElement);
+// Platform mode follows the actual primary input, not viewport width: a narrow desktop window must keep mouse/keyboard controls.
+const mobileDevice=matchMedia('(pointer:coarse)').matches;const renderer=new THREE.WebGLRenderer({antialias:!mobileDevice,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?1.15:1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!mobileDevice;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.outputColorSpace=THREE.SRGBColorSpace;app.prepend(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0x9eabb8,0x242729,mobileDevice?.62:.48));const facilityKeyLight=new THREE.DirectionalLight(0x9ba9b5,mobileDevice?.72:.52);facilityKeyLight.position.set(-4,8,5);facilityKeyLight.castShadow=true;facilityKeyLight.shadow.mapSize.set(mobileDevice?512:1536,mobileDevice?512:1536);scene.add(facilityKeyLight);
 const flashlight=new THREE.SpotLight(0xe4edff,95,24,Math.PI/7,.55,1.25);camera.add(flashlight);flashlight.target.position.set(0,0,-1);camera.add(flashlight.target);scene.add(camera);
 const material=(c,r=.85,m=.05)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
@@ -1227,7 +1228,7 @@ document.querySelector('#start').addEventListener('click',()=>{requestLandscapeM
  document.querySelector('#opening-cinematic').classList.remove('play');
 });
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&started){yaw-=e.movementX*.0022;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0022,-1.2,1.2)}});
-let previous=performance.now(),qualityWindowStart=previous,qualityFrameCount=0,mobileQualityScale=Math.min(devicePixelRatio,1.15);function animate(t){requestAnimationFrame(animate);characterMixers.forEach(mixer=>mixer.update(Math.min((t-previous)/1000,.04)));const dt=Math.min((t-previous)/1000,.04);previous=t;
+let previous=performance.now(),qualityWindowStart=previous,qualityFrameCount=0,mobileQualityScale=Math.min(devicePixelRatio,1.15);function animate(t){requestAnimationFrame(animate);if(document.hidden){previous=t;return;}characterMixers.forEach(mixer=>mixer.update(Math.min((t-previous)/1000,.04)));const dt=Math.min((t-previous)/1000,.04);previous=t;
 if(mobileDevice){
  qualityFrameCount++;
  if(t-qualityWindowStart>=2200){
