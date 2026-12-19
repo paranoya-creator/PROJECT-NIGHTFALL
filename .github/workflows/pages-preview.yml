@@ -16,6 +16,16 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Install bundled Nightfall audio assets
+        shell: bash
+        run: |
+          if [ -f PROJECT_NIGHTFALL_AUDIO_ASSETS.zip ]; then
+            unzip -oq PROJECT_NIGHTFALL_AUDIO_ASSETS.zip -d .
+            test -f public/audio/OGG/ambience/amb_low_drone_loop.ogg
+            echo "Nightfall audio assets installed."
+          else
+            echo "::warning::PROJECT_NIGHTFALL_AUDIO_ASSETS.zip is not in the repository root; game will build without bundled audio."
+          fi
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
