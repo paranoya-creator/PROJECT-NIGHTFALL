@@ -11,7 +11,7 @@ function saveGameSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x080a0d);scene.fog=new THREE.FogExp2(0x080a0d,.012);
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.08,100);camera.position.set(0,1.68,8);
 // Platform mode follows the actual primary input, not viewport width: a narrow desktop window must keep mouse/keyboard controls.
-const mobileDevice=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&matchMedia('(hover:none)').matches);const renderer=new THREE.WebGLRenderer({antialias:!mobileDevice,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?.78:1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!mobileDevice;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.48;renderer.outputColorSpace=THREE.SRGBColorSpace;app.prepend(renderer.domElement);
+const mobileDevice=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&matchMedia('(hover:none)').matches);const renderer=new THREE.WebGLRenderer({antialias:!mobileDevice,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?.78:1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!mobileDevice;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.outputColorSpace=THREE.SRGBColorSpace;app.prepend(renderer.domElement);
 let webglContextLost=false;
 renderer.domElement.addEventListener('webglcontextlost',event=>{
  event.preventDefault();webglContextLost=true;
@@ -24,10 +24,10 @@ renderer.domElement.addEventListener('webglcontextrestored',()=>{
  console.info('[NIGHTFALL] WebGL context restored.');
 });
 scene.add(new THREE.HemisphereLight(0xc8d7e4,0x45494b,mobileDevice?1.18:.92));const facilityKeyLight=new THREE.DirectionalLight(0xb2c0cc,mobileDevice?1.02:.82);facilityKeyLight.position.set(-4,8,5);facilityKeyLight.castShadow=true;facilityKeyLight.shadow.mapSize.set(mobileDevice?512:1536,mobileDevice?512:1536);scene.add(facilityKeyLight);
-const flashlight=new THREE.SpotLight(0xf0f6ff,245,42,Math.PI/3.8,.58,1.05);camera.add(flashlight);flashlight.target.position.set(0,0,-1);camera.add(flashlight.target);const flashlightFill=new THREE.PointLight(0xe5efff,2.45,10,1.7);flashlightFill.position.set(0,-.08,-.32);camera.add(flashlightFill);
+const flashlight=new THREE.SpotLight(0xf0f6ff,92,34,Math.PI/4.2,.62,1.1);camera.add(flashlight);flashlight.target.position.set(0,0,-1);camera.add(flashlight.target);const flashlightFill=new THREE.PointLight(0xe5efff,.62,7,1.8);flashlightFill.position.set(0,-.08,-.32);camera.add(flashlightFill);
 // A restrained translucent cone makes the torch beam readable on dark surfaces
 // on mobile GPUs where the spot-light itself has no visible volumetric shaft.
-const flashlightBeam=new THREE.Mesh(new THREE.ConeGeometry(2.55,13,28,1,true),new THREE.MeshBasicMaterial({color:0xbfd9ff,transparent:true,opacity:.035,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));flashlightBeam.rotation.x=Math.PI/2;flashlightBeam.position.set(0,-.04,-6.5);flashlightBeam.visible=true;camera.add(flashlightBeam);scene.add(camera);
+const flashlightBeam=new THREE.Mesh(new THREE.ConeGeometry(2.55,13,28,1,true),new THREE.MeshBasicMaterial({color:0xbfd9ff,transparent:true,opacity:.012,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));flashlightBeam.rotation.x=Math.PI/2;flashlightBeam.position.set(0,-.04,-6.5);flashlightBeam.visible=true;camera.add(flashlightBeam);scene.add(camera);
 const material=(c,r=.85,m=.05)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 
 const concrete=material(0x34383b),floor=material(0x242729),metal=material(0x555b5e,.45,.65),red=material(0x6f171d,.5,.2),dark=material(0x111416);
@@ -577,15 +577,15 @@ function moveCreatureToward(x,z,speed,dt){
  creature.rotation.y=Math.atan2(dx,dz);
  return distanceToTarget<.16;
 }
-const scare=document.createElement('div');scare.id='nightfall-scare';scare.innerHTML='<div class="scare-creature"><i></i><i></i><b></b></div><strong>IT FOUND YOU</strong><small>KEEP MOVING</small>';
+const scare=document.createElement('div');scare.id='nightfall-scare';scare.innerHTML='<div class="scare-creature"><div class="scare-skull"></div><i></i><i></i><b></b><span></span></div><strong>ОН НАШЁЛ ТЕБЯ</strong><small>БЕГИ. НЕ ОГЛЯДЫВАЙСЯ.</small>';
 Object.assign(scare.style,{position:'fixed',inset:'0',zIndex:'42',display:'none',alignItems:'center',justifyContent:'center',flexDirection:'column',gap:'12px',background:'radial-gradient(ellipse at center,#5a1118f2 0%,#080205 72%)',color:'#fff',font:'800 clamp(38px,10vw,90px) Barlow Condensed,sans-serif',letterSpacing:'5px',textShadow:'0 0 25px #ff001e',pointerEvents:'none'});
 scare.querySelector('small').style.cssText='font:10px IBM Plex Mono,monospace;letter-spacing:4px;margin-top:8px';
-scare.querySelector('.scare-creature').style.cssText='position:relative;width:min(42vw,220px);height:min(42vw,220px);border-radius:48% 48% 38% 38%;background:radial-gradient(ellipse at 50% 32%,#343034 0 24%,#09090c 68%);box-shadow:0 0 45px #a20d1c,0 0 110px #5c0714;transform:scale(.3) rotate(-8deg);opacity:0';
-scare.querySelectorAll('.scare-creature i').forEach((eye,i)=>{eye.style.cssText='position:absolute;top:39%;left:'+(i?'62%':'26%')+';width:14%;height:7%;border-radius:50%;background:#ff1c2f;box-shadow:0 0 12px 6px #f00,0 0 35px 14px #b00018';});
-scare.querySelector('.scare-creature b').style.cssText='position:absolute;left:34%;top:61%;width:32%;height:13%;border-radius:0 0 50% 50%;background:repeating-linear-gradient(90deg,#d4c9bd 0 5px,#191417 5px 9px);';
+scare.querySelector('.scare-creature').style.cssText='position:relative;width:min(54vw,330px);height:min(58vh,390px);background:radial-gradient(ellipse at 50% 38%,#252328 0 16%,#08080b 62%);clip-path:polygon(35% 0,65% 0,82% 18%,92% 43%,100% 100%,68% 88%,50% 100%,32% 88%,0 100%,8% 43%,18% 18%);filter:drop-shadow(0 0 38px #a20d1c);transform:scale(.2) translateY(28vh);opacity:0';
+scare.querySelectorAll('.scare-creature i').forEach((eye,i)=>{eye.style.cssText='position:absolute;top:34%;left:'+(i?'61%':'27%')+';width:12%;height:4%;border-radius:50%;background:#ff1728;box-shadow:0 0 18px 8px #f00,0 0 55px 20px #b00018';});
+scare.querySelector('.scare-creature b').style.cssText='position:absolute;left:36%;top:48%;width:28%;height:27%;border-radius:45% 45% 52% 52%;background:radial-gradient(ellipse,#000 0 54%,#050507 72%,#292329 100%);box-shadow:0 0 18px #000 inset;';scare.querySelector('.scare-creature span').style.cssText='position:absolute;left:16%;right:16%;bottom:3%;height:36%;background:linear-gradient(90deg,transparent,#09090b 18% 82%,transparent);clip-path:polygon(42% 0,58% 0,100% 100%,0 100%);';
 document.body.appendChild(scare);
 let scareHideTimer=0;
-function playCreatureScreamer(){clearTimeout(scareHideTimer);scare.style.display='flex';scare.classList.remove('show');void scare.offsetWidth;scare.classList.add('show');playSfx('reverse',.72);playSfx('sting',1);playSfx('growl',.95);playSfx('lowHit',.72);scareHideTimer=window.setTimeout(()=>{scare.style.display='none';scare.classList.remove('show');},1480);}
+function playCreatureScreamer(){clearTimeout(scareHideTimer);scare.style.display='flex';scare.classList.remove('show');void scare.offsetWidth;scare.classList.add('show');playSfx('reverse',.72);playSfx('sting',1);playSfx('growl',.95);playScreamerAudio();playSfx('lowHit',.82);scareHideTimer=window.setTimeout(()=>{scare.style.display='none';scare.classList.remove('show');},1900);}
 document.body.appendChild(scare);
 
 /* NIGHTFALL AUDIO ENGINE — CC0 OGG library with safe procedural fallbacks. */
@@ -663,6 +663,12 @@ function playProceduralSfx(key,volume=.5,rate=1){
  }else{
   noise(.18,'bandpass',key==='sting'||key==='tension'?1800:950);tone(key==='sting'||key==='tension'?440:120,.2,'sine',key==='sting'?95:58);
  }
+}
+function playScreamerAudio(){
+ if(!audioContext||audioContext.state!=='running')return;
+ const ctx=audioContext,now=ctx.currentTime,master=ctx.createGain();master.gain.setValueAtTime(.0001,now);master.gain.exponentialRampToValueAtTime(Math.max(.02,gameSettings.master*gameSettings.sfx*.34),now+.09);master.gain.setValueAtTime(Math.max(.02,gameSettings.master*gameSettings.sfx*.34),now+.72);master.gain.exponentialRampToValueAtTime(.0001,now+1.62);master.connect(ctx.destination);
+ const voice=ctx.createOscillator(),vibrato=ctx.createOscillator(),vibratoGain=ctx.createGain(),filter=ctx.createBiquadFilter();voice.type='sawtooth';voice.frequency.setValueAtTime(520,now);voice.frequency.exponentialRampToValueAtTime(1450,now+.42);voice.frequency.exponentialRampToValueAtTime(760,now+1.12);voice.frequency.exponentialRampToValueAtTime(310,now+1.58);vibrato.type='sine';vibrato.frequency.value=8.5;vibratoGain.gain.value=42;vibrato.connect(vibratoGain);vibratoGain.connect(voice.frequency);filter.type='bandpass';filter.frequency.value=1250;filter.Q.value=.75;voice.connect(filter);filter.connect(master);voice.start(now);voice.stop(now+1.64);
+ const noise=ctx.createBufferSource(),buffer=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*1.35),ctx.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*(1-i/data.length);noise.buffer=buffer;const noiseFilter=ctx.createBiquadFilter();noiseFilter.type='bandpass';noiseFilter.frequency.value=1850;noiseFilter.Q.value=.65;const noiseGain=ctx.createGain();noiseGain.gain.setValueAtTime(.0001,now);noiseGain.gain.exponentialRampToValueAtTime(.24,now+.13);noiseGain.gain.exponentialRampToValueAtTime(.0001,now+1.35);noise.connect(noiseFilter);noiseFilter.connect(noiseGain);noiseGain.connect(master);noise.start(now);noise.stop(now+1.36);
 }
 function playSfx(key,volume=.55,rate=1){
  volume*=gameSettings.master*gameSettings.sfx;if(volume<=.001)return;
@@ -1381,18 +1387,18 @@ if(!started&&!cinemaActive){for(const actor of menuCast){const p=actor.model.par
  if(!playerHidden&&!illuminated&&creatureMode==='frozen')creatureMode=creatureModeBeforeFreeze;
  if(creatureMode==='investigating'){
   const target=lastNoisePosition.clone();const delta=target.sub(creature.position);delta.y=0;
-  if(delta.length()>1.05){moveCreatureToward(lastNoisePosition.x,lastNoisePosition.z,1.28,dt);}
+  if(delta.length()>1.05){moveCreatureToward(lastNoisePosition.x,lastNoisePosition.z,2.65,dt);}
   else {noiseInvestigationTimer+=dt;creature.rotation.y+=Math.sin(t*.004)*.008;if(noiseInvestigationTimer>3.2){creatureMode=playerHidden?'waiting':'hunting';noiseInvestigationTimer=0;soundPulse(34,.32,.07);}}
  }
  if(creatureMode==='staggered'){creatureStaggerTimer-=dt;if(creatureStaggerTimer<=0){creatureStaggerTimer=0;creatureMode='waiting';creature.rotation.z=0;}}
  if(creatureMode==='searching'){
   const target=creatureSearchStage===0?new THREE.Vector3(4.35,0,-16.05):new THREE.Vector3(8.65,0,-19.35);
   const delta=target.clone().sub(creature.position);delta.y=0;
-  if(delta.length()>.55){moveCreatureToward(target.x,target.z,1.22,dt);}
+  if(delta.length()>.55){moveCreatureToward(target.x,target.z,2.4,dt);}
   else if(creatureSearchStage===0){creatureSearchStage=1;soundPulse(46,.24,.07);}
   else {creatureSearchTimer+=dt;if(creatureSearchTimer>4.8){creatureMode=playerHidden?'waiting':'hunting';creatureSearchTimer=0;soundPulse(34,.38,.08);}}
  }
- if(!playerHidden&&!grabActive&&creatureMode==='hunting'&&distance>1.65){const huntSpeed=sprinting?1.62:1.35;moveCreatureToward(camera.position.x,camera.position.z,huntSpeed,dt);}
+ if(!playerHidden&&!grabActive&&creatureMode==='hunting'&&distance>1.65){const huntSpeed=sprinting?4.65:3.35;moveCreatureToward(camera.position.x,camera.position.z,huntSpeed,dt);}
  // The specimen chamber has a slow pulse and a subtle suspended-body sway.
  specimen.rotation.y=Math.sin(t*.00045)*.11;
  specimen.position.y=.35+Math.sin(t*.0017)*.035;
