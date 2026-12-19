@@ -103,6 +103,30 @@ const menuNpc=menuCharacter.root;menuNpc.position.set(0,0,-7.2);menuNpc.rotation
 const menuRim=new THREE.SpotLight(0x91a3b7,32,12,Math.PI/4,.7,1.4);menuRim.position.set(-2.2,3.3,-4.5);menuRim.target=menuNpc;scene.add(menuRim);
 const menuFill=new THREE.PointLight(0x8c2630,1.2,7);menuFill.position.set(.4,2.1,-6);scene.add(menuFill);
 
+// Menu cast: three individually posed human characters, not cloned flat mannequins.
+const menuCast=[
+ {model:menuCharacter,x:0,scale:1,phase:0},
+ {model:createHumanoid({coatColor:0x252d32,skinColor:0x80695f,hairColor:0x101316}),x:-1.55,scale:.94,phase:1.7},
+ {model:createHumanoid({coatColor:0x45403b,skinColor:0xb18b78,hairColor:0x30251f}),x:1.55,scale:.97,phase:3.1}
+];
+for(const actor of menuCast){
+ actor.model.root.position.set(actor.x,0,-7.2+Math.abs(actor.x)*.18);
+ actor.model.root.scale.setScalar(actor.scale);
+ actor.model.root.rotation.y=actor.x<0?.12:actor.x>0?-.12:0;
+ scene.add(actor.model.root);
+}
+function showMenuNotice(message){
+ const node=document.querySelector('#menu-notice');
+ if(node)node.textContent=message;
+}
+document.querySelectorAll('[data-menu]').forEach(button=>button.addEventListener('click',()=>{
+ const labels={shop:'МАГАЗИН БУДЕТ ДОБАВЛЕН ПОСЛЕ ОСНОВНЫХ МЕХАНИК.',upgrades:'СИСТЕМА УЛУЧШЕНИЙ ЕЩЁ НЕ ПОДКЛЮЧЕНА.',inventory:'ИНВЕНТАРЬ ОТКРОЕТСЯ В ИГРЕ.',settings:'НАСТРОЙКИ ИГРЫ БУДУТ ДОСТУПНЫ ОТДЕЛЬНО.'};
+ showMenuNotice(labels[button.dataset.menu]||'РАЗДЕЛ ПОКА НЕДОСТУПЕН.');
+}));
+document.querySelector('#chat-open')?.addEventListener('click',()=>showMenuNotice('ЧАТ ЛОББИ ПОКА НЕ ПОДКЛЮЧЁН.'));
+document.querySelector('#voice-open')?.addEventListener('click',()=>showMenuNotice('ГОЛОСОВОЙ ЧАТ ПОКА НЕ ПОДКЛЮЧЁН.'));
+
+
 // THREE-DIMENSIONAL OPENING SET: forest path, abandoned laboratory facade and walking team.
 const exteriorGroup=new THREE.Group();scene.add(exteriorGroup);exteriorGroup.visible=false;
 const dirtMat=material(0x171b1b,1,0),rockMat=material(0x292d2e,.96),barkMat=material(0x171918,1,0);
@@ -127,7 +151,7 @@ function makeTeamMember(x,z,coatColor,hasFlashlight=false){
  }
  team.push({group:model.root,legs:[model.parts['leg-1'],model.parts['leg1']],arms:[model.parts['arm-1'],model.parts['arm1']],head:model.parts.head});
 }
-makeTeamMember(-1.1,14.4,0x353b3c);makeTeamMember(0,13.4,0x3b4142,true);makeTeamMember(1.1,14.8,0x292f31);
+makeTeamMember(0,14.0,0x3b4142,true); // Solo-player default until lobby membership is implemented.
 const cornerStalker=new THREE.Group();cornerStalker.position.set(3.2,0,-8.6);scene.add(cornerStalker);
 const stalkerShadow=new THREE.Mesh(new THREE.CapsuleGeometry(.24,.95,4,8),material(0x171719,.96));stalkerShadow.position.y=1.35;cornerStalker.add(stalkerShadow);
 const stalkerEyesMat=new THREE.MeshBasicMaterial({color:0xff1525});
@@ -1070,7 +1094,7 @@ document.querySelector('#start').addEventListener('click',()=>{requestLandscapeM
  document.querySelector('#intro').classList.add('leaving');
  cinemaActive=true;cinemaStartedAt=performance.now();started=false;doorSoundPlayed=false;exteriorGroup.visible=true;menuNpc.visible=false;
  camera.position.set(0,1.68,27);yaw=0;pitch=0;
- team.forEach((p,i)=>{p.group.position.set((i-1)*1.05,0,14.5+i*.35);});
+ team.forEach((p,i)=>{p.group.position.set((i-(team.length-1)/2)*1.05,0,14.5+i*.35);});
  doorLeft.position.x=-.6;doorRight.position.x=.6;cornerStalker.visible=false;
  document.querySelector('#opening-cinematic').classList.remove('play');
 });
@@ -1104,7 +1128,7 @@ for(let i=0;i<dustCount;i++){
  }
 }
 dustGeometry.attributes.position.needsUpdate=true;
-if(!started&&!cinemaActive){menuCharacter.parts.torso.rotation.z=Math.sin(t*.00075)*.012;menuCharacter.parts.head.rotation.y=Math.sin(t*.00042)*.045;menuCharacter.parts.head.rotation.x=Math.sin(t*.00061)*.018;menuCharacter.parts['arm-1'].rotation.x=Math.sin(t*.0008)*.018;menuCharacter.parts['arm1'].rotation.x=-.025+Math.sin(t*.0007)*.018;}
+if(!started&&!cinemaActive){for(const actor of menuCast){const p=actor.model.parts,phase=actor.phase;p.torso.rotation.z=Math.sin(t*.00075+phase)*.012;p.head.rotation.y=Math.sin(t*.00042+phase)*.045;p.head.rotation.x=Math.sin(t*.00061+phase)*.018;p['arm-1'].rotation.x=Math.sin(t*.0008+phase)*.018;p.arm1.rotation.x=-.025+Math.sin(t*.0007+phase)*.018;}}
  if(cinemaActive){
  const elapsed=(t-cinemaStartedAt)/1000;
  // Team walks the muddy approach; camera follows at human eye height.
