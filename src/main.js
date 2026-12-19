@@ -135,12 +135,8 @@ for(const x of [-.105,.105]){const e=new THREE.Mesh(new THREE.SphereGeometry(.05
 cornerStalker.visible=false;
 let cinemaActive=false,cinemaStartedAt=0,doorSoundPlayed=false;
 function playDoorSound(){
- if(!audioContext)return;const now=audioContext.currentTime;
- const noise=audioContext.createBufferSource(),buf=audioContext.createBuffer(1,audioContext.sampleRate*.8,audioContext.sampleRate),d=buf.getChannelData(0);
- for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/d.length*5);
- noise.buffer=buf;const filter=audioContext.createBiquadFilter();filter.type='lowpass';filter.frequency.setValueAtTime(1500,now);filter.frequency.exponentialRampToValueAtTime(180,now+.65);
- const gain=audioContext.createGain();gain.gain.setValueAtTime(.32,now);gain.gain.exponentialRampToValueAtTime(.001,now+.8);noise.connect(filter);filter.connect(gain);gain.connect(audioContext.destination);noise.start(now);noise.stop(now+.82);
- const thud=audioContext.createOscillator(),tg=audioContext.createGain();thud.type='triangle';thud.frequency.setValueAtTime(82,now+.08);thud.frequency.exponentialRampToValueAtTime(32,now+.55);tg.gain.setValueAtTime(.22,now+.08);tg.gain.exponentialRampToValueAtTime(.001,now+.58);thud.connect(tg);tg.connect(audioContext.destination);thud.start(now+.08);thud.stop(now+.6);
+ playSfx('doorCreakLong',.9);
+ window.setTimeout(()=>playSfx('doorSlam1',.82),720);
 }
 
 
@@ -464,14 +460,80 @@ Object.assign(scare.style,{position:'fixed',inset:'0',zIndex:'8',display:'none',
 scare.querySelector('small').style.cssText='font:10px IBM Plex Mono,monospace;letter-spacing:4px;margin-top:18px';
 document.body.appendChild(scare);
 
-/* PROCEDURAL SOUND DESIGN — generated locally with Web Audio, no audio downloads. */
+/* NIGHTFALL AUDIO ENGINE — CC0 OGG library with safe procedural fallbacks. */
 let audioContext=null,ambientGain=null,heartbeatTimer=0,stepTimer=0;
+const AUDIO_ROOT='/audio/OGG/';
+const audioFiles={
+ wind:'ambience/amb_wind_night_loop.ogg',crickets:'ambience/amb_crickets_loop.ogg',
+ fluorescent:'ambience/amb_fluorescent_hum_loop.ogg',lowDrone:'ambience/amb_low_drone_loop.ogg',
+ distantRumble:'ambience/amb_distant_rumble_loop.ogg',radio:'ambience/amb_radio_static_loop.ogg',
+ cello:'ambience/amb_cello_dread_loop.ogg',heartbeatLoop:'ambience/amb_heartbeat_loop.ogg',
+ doorCreakLong:'objects/door_creak_slow_01.ogg',doorCreakShort:'objects/door_creak_short.ogg',
+ doorSlam1:'objects/door_slam_01.ogg',doorSlam2:'objects/door_slam_02.ogg',
+ knock:'objects/door_knock_3x.ogg',lockRattle:'objects/lock_rattle_locked.ogg',
+ latch:'objects/lock_latch_01.ogg',metalClank:'objects/metal_clank.ogg',
+ lightFlicker:'objects/light_flicker_buzz.ogg',chain:'objects/chain_rattle.ogg',
+ paper:'objects/paper_rustle_note.ogg',growl:'presence/creature_growl_low.ogg',
+ breath1:'presence/breath_slow_01.ogg',breath2:'presence/breath_slow_02.ogg',
+ heavyStep:'presence/creature_step_heavy.ogg',passBy:'presence/presence_pass_by.ogg',
+ heartbeat:'presence/heartbeat_fast_single.ogg',whisper:'presence/whisper_texture.ogg',
+ earRing:'presence/ear_ringing.ogg',tension:'stingers/tension_rise_shepard.ogg',
+ tensionNoise:'stingers/tension_rise_noise.ogg',sting:'stingers/stinger_strings_screech.ogg',
+ lowHit:'stingers/stinger_hit_low_02.ogg',reverse:'stingers/stinger_reverse_swell_02.ogg',
+ discovery:'stingers/discovery_sting.ogg',glitch:'stingers/glitch_sting.ogg',
+ pickup:'ui/ui_item_pickup.ogg',notify:'ui/ui_notification_eerie.ogg',
+ menuOpen:'ui/ui_menu_open.ogg',menuClose:'ui/ui_menu_close.ogg',
+ confirm:'ui/ui_confirm.ogg',error:'ui/ui_error.ogg',click:'ui/ui_click.ogg'
+};
+const audioCache=new Map(),audioLoops=new Map();
+function audioElement(key){
+ const path=audioFiles[key];if(!path)return null;
+ if(!audioCache.has(key)){const a=new Audio(AUDIO_ROOT+path);a.preload='auto';audioCache.set(key,a);}
+ return audioCache.get(key);
+}
+function playSfx(key,volume=.55,rate=1){
+ const base=audioElement(key);if(!base)return;
+ try{const a=base.cloneNode();a.volume=THREE.MathUtils.clamp(volume,0,1);a.playbackRate=rate*(.97+Math.random()*.06);a.play().catch(()=>{});}catch{}
+}
+function startAudioLoop(key,volume=.12){
+ const base=audioElement(key);if(!base||audioLoops.has(key))return;
+ const a=base.cloneNode();a.loop=true;a.volume=THREE.MathUtils.clamp(volume,0,1);
+ audioLoops.set(key,a);a.play().catch(()=>{});
+}
+function stopAudioLoop(key){
+ const a=audioLoops.get(key);if(a){a.pause();a.currentTime=0;audioLoops.delete(key);}
+}
+function setAudioScene(sceneName){
+ if(sceneName==='forest'){
+  stopAudioLoop('fluorescent');stopAudioLoop('lowDrone');
+  startAudioLoop('wind',.2);startAudioLoop('crickets',.16);startAudioLoop('distantRumble',.07);
+ }else{
+  stopAudioLoop('wind');stopAudioLoop('crickets');
+  startAudioLoop('fluorescent',.12);startAudioLoop('lowDrone',.16);startAudioLoop('distantRumble',.07);
+ }
+}
+function getFootstepSurface(){
+ const x=camera.position.x,z=camera.position.z;
+ if(x>4.5&&z<-11&&z>-21)return 'paper';
+ if(x<-4.5)return 'metal';
+ if(x>4.5)return 'concrete';
+ if(z>8)return 'gravel';
+ return 'concrete';
+}
+function playFootstep(sprinting=false){
+ const surface=getFootstepSurface(),variant=1+Math.floor(Math.random()*4);
+ playSfx('step_'+surface+'_'+String(variant),sprinting?.46:.31,sprinting?1.12:1);
+}
+for(const surface of ['concrete','gravel','metal','wood','paper']){
+ for(let i=1;i<=4;i++)audioFiles['step_'+surface+'_'+i]='footsteps/step_'+surface+'_'+String(i).padStart(2,'0')+'.ogg';
+}
 function startSoundscape(){
  if(audioContext)return;
  const AudioCtx=window.AudioContext||window.webkitAudioContext;
  if(!AudioCtx)return;
  audioContext=new AudioCtx();
- const master=audioContext.createGain();master.gain.value=.42;master.connect(audioContext.destination);
+ setAudioScene('forest');
+ const master=audioContext.createGain();master.gain.value=.34;master.connect(audioContext.destination);
  ambientGain=audioContext.createGain();ambientGain.gain.value=.13;ambientGain.connect(master);
  for(const [hz,volume] of [[48,.22],[50.7,.12],[96,.035]]){
    const osc=audioContext.createOscillator(),gain=audioContext.createGain();
@@ -969,7 +1031,7 @@ function requestLandscapeMode(){
 updateOrientationGuard();
 window.addEventListener('orientationchange',updateOrientationGuard);
 document.querySelector('#start').addEventListener('click',()=>{requestLandscapeMode();
- startSoundscape();if(audioContext?.state==='suspended')audioContext.resume();
+ startSoundscape();if(audioContext?.state==='suspended')audioContext.resume();playSfx('tension',.46);
  document.querySelector('#intro').classList.add('leaving');
  cinemaActive=true;cinemaStartedAt=performance.now();started=false;doorSoundPlayed=false;exteriorGroup.visible=true;menuNpc.visible=false;
  camera.position.set(0,1.68,27);yaw=0;pitch=0;
@@ -1018,7 +1080,7 @@ if(!started&&!cinemaActive){menuCharacter.parts.torso.rotation.z=Math.sin(t*.000
  if(elapsed>7.1&&elapsed<8.8){const open=Math.min(1,(elapsed-7.1)/1.7);doorLeft.position.x=-.6-open*.72;doorRight.position.x=.6+open*.72;if(!doorSoundPlayed){playDoorSound();doorSoundPlayed=true;}}
  if(elapsed>=8.8&&elapsed<12.6){camera.position.z=14.4-(elapsed-8.8)*2.1;team.forEach((p)=>p.group.position.z-=dt*1.35);}
  if(elapsed>=12.6){cornerStalker.visible=true;camera.rotation.y=-.34;camera.rotation.x=-.025;camera.position.z=5.1-(elapsed-12.6)*.18;}
- if(elapsed>13.3&&elapsed<13.42)soundPulse(46,.6,.16);
+ if(elapsed>13.3&&elapsed<13.42){playSfx('lowHit',.58);setAudioScene('facility');}
  if(elapsed>14.2){cinemaActive=false;started=true;camera.position.set(0,1.68,5.6);yaw=0;pitch=0;cornerStalker.visible=false;menuNpc.visible=false;exteriorGroup.visible=false;document.querySelector('#intro').remove();document.body.classList.add('game-started');document.querySelector('#hud').style.opacity='1';document.querySelector('#crosshair').style.opacity='.8';}
  } 
  if(started){
@@ -1078,7 +1140,7 @@ if(!started&&!cinemaActive){menuCharacter.parts.torso.rotation.z=Math.sin(t*.000
  medicalAlarm.intensity=Math.max(0,Math.sin(t*.0032)>0.88?1.7:0);
  monitorScreen.material.emissiveIntensity=.65+Math.max(0,Math.sin(t*.006))*.9;
  creatureClock+=dt;
- if(grabActive){grabTimer-=dt;grabPanel.querySelector('#grab-count').textContent=Math.min(grabTaps,12)+' / 12  •  '+Math.max(0,grabTimer).toFixed(1)+'s';if(grabTimer<=0){grabTimer=0;knockPlayerDown();soundPulse(28,.9,.22);}}
+ if(grabActive){grabTimer-=dt;if(grabTaps===0&&grabTimer<5.15)playSfx('passBy',.62);grabPanel.querySelector('#grab-count').textContent=Math.min(grabTaps,12)+' / 12  •  '+Math.max(0,grabTimer).toFixed(1)+'s';if(grabTimer<=0){grabTimer=0;knockPlayerDown();soundPulse(28,.9,.22);}}
  if(capsuleOpening){
  capsuleOpenTime+=dt;const open=THREE.MathUtils.smoothstep(capsuleOpenTime,0,2.1);
  capsuleTop.position.y=2.72+open*1.35;capsuleTop.rotation.z=-open*.42;
@@ -1098,7 +1160,7 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.si
  else if(mikhailTime<2.25){
    mikhailCutscene.querySelector('.scene-line').textContent='THE CREATURE SLAMS INTO MIKHAIL.';
    camera.position.x=Math.sin(mikhailTime*38)*.055;camera.position.y=1.68+Math.sin(mikhailTime*31)*.045;
-   if(!mikhailImpactPlayed){mikhailImpactPlayed=true;soundPulse(42,.42,.2);soundPulse(58,.28,.1);}
+   if(!mikhailImpactPlayed){mikhailImpactPlayed=true;playSfx('lowHit',.82);playSfx('growl',.72);soundPulse(42,.42,.2);}
  }
  else if(mikhailTime<3.65){
    mikhail.rotation.x=THREE.MathUtils.lerp(0,.72,THREE.MathUtils.smoothstep(mikhailTime,2.25,3.65));
@@ -1122,15 +1184,15 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.si
  eyeMat.color.setHSL(.985,.95,.48+Math.sin(creatureClock*5)*.12);
  for(const relay of relayData){if(!relay.active)relay.lamp.material.emissiveIntensity=.75+Math.sin(t*.006+relay.group.position.z)*.5;}
  const gaitSpeed=creatureMode==='investigating'?6.5:creatureMode==='hunting'?9:0;
- if(gaitSpeed){const gaitPhase=creatureClock*gaitSpeed;creature.position.y=Math.sin(gaitPhase*2)*.035;limbs.forEach((limb,i)=>{limb.rotation.x=Math.sin(gaitPhase+i*Math.PI)*.28;limb.rotation.z=(i===0?-.18:.18)+Math.sin(gaitPhase+i*Math.PI)*.08;});creatureLegs.forEach((leg,i)=>{leg.rotation.x=Math.sin(gaitPhase+i*Math.PI)*.34;leg.rotation.z=(i===0?-.08:.08);});}
+ if(gaitSpeed){const gaitPhase=creatureClock*gaitSpeed;if(Math.floor(creatureClock*1.35)!==Math.floor((creatureClock-dt)*1.35)){if(distance<24)playSfx('heavyStep',THREE.MathUtils.clamp(1-distance/32,.18,.58),creatureMode==='hunting'?1.12:1);if(distance<13&&Math.random()<.28)playSfx('growl',.35);}creature.position.y=Math.sin(gaitPhase*2)*.035;limbs.forEach((limb,i)=>{limb.rotation.x=Math.sin(gaitPhase+i*Math.PI)*.28;limb.rotation.z=(i===0?-.18:.18)+Math.sin(gaitPhase+i*Math.PI)*.08;});creatureLegs.forEach((leg,i)=>{leg.rotation.x=Math.sin(gaitPhase+i*Math.PI)*.34;leg.rotation.z=(i===0?-.08:.08);});}
  else {limbs.forEach((limb,i)=>{limb.rotation.x=0;limb.rotation.z=i===0?-.18:.18;});creatureLegs.forEach((leg,i)=>{leg.rotation.x=0;leg.rotation.z=i===0?-.08:.08;});}
  if(grabActive){const gp=(performance.now()-grabStartedAt)/1000;creature.rotation.y=Math.atan2(camera.position.x-creature.position.x,camera.position.z-creature.position.z);creature.rotation.z=Math.sin(gp*13)*.045;limbs[0].rotation.x=-1.05+Math.sin(gp*15)*.18;limbs[1].rotation.x=-1.05-Math.sin(gp*15)*.18;limbs[0].rotation.z=-.78;limbs[1].rotation.z=.78;creatureLegs.forEach((leg,i)=>{leg.rotation.x=.72+Math.sin(gp*12+i*Math.PI)*.16;});creature.position.y=Math.abs(Math.sin(gp*12))*.055;}
  if(!playerHidden&&!grabActive&&!playerDowned&&creatureMode!=='cutscene'&&distance<1.65&&t-lastScare>5000){
-  lastScare=t;beginCreatureGrab();
+  lastScare=t;playSfx('sting',.72);playSfx('heartbeat',.7);beginCreatureGrab();
  }
  camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;camera.rotation.z=grabActive?Math.sin(t*.035)*.045:0;let f=(playerHidden||grabActive||playerDowned||medicalOperationActive)?0:(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-jy,s=(playerHidden||grabActive||playerDowned||medicalOperationActive)?0:(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx;if(mikhailScenePlayed&&!mikhailDead){f=0;s=0;yaw=0;pitch=0}let l=Math.hypot(f,s)||1;f/=l;s/=l;const wantsSprint=injuryLevel==='none'&&(!!(keys.ShiftLeft||keys.ShiftRight)||mobileSprint)&&stamina>1&&Math.abs(f)+Math.abs(s)>.08;if(wantsSprint)stamina=Math.max(0,stamina-dt*22);else stamina=Math.min(100,stamina+dt*13);const sprintNow=wantsSprint;document.querySelector('#stamina-fill').style.width=stamina+'%';document.querySelector('#stamina-value').textContent=Math.ceil(stamina)+'%';document.querySelector('#stamina-fill-mobile').style.width=stamina+'%';document.querySelector('#stamina-value-mobile').textContent=Math.ceil(stamina);const speed=injuryLevel==='severe'?1.15:injuryLevel==='medium'?1.75:injuryLevel==='light'?2.2:(sprintNow?4.2:2.6);if((Math.abs(f)+Math.abs(s))>.08){
    stepTimer-=dt;
-   if(stepTimer<=0){const sprintingNow=sprintNow;if(audioContext){const now=audioContext.currentTime;const src=audioContext.createBufferSource(),buf=audioContext.createBuffer(1,Math.floor(audioContext.sampleRate*.11),audioContext.sampleRate),d=buf.getChannelData(0);for(let n=0;n<d.length;n++)d[n]=(Math.random()*2-1)*(1-n/d.length);src.buffer=buf;const filter=audioContext.createBiquadFilter();filter.type='lowpass';filter.frequency.value=sprintingNow?420:260;const g=audioContext.createGain();g.gain.setValueAtTime(sprintingNow?.12:.07,now);g.gain.exponentialRampToValueAtTime(.001,now+.11);src.connect(filter);filter.connect(g);g.connect(audioContext.destination);src.start(now);const th=audioContext.createOscillator(),tg=audioContext.createGain();th.type='sine';th.frequency.setValueAtTime(sprintingNow?72:58,now);th.frequency.exponentialRampToValueAtTime(34,now+.09);tg.gain.setValueAtTime(.055,now);tg.gain.exponentialRampToValueAtTime(.001,now+.1);th.connect(tg);tg.connect(audioContext.destination);th.start(now);th.stop(now+.11);}emitNoise(sprintingNow?32:17,sprintingNow?'RUNNING FOOTSTEPS':'FOOTSTEPS');stepTimer=sprintingNow?.31:.48;}
+   if(stepTimer<=0){const sprintingNow=sprintNow;playFootstep(sprintingNow);emitNoise(sprintingNow?32:17,sprintingNow?'RUNNING FOOTSTEPS':'FOOTSTEPS');stepTimer=sprintingNow?.31:.48;}
  }
  const nextX=camera.position.x+(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt;
  const nextZ=camera.position.z+(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt;
