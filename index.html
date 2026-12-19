@@ -4,7 +4,16 @@
 <div id="hud" aria-hidden="true"><div class="brand">PROJECT NIGHTFALL <small>BY LAST WIN</small></div><div class="objective">RESEARCH FACILITY <b>01</b><small>Explore the abandoned sector.</small></div><div class="status">POWER UNSTABLE <button id="flash-state" type="button" aria-pressed="true" aria-label="Toggle flashlight">FLASHLIGHT ON</button></div></div>
 <div id="crosshair"></div>
 <section id="opening-cinematic" aria-hidden="true"><div class="night-sky"></div><div class="moon"></div><div class="trees"></div><div class="facility"></div><div class="ground"></div><div class="horizon"></div><div class="cinema-corridor"></div><div class="cinema-eyes"><i></i><i></i></div><div class="cinema-door-flash"></div><div class="cinema-chase"><i></i><i></i><i></i></div><div class="walkers"><div class="walker"><i class="torso"></i><i class="leg left"></i><i class="leg right"></i></div><div class="walker"><i class="torso"></i><i class="leg left"></i><i class="leg right"></i><i class="beam"></i></div><div class="walker"><i class="torso"></i><i class="leg left"></i><i class="leg right"></i></div></div><div class="cinema-copy"><small>A LAST WIN PRODUCTION</small><strong>THE NIGHT THEY FOUND IT</strong></div><div class="cinema-caption">THE FACILITY IS AHEAD.</div></section>
-<section id="intro"><div class="menu-top"><span>LAST WIN INTERACTIVE</span><span>RESEARCH FACILITY 01</span></div><div class="menu-title"><p class="eyebrow">A LAST WIN PRODUCTION</p><h1>PROJECT<br><em>NIGHTFALL</em></h1><p class="copy">The facility was abandoned. Something was not.</p></div><button id="start" type="button">PLAY</button><div class="menu-bottom">A PSYCHOLOGICAL HORROR EXPERIENCE</div></section>
+<section id="intro" aria-label="Главное меню">
+ <aside class="profile-panel"><div class="profile-avatar">LW</div><div><b>ИГРОК</b><small>АККАУНТ · ID: —</small></div></aside>
+ <aside class="friends-panel"><b>ДРУЗЬЯ</b><small>Список друзей появится после подключения аккаунтов.</small></aside>
+ <nav class="menu-rail" aria-label="Разделы"><button type="button" data-menu="shop">МАГАЗИН</button><button type="button" data-menu="upgrades">УЛУЧШЕНИЯ</button><button type="button" data-menu="inventory">ИНВЕНТАРЬ</button><button type="button" data-menu="settings">НАСТРОЙКИ</button></nav>
+ <div class="menu-brand"><p class="eyebrow">A LAST WIN PRODUCTION</p><h1>PROJECT<br><em>NIGHTFALL</em></h1><small>THE FACILITY WAS ABANDONED. SOMETHING WAS NOT.</small></div>
+ <div class="menu-social"><button type="button" id="chat-open">ЧАТ</button><button type="button" id="voice-open">ГОЛОСОВОЙ ЧАТ</button></div>
+ <button id="start" type="button">ИГРАТЬ</button>
+ <div class="menu-credit">by last win</div>
+ <div id="menu-notice" role="status" aria-live="polite"></div>
+ </section>
 <div id="joystick" aria-label="Move"><div id="stick"></div></div>
 <button id="mobile-run" type="button" aria-label="Hold to run">RUN</button>
 <div id="mobile-help">Drag to look</div>
