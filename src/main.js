@@ -572,7 +572,7 @@ recordPanel.querySelector('h2').style.cssText='font:700 28px Barlow Condensed,sa
 recordPanel.querySelector('.record-copy').style.cssText='line-height:1.8;color:#c5c0b5;border-left:2px solid #914047;padding-left:14px;margin:22px 0';
 recordPanel.querySelector('button').style.cssText='padding:11px 16px;background:#252d2e;border:1px solid #737b76;color:#fff;font:10px IBM Plex Mono,monospace;letter-spacing:1px';
 document.body.appendChild(recordPanel);
-function openArchiveRecord(){if(archiveRecordFound)return;archiveRecordFound=true;recordPanel.style.display='flex';objectiveText.textContent='ARCHIVE RECORD RECOVERED';}
+function openArchiveRecord(){if(archiveRecordFound)return;archiveRecordFound=true;playSfx('discovery',.46);playSfx('paper',.38);recordPanel.style.display='flex';objectiveText.textContent='ARCHIVE RECORD RECOVERED';}
 recordPanel.querySelector('button').addEventListener('click',()=>recordPanel.style.display='none');
 
 // OBSERVATION WING: a second recoverable log explains the specimen's response to light.
@@ -837,8 +837,8 @@ function activateNearestRelay(){
  if(nearest){startRelayPuzzle(nearest);return;}
  if(!archiveRecordFound&&camera.position.distanceTo(archiveTerminal.position)<2.5)openArchiveRecord();
  if(!specimenLogFound&&camera.position.distanceTo(observationConsole.position)<2.5)openSpecimenLog();
- if(!keycardCollected&&camera.position.distanceTo(keycard.position)<2.25){keycardCollected=true;keycard.visible=false;deconDoorOpen=true;refreshInventory();soundPulse(720,.09,.06);objectiveText.textContent='ACCESS CARD RECOVERED — DECONTAMINATION UNLOCKED';tryUnlockExit();return;}
- if(medkitCharges<1&&camera.position.distanceTo(medkit.position)<2.25){medkitCharges=1;medkit.visible=false;refreshInventory();soundPulse(520,.12,.05);objectiveText.textContent='MED KIT RECOVERED — ONE EMERGENCY USE';return;}
+ if(!keycardCollected&&camera.position.distanceTo(keycard.position)<2.25){keycardCollected=true;keycard.visible=false;deconDoorOpen=true;refreshInventory();playSfx('pickup',.58);playSfx('latch',.38);soundPulse(720,.09,.06);objectiveText.textContent='ACCESS CARD RECOVERED — DECONTAMINATION UNLOCKED';tryUnlockExit();return;}
+ if(medkitCharges<1&&camera.position.distanceTo(medkit.position)<2.25){medkitCharges=1;medkit.visible=false;refreshInventory();playSfx('pickup',.5);soundPulse(520,.12,.05);objectiveText.textContent='MED KIT RECOVERED — ONE EMERGENCY USE';return;}
  if(!mikhailRescued&&camera.position.distanceTo(mikhailCapsule.position)<2.7)rescueMikhail();
 }
 interactHint.addEventListener('click',activateNearestRelay);
@@ -1212,7 +1212,7 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.si
    else if(camera.position.z<-20.25&&camera.position.z>-29.75){camera.position.x=THREE.MathUtils.clamp(nextX,-11.35,-4.7);camera.position.z=THREE.MathUtils.clamp(nextZ,-29.25,-20.75);}
    else {camera.position.x=THREE.MathUtils.clamp(nextX,-11.35,-4.7);camera.position.z=THREE.MathUtils.clamp(nextZ,-40.25,-31.75);}
  }else if(nextX>4.05&&(archiveDoor||medicalDoor||deconDoor)){
-   if(deconDoor&&!keycardCollected){camera.position.x=Math.min(nextX,3.8);camera.position.z=nextZ;objectiveText.textContent='DECONTAMINATION LOCKED — ACCESS CARD REQUIRED';}
+   if(deconDoor&&!keycardCollected){camera.position.x=Math.min(nextX,3.8);camera.position.z=nextZ;playSfx('lockRattle',.35);objectiveText.textContent='DECONTAMINATION LOCKED — ACCESS CARD REQUIRED';}
    else {camera.position.x=THREE.MathUtils.clamp(nextX,4.7,11.35);
    camera.position.z=medicalDoor?THREE.MathUtils.clamp(nextZ,-48.25,-39.75):deconDoor?THREE.MathUtils.clamp(nextZ,-29.25,-20.75):THREE.MathUtils.clamp(nextZ,-20.25,-11.75);}
  }else if(nextX<-4.05&&(observationDoor||generatorDoor)){
