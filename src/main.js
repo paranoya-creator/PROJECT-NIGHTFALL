@@ -3,10 +3,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import './style.css';
 
 const app=document.querySelector('#app');
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x080a0d);scene.fog=new THREE.FogExp2(0x080a0d,.034);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x080a0d);scene.fog=new THREE.FogExp2(0x080a0d,.024);
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.08,100);camera.position.set(0,1.68,8);
-const mobileDevice=matchMedia('(pointer:coarse)').matches||innerWidth<700;const renderer=new THREE.WebGLRenderer({antialias:!mobileDevice,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?1.15:1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.outputColorSpace=THREE.SRGBColorSpace;app.prepend(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0x82909e,0x171719,.34));const facilityKeyLight=new THREE.DirectionalLight(0x9ba9b5,.38);facilityKeyLight.position.set(-4,8,5);facilityKeyLight.castShadow=true;facilityKeyLight.shadow.mapSize.set(mobileDevice?512:1536,mobileDevice?512:1536);scene.add(facilityKeyLight);
+const mobileDevice=matchMedia('(pointer:coarse)').matches||innerWidth<700;const renderer=new THREE.WebGLRenderer({antialias:!mobileDevice,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?1.15:1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!mobileDevice;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.outputColorSpace=THREE.SRGBColorSpace;app.prepend(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0x9eabb8,0x242729,mobileDevice?.62:.48));const facilityKeyLight=new THREE.DirectionalLight(0x9ba9b5,mobileDevice?.72:.52);facilityKeyLight.position.set(-4,8,5);facilityKeyLight.castShadow=true;facilityKeyLight.shadow.mapSize.set(mobileDevice?512:1536,mobileDevice?512:1536);scene.add(facilityKeyLight);
 const flashlight=new THREE.SpotLight(0xe4edff,95,24,Math.PI/7,.55,1.25);camera.add(flashlight);flashlight.target.position.set(0,0,-1);camera.add(flashlight.target);scene.add(camera);
 const material=(c,r=.85,m=.05)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 
@@ -148,7 +148,7 @@ async function attachCharacterGLB(path,target,fallbackRoot,kind,preserveChildren
   console.warn('[NIGHTFALL] '+kind+' GLB not present yet; procedural fallback remains active:',path,error?.message||error);
  }
 }
-const characterAssetRoot='/assets/characters/npc/';
+const characterAssetRoot=import.meta.env.BASE_URL+'assets/characters/npc/';
 // Start GLB requests only after the loader, mixer registry and asset root exist.
 attachCharacterGLB(characterAssetRoot+'female/Female_NPC.glb',femaleMenuRig,menuCast[1].model.root,'female');
 attachCharacterGLB(characterAssetRoot+'male/Male_NPC.glb',maleMenuRig,menuCast[2].model.root,'male');
@@ -177,7 +177,18 @@ const doorLeft=new THREE.Mesh(new THREE.BoxGeometry(1.18,3.05,.18),metal);doorLe
 const doorRight=doorLeft.clone();doorRight.position.x=.6;exteriorGroup.add(doorRight);
 const lintel=new THREE.Mesh(new THREE.BoxGeometry(2.65,.18,.3),metal);lintel.position.set(0,3.18,7.15);exteriorGroup.add(lintel);
 const redLamp=new THREE.PointLight(0xb72d36,2.2,9);redLamp.position.set(0,2.9,6.6);exteriorGroup.add(redLamp);
-const outsideMoon=new THREE.DirectionalLight(0x8190a3,.42);outsideMoon.position.set(-8,12,16);outsideMoon.castShadow=true;outsideMoon.shadow.mapSize.set(1024,1024);exteriorGroup.add(outsideMoon);
+const outsideMoon=new THREE.DirectionalLight(0x9aa9bd,1.25);outsideMoon.position.set(-8,12,16);outsideMoon.castShadow=true;outsideMoon.shadow.mapSize.set(1024,1024);exteriorGroup.add(outsideMoon);
+// Night sky stars and dense low grass around the forest approach.
+const starPositions=new Float32Array(420*3);
+for(let i=0;i<420;i++){const a=Math.random()*Math.PI*2,r=24+Math.random()*18;starPositions[i*3]=Math.cos(a)*r;starPositions[i*3+1]=12+Math.random()*25;starPositions[i*3+2]=Math.sin(a)*r+17;}
+const starGeo=new THREE.BufferGeometry();starGeo.setAttribute('position',new THREE.BufferAttribute(starPositions,3));
+const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xc9d7e8,size:.095,transparent:true,opacity:.88,sizeAttenuation:true}));exteriorGroup.add(stars);
+const grassGeo=new THREE.ConeGeometry(.035,.34,4);grassGeo.translate(0,.17,0);
+const grassMat=material(0x344735,1,0);
+const grass=new THREE.InstancedMesh(grassGeo,grassMat,mobileDevice?650:1250);
+const grassDummy=new THREE.Object3D();
+for(let i=0;i<grass.count;i++){const side=Math.random()<.5?-1:1;grassDummy.position.set(side*(3.8+Math.random()*9),-.08,7+Math.random()*33);grassDummy.rotation.set((Math.random()-.5)*.25,Math.random()*Math.PI,(Math.random()-.5)*.25);const scale=.45+Math.random()*1.25;grassDummy.scale.set(scale,scale,scale);grassDummy.updateMatrix();grass.setMatrixAt(i,grassDummy.matrix);}
+grass.instanceMatrix.needsUpdate=true;exteriorGroup.add(grass);
 const team=[];
 function makeTeamMember(x,z,coatColor,hasFlashlight=false){
  const model=createHumanoid({coatColor,flashlight:hasFlashlight});
@@ -230,11 +241,11 @@ for(let i=0;i<6;i++){
  const panel=new THREE.Mesh(new THREE.BoxGeometry(.72,.025,.91),panelMat);
  panel.position.set(0,3.535,z);scene.add(panel);
  if(!mobileDevice||i%2===0){
-  const light=new THREE.SpotLight(tint,1.75,13,Math.PI/3.2,.58,1.35);
+  const light=new THREE.SpotLight(tint,mobileDevice?3.1:2.35,16,Math.PI/3.2,.58,1.35);
   light.position.set(0,3.48,z);
   light.target.position.set(0,.15,z-.8);
   scene.add(light,light.target);
-  corridorFixtures.push({light,panelMat,base:1.75,phase:i*1.73});
+  corridorFixtures.push({light,panelMat,base:mobileDevice?3.1:2.35,phase:i*1.73});
  }
 }
 // One inexpensive point cloud gives the flashlight and ceiling lights visible dust.
@@ -1157,7 +1168,7 @@ document.querySelector('#start').addEventListener('click',()=>{requestLandscapeM
  startSoundscape();if(audioContext?.state==='suspended')audioContext.resume();playSfx('tension',.46);
  document.querySelector('#intro').classList.add('leaving');
  cinemaActive=true;cinemaStartedAt=performance.now();started=false;doorSoundPlayed=false;exteriorGroup.visible=true;menuNpc.visible=false;
- camera.position.set(0,1.68,27);yaw=0;pitch=0;
+ camera.position.set(0,3.05,23);yaw=0;pitch=0;menuCast.forEach(actor=>actor.model.root.visible=false);
  team.forEach((p,i)=>{p.group.position.set((i-(team.length-1)/2)*1.05,0,14.5+i*.35);});
  doorLeft.position.x=-.6;doorRight.position.x=.6;cornerStalker.visible=false;
  document.querySelector('#opening-cinematic').classList.remove('play');
@@ -1198,13 +1209,15 @@ if(!started&&!cinemaActive){for(const actor of menuCast){const p=actor.model.par
  // Team walks the muddy approach; camera follows at human eye height.
  const approach=Math.min(1,elapsed/7.2);
  team.forEach((p,i)=>{p.group.position.z=14.5+i*.35-approach*6.4;p.group.position.x=(i-1)*1.05+Math.sin(elapsed*2+i)*.045;p.legs[0].rotation.x=Math.sin(elapsed*8+i)*.42;p.legs[1].rotation.x=-Math.sin(elapsed*8+i)*.42;});
- camera.position.set(0,1.68,27-approach*12.6);
- camera.rotation.order='YXZ';camera.rotation.y=0;camera.rotation.x=0;
+ camera.position.set(0,3.05,23-approach*12.2);
+ camera.rotation.order='YXZ';
+ const focusZ=team[0]?.group.position.z??14;
+ camera.lookAt(0,1.35,focusZ);
  if(elapsed>7.1&&elapsed<8.8){const open=Math.min(1,(elapsed-7.1)/1.7);doorLeft.position.x=-.6-open*.72;doorRight.position.x=.6+open*.72;if(!doorSoundPlayed){playDoorSound();doorSoundPlayed=true;}}
  if(elapsed>=8.8&&elapsed<12.6){camera.position.z=14.4-(elapsed-8.8)*2.1;team.forEach((p)=>p.group.position.z-=dt*1.35);}
  if(elapsed>=12.6){cornerStalker.visible=true;camera.rotation.y=-.34;camera.rotation.x=-.025;camera.position.z=5.1-(elapsed-12.6)*.18;}
  if(elapsed>13.3&&elapsed<13.42){playSfx('lowHit',.58);setAudioScene('facility');}
- if(elapsed>14.2){cinemaActive=false;started=true;camera.position.set(0,1.68,5.6);yaw=0;pitch=0;cornerStalker.visible=false;menuNpc.visible=false;exteriorGroup.visible=false;document.querySelector('#intro').remove();document.body.classList.add('game-started');document.querySelector('#hud').style.opacity='1';document.querySelector('#crosshair').style.opacity='.8';}
+ if(elapsed>14.2){cinemaActive=false;started=true;camera.position.set(0,1.68,5.6);yaw=0;pitch=0;cornerStalker.visible=false;menuCast.forEach(actor=>actor.model.root.visible=false);exteriorGroup.visible=false;document.querySelector('#intro').remove();document.body.classList.add('game-started');document.querySelector('#hud').style.opacity='1';document.querySelector('#crosshair').style.opacity='.8';}
  } 
  if(started){
  let nearbyRelay=false;
