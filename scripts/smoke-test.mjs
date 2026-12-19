@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process';
 const server=spawn('npm',['run','preview','--','--host','127.0.0.1','--port','4173','--strictPort'],{stdio:'ignore'});
 let browser;
 const errors=[];
+const TEST_TIMEOUT=90000;
 try{
   let ready=false;
   for(let i=0;i<60;i++){
@@ -15,6 +16,7 @@ try{
   const device=devices['iPhone 13'];
   const context=await browser.newContext({...device,viewport:{width:844,height:390},isMobile:true,hasTouch:true});
   const page=await context.newPage();
+  page.setDefaultTimeout(12000);
   page.on('pageerror',error=>errors.push(error.message));
   await page.goto('http://127.0.0.1:4173/?qa=1',{waitUntil:'networkidle',timeout:30000});
   if(!(await page.locator('canvas').count()))throw new Error('Three.js canvas was not created.');
@@ -25,6 +27,15 @@ try{
     const visible=await page.locator(id).evaluate(el=>getComputedStyle(el).display!=='none'&&el.getBoundingClientRect().width>0);
     if(!visible)throw new Error('Mobile control is not visible: '+id);
   }
+  const flashBefore=await page.evaluate(()=>window.__NIGHTFALL_QA__.snapshot().flashlight);
+  await page.locator('#mobile-flash').click();
+  const flashAfter=await page.evaluate(()=>window.__NIGHTFALL_QA__.snapshot().flashlight);
+  if(flashAfter===flashBefore)throw new Error('Mobile flashlight button did not toggle.');
+  await page.locator('#mobile-run').dispatchEvent('pointerdown',{pointerId:77,pointerType:'touch',isPrimary:true});
+  const sprintHeld=await page.evaluate(()=>window.__NIGHTFALL_QA__.snapshot().sprinting);
+  await page.locator('#mobile-run').dispatchEvent('pointerup',{pointerId:77,pointerType:'touch',isPrimary:true});
+  const sprintReleased=await page.evaluate(()=>window.__NIGHTFALL_QA__.snapshot().sprinting);
+  if(!sprintHeld||sprintReleased)throw new Error('Mobile sprint button did not press and release correctly.');
   const before=await page.evaluate(()=>window.__NIGHTFALL_QA__?.snapshot());
   if(!before)throw new Error('QA diagnostics were not initialized.');
   const joy=await page.locator('#joystick').boundingBox();
@@ -61,6 +72,7 @@ try{
   // even when the browser window is narrower than a typical desktop monitor.
   const desktopContext=await browser.newContext({viewport:{width:640,height:900},isMobile:false,hasTouch:false});
   const desktopPage=await desktopContext.newPage();
+  desktopPage.setDefaultTimeout(12000);
   desktopPage.on('pageerror',error=>errors.push(error.message));
   await desktopPage.goto('http://127.0.0.1:4173/?qa=1',{waitUntil:'networkidle',timeout:30000});
   if(!(await desktopPage.locator('#start').isVisible()))throw new Error('Desktop main menu is not visible.');
