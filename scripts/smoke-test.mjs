@@ -26,10 +26,11 @@ try{
     const visible=await page.locator(id).evaluate(el=>getComputedStyle(el).display!=='none'&&el.getBoundingClientRect().width>0);
     if(!visible)throw new Error('Mobile control is not visible: '+id);
   }
-  const flashBefore=await page.evaluate(()=>window.__NIGHTFALL_QA__.snapshot().flashlight);
+  const flashBefore=await page.evaluate(()=>window.__NIGHTFALL_QA__.snapshot());
   await page.locator('#mobile-flash').click();
-  const flashAfter=await page.evaluate(()=>window.__NIGHTFALL_QA__.snapshot().flashlight);
-  if(flashAfter===flashBefore)throw new Error('Mobile flashlight button did not toggle.');
+  const flashAfter=await page.evaluate(()=>window.__NIGHTFALL_QA__.snapshot());
+  if(flashAfter.flashlight===flashBefore.flashlight)throw new Error('Mobile flashlight button did not toggle.');
+  if(flashAfter.flashlightBeam!==flashAfter.flashlight)throw new Error('Visible flashlight beam did not follow flashlight state.');
   await page.locator('#mobile-run').dispatchEvent('pointerdown',{pointerId:77,pointerType:'touch',isPrimary:true});
   const sprintHeld=await page.evaluate(()=>window.__NIGHTFALL_QA__.snapshot().sprinting);
   await page.locator('#mobile-run').dispatchEvent('pointerup',{pointerId:77,pointerType:'touch',isPrimary:true});
