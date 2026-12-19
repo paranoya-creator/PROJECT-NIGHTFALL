@@ -1073,11 +1073,8 @@ if(!mobileDevice){
  renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);
  renderer.domElement.addEventListener('pointermove',e=>{if(!drag||!started)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.0032;pitch=THREE.MathUtils.clamp(pitch-dy*.0032,-1.2,1.2)});
 }else{
- let lookTouchId=null,lookX=0,lookY=0;
- renderer.domElement.addEventListener('touchstart',e=>{if(!started)return;for(const touch of e.changedTouches){if(touch.clientX>innerWidth*.42){lookTouchId=touch.identifier;lookX=touch.clientX;lookY=touch.clientY;break;}}},{passive:false});
- window.addEventListener('touchmove',e=>{if(lookTouchId===null||!started)return;e.preventDefault();for(const touch of e.changedTouches){if(touch.identifier===lookTouchId){const dx=touch.clientX-lookX,dy=touch.clientY-lookY;lookX=touch.clientX;lookY=touch.clientY;yaw-=dx*.004;pitch=THREE.MathUtils.clamp(pitch-dy*.004,-1.2,1.2);break;}}},{passive:false});
- const stopLook=e=>{for(const touch of e.changedTouches){if(touch.identifier===lookTouchId){lookTouchId=null;break;}}};
- window.addEventListener('touchend',stopLook,{passive:true});window.addEventListener('touchcancel',stopLook,{passive:true});
+ // Mobile touch routing is centralized below so the joystick and camera never
+ // compete for the same touch event or depend on the canvas being the event target.
 }
 const joy=document.querySelector('#joystick'),stick=document.querySelector('#stick');let joyId=null,jx=0,jy=0;
 let mobileSprint=false;const mobileRun=document.querySelector('#mobile-run');
@@ -1097,15 +1094,41 @@ if(!mobileDevice){
  joy.addEventListener('pointerup',joyReset);joy.addEventListener('pointercancel',joyReset);joy.addEventListener('lostpointercapture',joyReset);
  window.addEventListener('pointerup',e=>{if(joyId===e.pointerId)joyReset()});window.addEventListener('pointercancel',e=>{if(joyId===e.pointerId)joyReset()});
 }
-// On phones use Touch Events exclusively: track the active finger on window so
-// movement continues even if Android retargets events outside the joystick element.
-let joyTouchId=null;
-joy.addEventListener('touchstart',e=>{if(!started||joyTouchId!==null||!e.changedTouches.length)return;e.preventDefault();e.stopPropagation();const touch=e.changedTouches[0];joyTouchId=touch.identifier;joyMovePoint(touch.clientX,touch.clientY)},{passive:false});
-function joyTouchMove(e){if(joyTouchId===null)return;for(const touch of e.changedTouches){if(touch.identifier===joyTouchId){e.preventDefault();joyMovePoint(touch.clientX,touch.clientY);break;}}}
-function joyTouchReset(e){if(joyTouchId===null)return;for(const touch of e.changedTouches){if(touch.identifier===joyTouchId){joyTouchId=null;joyReset();break;}}}
-window.addEventListener('touchmove',joyTouchMove,{passive:false});
-window.addEventListener('touchend',joyTouchReset,{passive:false});
-window.addEventListener('touchcancel',joyTouchReset,{passive:false});
+// One touch router owns mobile movement and camera look. It tracks independent
+// fingers and starts gestures from their screen zones, even if Android targets
+// an overlay instead of the WebGL canvas.
+let joyTouchId=null,lookTouchId=null,lookX=0,lookY=0;
+function isInside(el,x,y){const r=el.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;}
+function routeTouchStart(e){
+ if(!mobileDevice||!started)return;
+ for(const touch of e.changedTouches){
+  if(joyTouchId===null&&isInside(joy,touch.clientX,touch.clientY)){
+   joyTouchId=touch.identifier;e.preventDefault();joyMovePoint(touch.clientX,touch.clientY);continue;
+  }
+  const target=e.target;
+  const onControl=target&&target.closest&&target.closest('#mobile-actions,#mobile-run,#joystick');
+  if(lookTouchId===null&&!onControl&&touch.clientX>innerWidth*.42){
+   lookTouchId=touch.identifier;lookX=touch.clientX;lookY=touch.clientY;
+  }
+ }
+}
+function routeTouchMove(e){
+ if(!mobileDevice||!started)return;
+ for(const touch of e.changedTouches){
+  if(touch.identifier===joyTouchId){e.preventDefault();joyMovePoint(touch.clientX,touch.clientY);}
+  if(touch.identifier===lookTouchId){e.preventDefault();const dx=touch.clientX-lookX,dy=touch.clientY-lookY;lookX=touch.clientX;lookY=touch.clientY;yaw-=dx*.004;pitch=THREE.MathUtils.clamp(pitch-dy*.004,-1.2,1.2);}
+ }
+}
+function routeTouchEnd(e){
+ for(const touch of e.changedTouches){
+  if(touch.identifier===joyTouchId){joyTouchId=null;joyReset();}
+  if(touch.identifier===lookTouchId)lookTouchId=null;
+ }
+}
+window.addEventListener('touchstart',routeTouchStart,{passive:false,capture:true});
+window.addEventListener('touchmove',routeTouchMove,{passive:false,capture:true});
+window.addEventListener('touchend',routeTouchEnd,{passive:true,capture:true});
+window.addEventListener('touchcancel',routeTouchEnd,{passive:true,capture:true});
 function updateOrientationGuard(){
  const guard=document.querySelector('#orientation-guard');
  if(!guard)return;
