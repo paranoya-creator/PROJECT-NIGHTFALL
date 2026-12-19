@@ -32,6 +32,8 @@ jobs:
           node-version: 20
       - name: Install dependencies
         run: npm install
+      - name: Validate bundled assets
+        run: npm run validate:assets
       - name: Build web game
         run: npm run build
       - name: Upload site artifact
