@@ -70,8 +70,7 @@ try{
   await page.evaluate(()=>window.__NIGHTFALL_QA__.testScreamer());
   const scare=await page.evaluate(()=>window.__NIGHTFALL_QA__.scareState());
   if(!scare.visible||!scare.active||scare.animation!=='nightfallScareFlash')throw new Error('Creature jumpscare overlay/animation did not activate correctly.');
-  const scareText=await page.locator('#nightfall-scare strong').textContent();
-  if(!scareText?.includes('НАШЁЛ'))throw new Error('Jumpscare is not localized in Russian.');
+  if(!scare.creatureVisible||scare.creatureScale<=.02)throw new Error('3D creature did not lunge into the jumpscare camera.');
   await page.waitForTimeout(100);
   await page.evaluate(()=>window.__NIGHTFALL_QA__.testFootstep());
   await page.evaluate(()=>window.__NIGHTFALL_QA__.testDoor());
