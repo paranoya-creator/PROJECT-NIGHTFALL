@@ -34,6 +34,7 @@ try{
   const flashRestored=await page.evaluate(()=>window.__NIGHTFALL_QA__.snapshot());
   if(flashRestored.flashlight!==flashBefore.flashlight)throw new Error('Mobile flashlight button did not switch off again.');
   if(flashAfter.flashlightBeam!==flashAfter.flashlight)throw new Error('Visible flashlight beam did not follow flashlight state.');
+  if(flashAfter.flashlightButtonPressed!==flashAfter.flashlight||flashRestored.flashlightButtonPressed!==flashRestored.flashlight)throw new Error('Mobile flashlight button visual/accessible state did not stay synchronized.');
   await page.locator('#mobile-run').dispatchEvent('pointerdown',{pointerId:77,pointerType:'touch',isPrimary:true});
   const sprintHeld=await page.evaluate(()=>window.__NIGHTFALL_QA__.snapshot().sprinting);
   await page.locator('#mobile-run').dispatchEvent('pointerup',{pointerId:77,pointerType:'touch',isPrimary:true});
