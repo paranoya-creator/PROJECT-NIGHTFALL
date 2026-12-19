@@ -215,3 +215,12 @@ body:not(.game-started) #nightfall-health,body:not(.game-started) #mobile-vitals
   #intro #start{bottom:12px;height:44px}
   #intro .menu-bottom{bottom:8px}
 }
+
+/* Android touch reliability: keep the actual control surfaces above the WebGL canvas. */
+@media(pointer:coarse){
+  #joystick,#mobile-run,#mobile-actions{z-index:60!important;pointer-events:auto!important}
+  #joystick{touch-action:none!important; -webkit-user-select:none;user-select:none}
+  #mobile-run,#mobile-actions button{touch-action:manipulation!important;-webkit-user-select:none;user-select:none}
+  #mobile-vitals,#mobile-inventory{pointer-events:none!important}
+  #vignette,#crosshair,#hud{pointer-events:none!important}
+}
