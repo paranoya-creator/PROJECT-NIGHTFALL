@@ -1558,7 +1558,7 @@ if(new URLSearchParams(location.search).has('qa')){
   testFootstep:()=>playFootstep(false),
   testDoor:()=>playDoorSound(),
   testScreamer:()=>playCreatureScreamer(),
-  scareState:()=>({visible:getComputedStyle(scare).display!=='none',active:scare.classList.contains('show'),animation:getComputedStyle(scare).animationName,creatureVisible:scareCreature3D.visible,creatureScale:scareCreature3D.scale.x})
+  scareState:()=>({visible:getComputedStyle(scare).display!=='none',active:scare.classList.contains('show'),animation:getComputedStyle(scare).animationName,creatureVisible:scareCreature3D.visible,creatureScale:scareCreature3D.scale.x,creatureZ:scareCreature3D.position.z,animationFrame:scareFrame!==0})
  };
 }
 addEventListener('resize',()=>{updateOrientationGuard();camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?.9:1.5))});
