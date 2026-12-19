@@ -50,7 +50,34 @@ try{
   await page.evaluate(()=>window.__NIGHTFALL_QA__.testFootstep());
   await page.evaluate(()=>window.__NIGHTFALL_QA__.testDoor());
   if(errors.length)throw new Error('Browser runtime errors: '+errors.join(' | '));
-  console.log('Nightfall browser smoke test passed: canvas, menu, intro, mobile joystick movement, camera look, HUD and audio triggers.');
+  await context.close();
+
+  // Desktop regression: keyboard movement and mouse-look must remain active
+  // even when the browser window is narrower than a typical desktop monitor.
+  const desktopContext=await browser.newContext({viewport:{width:640,height:900},isMobile:false,hasTouch:false});
+  const desktopPage=await desktopContext.newPage();
+  desktopPage.on('pageerror',error=>errors.push(error.message));
+  await desktopPage.goto('http://127.0.0.1:4173/?qa=1',{waitUntil:'networkidle',timeout:30000});
+  if(!(await desktopPage.locator('#start').isVisible()))throw new Error('Desktop main menu is not visible.');
+  await desktopPage.locator('#start').click();
+  await desktopPage.waitForFunction(()=>document.body.classList.contains('game-started'),{timeout:22000});
+  const desktopBefore=await desktopPage.evaluate(()=>window.__NIGHTFALL_QA__?.snapshot());
+  await desktopPage.keyboard.down('KeyW');
+  await desktopPage.waitForTimeout(650);
+  await desktopPage.keyboard.up('KeyW');
+  const desktopAfter=await desktopPage.evaluate(()=>window.__NIGHTFALL_QA__?.snapshot());
+  if(!(desktopAfter.position.z<desktopBefore.position.z-.08))throw new Error('Desktop WASD movement did not move the player.');
+  const canvas=desktopPage.locator('canvas');
+  const rect=await canvas.boundingBox();
+  await desktopPage.mouse.move(rect.x+rect.width*.55,rect.y+rect.height*.5);
+  await desktopPage.mouse.down();
+  await desktopPage.mouse.move(rect.x+rect.width*.7,rect.y+rect.height*.5,{steps:4});
+  await desktopPage.mouse.up();
+  const desktopLook=await desktopPage.evaluate(()=>window.__NIGHTFALL_QA__.snapshot());
+  if(Math.abs(desktopLook.yaw-desktopAfter.yaw)<.025)throw new Error('Desktop mouse-look did not rotate the camera.');
+  if(errors.length)throw new Error('Browser runtime errors: '+errors.join(' | '));
+  console.log('Nightfall browser smoke test passed: mobile touch movement/look and desktop WASD/mouse-look, menus, HUD and audio triggers.');
+  await desktopContext.close();
   await context.close();
 }catch(error){
   console.error(error);
