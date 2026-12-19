@@ -11,7 +11,7 @@
 #objective-progress{animation:hudFlicker 7s infinite;transition:color .25s}
 #interact-hint{animation:warningPulse 1.8s infinite;transition:opacity .2s,background .2s}
 #interact-hint:active{background:#9c2029}
-#nightfall-scare{animation:scareFlash .85s ease-out both}
+#nightfall-scare{animation:none}
 
 /* OPENING CINEMATIC — a night approach to the abandoned research facility. */
 #opening-cinematic{position:fixed;inset:0;z-index:30;display:none;overflow:hidden;background:#03060b;color:#e8e4dc;font-family:'IBM Plex Mono',monospace;}
