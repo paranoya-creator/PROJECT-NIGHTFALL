@@ -495,6 +495,29 @@ function playSfx(key,volume=.55,rate=1){
  const base=audioElement(key);if(!base)return;
  try{const a=base.cloneNode();a.volume=THREE.MathUtils.clamp(volume,0,1);a.playbackRate=rate*(.97+Math.random()*.06);a.play().catch(()=>{});}catch{}
 }
+function playSpatialSfx(key,worldPosition,volume=.6,rate=1){
+ const base=audioElement(key);if(!base)return;
+ try{
+  const a=base.cloneNode();a.volume=THREE.MathUtils.clamp(volume,0,1);a.playbackRate=rate*(.97+Math.random()*.06);
+  if(!audioContext||!audioContext.createPanner){a.play().catch(()=>{});return;}
+  const source=audioContext.createMediaElementSource(a),panner=audioContext.createPanner();
+  panner.panningModel='HRTF';panner.distanceModel='inverse';panner.refDistance=2.5;panner.maxDistance=32;panner.rolloffFactor=1.35;
+  if(panner.positionX){panner.positionX.value=worldPosition.x;panner.positionY.value=worldPosition.y;panner.positionZ.value=worldPosition.z;}
+  else panner.setPosition(worldPosition.x,worldPosition.y,worldPosition.z);
+  source.connect(panner);panner.connect(audioContext.destination);
+  a.addEventListener('ended',()=>{try{source.disconnect();panner.disconnect();}catch{}},{once:true});
+  a.play().catch(()=>{});
+ }catch{playSfx(key,volume,rate);}
+}
+function updateAudioListener(){
+ if(!audioContext)return;
+ const listener=audioContext.listener;
+ if(listener.positionX){listener.positionX.setValueAtTime(camera.position.x,audioContext.currentTime);listener.positionY.setValueAtTime(camera.position.y,audioContext.currentTime);listener.positionZ.setValueAtTime(camera.position.z,audioContext.currentTime);}
+ else listener.setPosition(camera.position.x,camera.position.y,camera.position.z);
+ const fx=-Math.sin(yaw),fz=-Math.cos(yaw);
+ if(listener.forwardX){listener.forwardX.setValueAtTime(fx,audioContext.currentTime);listener.forwardY.setValueAtTime(0,audioContext.currentTime);listener.forwardZ.setValueAtTime(fz,audioContext.currentTime);listener.upX.setValueAtTime(0,audioContext.currentTime);listener.upY.setValueAtTime(1,audioContext.currentTime);listener.upZ.setValueAtTime(0,audioContext.currentTime);}
+ else listener.setOrientation(fx,0,fz,0,1,0);
+}
 function startAudioLoop(key,volume=.12){
  const base=audioElement(key);if(!base||audioLoops.has(key))return;
  const a=base.cloneNode();a.loop=true;a.volume=THREE.MathUtils.clamp(volume,0,1);
@@ -1103,7 +1126,7 @@ if(!started&&!cinemaActive){menuCharacter.parts.torso.rotation.z=Math.sin(t*.000
    const danger=THREE.MathUtils.clamp(1-distance/25,0,1);
    ambientGain.gain.setTargetAtTime(.13+danger*.11,audioContext.currentTime,.7);
    heartbeatTimer-=dt;stepTimer-=dt;
-   if(distance<18&&heartbeatTimer<=0){soundPulse(78-danger*18,.13,.025+danger*.055);setTimeout(()=>soundPulse(62-danger*12,.16,.018+danger*.04),155);heartbeatTimer=1.35-danger*.72;}
+   if(distance<18&&heartbeatTimer<=0){playSfx('heartbeat',THREE.MathUtils.clamp(.18+danger*.55,.18,.72),.9+danger*.2);soundPulse(78-danger*18,.13,.025+danger*.055);setTimeout(()=>soundPulse(62-danger*12,.16,.018+danger*.04),155);heartbeatTimer=1.35-danger*.72;}
  }
  const viewDir=new THREE.Vector3();camera.getWorldDirection(viewDir);
  const toMonster=new THREE.Vector3(creature.position.x-camera.position.x,creature.position.y+1.6-camera.position.y,creature.position.z-camera.position.z).normalize();
@@ -1184,7 +1207,7 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.si
  eyeMat.color.setHSL(.985,.95,.48+Math.sin(creatureClock*5)*.12);
  for(const relay of relayData){if(!relay.active)relay.lamp.material.emissiveIntensity=.75+Math.sin(t*.006+relay.group.position.z)*.5;}
  const gaitSpeed=creatureMode==='investigating'?6.5:creatureMode==='hunting'?9:0;
- if(gaitSpeed){const gaitPhase=creatureClock*gaitSpeed;if(Math.floor(creatureClock*1.35)!==Math.floor((creatureClock-dt)*1.35)){if(distance<24)playSfx('heavyStep',THREE.MathUtils.clamp(1-distance/32,.18,.58),creatureMode==='hunting'?1.12:1);if(distance<13&&Math.random()<.28)playSfx('growl',.35);}creature.position.y=Math.sin(gaitPhase*2)*.035;limbs.forEach((limb,i)=>{limb.rotation.x=Math.sin(gaitPhase+i*Math.PI)*.28;limb.rotation.z=(i===0?-.18:.18)+Math.sin(gaitPhase+i*Math.PI)*.08;});creatureLegs.forEach((leg,i)=>{leg.rotation.x=Math.sin(gaitPhase+i*Math.PI)*.34;leg.rotation.z=(i===0?-.08:.08);});}
+ if(gaitSpeed){const gaitPhase=creatureClock*gaitSpeed;if(Math.floor(creatureClock*1.35)!==Math.floor((creatureClock-dt)*1.35)){if(distance<28)playSpatialSfx('heavyStep',creature.position,THREE.MathUtils.clamp(1-distance/34,.12,.62),creatureMode==='hunting'?1.12:1);if(distance<15&&Math.random()<.28)playSpatialSfx('growl',creature.position,THREE.MathUtils.clamp(.58-distance/30,.12,.42));}creature.position.y=Math.sin(gaitPhase*2)*.035;limbs.forEach((limb,i)=>{limb.rotation.x=Math.sin(gaitPhase+i*Math.PI)*.28;limb.rotation.z=(i===0?-.18:.18)+Math.sin(gaitPhase+i*Math.PI)*.08;});creatureLegs.forEach((leg,i)=>{leg.rotation.x=Math.sin(gaitPhase+i*Math.PI)*.34;leg.rotation.z=(i===0?-.08:.08);});}
  else {limbs.forEach((limb,i)=>{limb.rotation.x=0;limb.rotation.z=i===0?-.18:.18;});creatureLegs.forEach((leg,i)=>{leg.rotation.x=0;leg.rotation.z=i===0?-.08:.08;});}
  if(grabActive){const gp=(performance.now()-grabStartedAt)/1000;creature.rotation.y=Math.atan2(camera.position.x-creature.position.x,camera.position.z-creature.position.z);creature.rotation.z=Math.sin(gp*13)*.045;limbs[0].rotation.x=-1.05+Math.sin(gp*15)*.18;limbs[1].rotation.x=-1.05-Math.sin(gp*15)*.18;limbs[0].rotation.z=-.78;limbs[1].rotation.z=.78;creatureLegs.forEach((leg,i)=>{leg.rotation.x=.72+Math.sin(gp*12+i*Math.PI)*.16;});creature.position.y=Math.abs(Math.sin(gp*12))*.055;}
  if(!playerHidden&&!grabActive&&!playerDowned&&creatureMode!=='cutscene'&&distance<1.65&&t-lastScare>5000){
