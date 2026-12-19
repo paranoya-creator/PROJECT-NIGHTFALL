@@ -16,7 +16,7 @@ function makeGrungeTexture(base,seed=1,streaks=false){
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;const ctx=canvas.getContext('2d');
  ctx.fillStyle=base;ctx.fillRect(0,0,512,512);let state=seed>>>0;
  const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296};
- for(let i=0;i<22000;i++){const x=rand()*512,y=rand()*512,a=rand()*.16;ctx.fillStyle=rand()>.5?'rgba(210,215,210,'+a+')':'rgba(0,0,0,'+a+')';const s=rand()*2.8+.3;ctx.fillRect(x,y,s,s);}
+ for(let i=0;i<(mobileDevice?6500:22000);i++){const x=rand()*512,y=rand()*512,a=rand()*.16;ctx.fillStyle=rand()>.5?'rgba(210,215,210,'+a+')':'rgba(0,0,0,'+a+')';const s=rand()*2.8+.3;ctx.fillRect(x,y,s,s);}
  if(streaks){for(let i=0;i<44;i++){const x=rand()*512,y=rand()*512;ctx.strokeStyle='rgba(0,0,0,'+(rand()*.18+.035)+')';ctx.lineWidth=rand()*2+0.4;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(rand()-.5)*8,y+rand()*180+25);ctx.stroke();}}
  const tex=new THREE.CanvasTexture(canvas);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return tex;
 }
@@ -167,7 +167,7 @@ document.querySelector('#voice-open')?.addEventListener('click',()=>showMenuNoti
 
 // THREE-DIMENSIONAL OPENING SET: forest path, abandoned laboratory facade and walking team.
 const exteriorGroup=new THREE.Group();scene.add(exteriorGroup);exteriorGroup.visible=false;
-const dirtMat=material(0x171b1b,1,0),rockMat=material(0x292d2e,.96),barkMat=material(0x171918,1,0);
+const dirtMat=material(0x252b25,1,0),rockMat=material(0x292d2e,.96),barkMat=material(0x171918,1,0);
 const path=new THREE.Mesh(new THREE.PlaneGeometry(18,30),dirtMat);path.rotation.x=-Math.PI/2;path.position.set(0,-.12,23);exteriorGroup.add(path);
 for(let i=0;i<34;i++){const side=i%2?1:-1,z=9+(i*7%34),x=side*(6.5+(i%4)*1.8);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.25,3.8+(i%3),7),barkMat);trunk.position.set(x,1.7,z);exteriorGroup.add(trunk);const crown=new THREE.Mesh(new THREE.ConeGeometry(1.35,4.2,7),material(0x101715,1,0));crown.position.set(x,4.4,z);exteriorGroup.add(crown);}
 const labFacadeMat=material(0x343a3b,.95,.18),labDark=material(0x090d10,.8,.25);
@@ -192,7 +192,7 @@ grass.instanceMatrix.needsUpdate=true;exteriorGroup.add(grass);
 const team=[];
 function makeTeamMember(x,z,coatColor,hasFlashlight=false){
  const model=createHumanoid({coatColor,flashlight:hasFlashlight});
- model.root.position.set(x,0,z);exteriorGroup.add(model.root);
+ model.root.position.set(x,0,z);model.root.rotation.y=Math.PI;exteriorGroup.add(model.root);
  if(hasFlashlight){
   const beam=new THREE.SpotLight(0xe4edff,28,16,Math.PI/8,.7,1.3);
   beam.position.set(.04,-.38,.2);beam.target.position.set(.04,-.45,-8);
@@ -1212,7 +1212,7 @@ if(!started&&!cinemaActive){for(const actor of menuCast){const p=actor.model.par
  camera.position.set(0,3.05,23-approach*12.2);
  camera.rotation.order='YXZ';
  const focusZ=team[0]?.group.position.z??14;
- camera.lookAt(0,1.35,focusZ);
+ camera.lookAt(0,THREE.MathUtils.lerp(14,1.35,Math.min(1,elapsed/2.5)),focusZ);
  if(elapsed>7.1&&elapsed<8.8){const open=Math.min(1,(elapsed-7.1)/1.7);doorLeft.position.x=-.6-open*.72;doorRight.position.x=.6+open*.72;if(!doorSoundPlayed){playDoorSound();doorSoundPlayed=true;}}
  if(elapsed>=8.8&&elapsed<12.6){camera.position.z=14.4-(elapsed-8.8)*2.1;team.forEach((p)=>p.group.position.z-=dt*1.35);}
  if(elapsed>=12.6){cornerStalker.visible=true;camera.rotation.y=-.34;camera.rotation.x=-.025;camera.position.z=5.1-(elapsed-12.6)*.18;}
