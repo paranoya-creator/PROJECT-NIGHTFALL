@@ -1196,6 +1196,14 @@ window.addEventListener('touchstart',routeTouchStart,{passive:false,capture:true
 window.addEventListener('touchmove',routeTouchMove,{passive:false,capture:true});
 window.addEventListener('touchend',routeTouchEnd,{passive:true,capture:true});
 window.addEventListener('touchcancel',routeTouchEnd,{passive:true,capture:true});
+// Release every held input when the browser loses focus or the app is backgrounded.
+// This prevents a stuck joystick, sprint, or keyboard key after Android app switching.
+function clearHeldInput(){
+ for(const code of Object.keys(keys))keys[code]=false;
+ drag=false;mobileSprint=false;joyTouchId=null;lookTouchId=null;joyReset();
+}
+window.addEventListener('blur',clearHeldInput);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearHeldInput();});
 function updateOrientationGuard(){
  const guard=document.querySelector('#orientation-guard');
  if(!guard)return;
