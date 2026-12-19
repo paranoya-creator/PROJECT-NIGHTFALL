@@ -224,3 +224,54 @@ body:not(.game-started) #nightfall-health,body:not(.game-started) #mobile-vitals
   #mobile-vitals,#mobile-inventory{pointer-events:none!important}
   #vignette,#crosshair,#hud{pointer-events:none!important}
 }
+
+
+/* MAIN MENU REDESIGN — social lobby layout, responsive for landscape phones. */
+#intro{display:block;text-align:left;overflow:hidden;padding:0;background:linear-gradient(90deg,#030609e8 0%,#0306098c 27%,#03060922 62%,#030609a8 100%);color:#f0efeb}
+#intro .profile-panel{position:absolute;z-index:2;top:max(18px,env(safe-area-inset-top));left:clamp(16px,2.4vw,34px);display:flex;align-items:center;gap:11px;padding:9px 13px;background:#070a0dd9;border:1px solid #929b9b55;backdrop-filter:blur(8px);min-width:190px}
+#intro .profile-avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#59636a,#15191d);border:1px solid #b5bdbe88;font:700 14px 'Barlow Condensed';color:#e6e8e4}
+#intro .profile-panel b,#intro .friends-panel>b{display:block;font:700 11px 'IBM Plex Mono';letter-spacing:1px}
+#intro .profile-panel small,.friends-panel small{display:block;margin-top:5px;color:#aab0af;font:8px 'IBM Plex Mono';letter-spacing:.5px}
+#intro .friends-panel{position:absolute;z-index:2;left:clamp(16px,2.4vw,34px);bottom:max(18px,env(safe-area-inset-bottom));width:clamp(175px,20vw,245px);min-height:76px;padding:13px;background:#070a0dd9;border:1px solid #929b9b44;backdrop-filter:blur(8px)}
+#intro .menu-rail{position:absolute;z-index:2;right:clamp(15px,2.5vw,36px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:9px;width:clamp(118px,14vw,176px)}
+#intro .menu-rail button,#intro .menu-social button{padding:12px 10px;background:#080c10d9;border:1px solid #9aa4a455;color:#e5e6e2;font:9px 'IBM Plex Mono';letter-spacing:1.2px;text-align:center}
+#intro .menu-rail button:active,#intro .menu-social button:active{background:#76232a}
+#intro .menu-brand{position:absolute;z-index:2;left:clamp(205px,25vw,360px);top:15%;text-shadow:0 3px 20px #000;pointer-events:none}
+#intro .menu-brand .eyebrow{font-size:8px;letter-spacing:4px;color:#c15a60;margin:0 0 10px}
+#intro .menu-brand h1{font:800 clamp(34px,5.5vw,68px)/.82 'Barlow Condensed';letter-spacing:2px;margin:0}
+#intro .menu-brand h1 em{color:#b43b43;font-style:normal}
+#intro .menu-brand>small{display:block;margin-top:13px;color:#b6b9b6;font:8px 'IBM Plex Mono';letter-spacing:1px}
+#intro .menu-social{position:absolute;z-index:2;right:clamp(150px,19vw,245px);bottom:max(22px,env(safe-area-inset-bottom));display:flex;gap:8px}
+#intro .menu-social button{min-width:82px}
+#intro #start{z-index:3;position:absolute;left:50%;right:auto;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);width:clamp(150px,20vw,240px);height:58px;margin:0;background:linear-gradient(180deg,#a52b35,#6f171e);border:1px solid #d45a61;box-shadow:0 10px 40px #0009,inset 0 1px #ffffff30;font:700 13px 'IBM Plex Mono';letter-spacing:4px}
+#intro .menu-credit{position:absolute;z-index:2;left:clamp(205px,25vw,360px);bottom:max(23px,env(safe-area-inset-bottom));color:#a7acad;font:9px 'IBM Plex Mono';letter-spacing:2px;text-transform:lowercase}
+#menu-notice{position:absolute;z-index:4;right:clamp(150px,19vw,245px);bottom:75px;max-width:210px;color:#d4c6c4;font:8px/1.6 'IBM Plex Mono';text-align:right}
+#intro .menu-top,#intro .menu-title,#intro .menu-bottom{display:none!important}
+@media(max-width:700px){
+ #intro .profile-panel{top:10px;left:10px;min-width:150px;padding:6px 8px}
+ #intro .profile-avatar{width:32px;height:32px}
+ #intro .friends-panel{left:10px;bottom:10px;width:135px;min-height:58px;padding:8px}
+ #intro .friends-panel small{font-size:7px;line-height:1.4}
+ #intro .menu-brand{left:12px;top:24%;max-width:54%}
+ #intro .menu-brand h1{font-size:clamp(30px,7vw,48px)}
+ #intro .menu-brand>small{font-size:6px;line-height:1.5}
+ #intro .menu-rail{right:9px;width:106px;gap:6px}
+ #intro .menu-rail button{padding:10px 5px;font-size:7px}
+ #intro .menu-social{right:9px;bottom:82px;flex-direction:column;gap:5px}
+ #intro .menu-social button{padding:9px 5px;font-size:7px}
+ #intro #start{bottom:12px;left:55%;width:145px;height:46px;font-size:10px}
+ #intro .menu-credit{left:154px;bottom:19px;font-size:7px}
+ #menu-notice{right:10px;bottom:150px;max-width:130px;font-size:7px}
+}
+@media(max-height:420px) and (orientation:landscape){
+ #intro .profile-panel{top:6px;padding:4px 7px}
+ #intro .profile-avatar{width:28px;height:28px}
+ #intro .friends-panel{bottom:6px;min-height:48px}
+ #intro .menu-brand{top:22%}
+ #intro .menu-rail{gap:4px}
+ #intro .menu-rail button{padding:7px 5px}
+ #intro .menu-social{bottom:58px}
+ #intro .menu-social button{padding:6px}
+ #intro #start{bottom:7px;height:42px}
+ #intro .menu-credit{bottom:11px}
+}
