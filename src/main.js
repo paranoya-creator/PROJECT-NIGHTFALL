@@ -7,6 +7,17 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(0x080a0d);scene.f
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.08,100);camera.position.set(0,1.68,8);
 // Platform mode follows the actual primary input, not viewport width: a narrow desktop window must keep mouse/keyboard controls.
 const mobileDevice=matchMedia('(pointer:coarse)').matches;const renderer=new THREE.WebGLRenderer({antialias:!mobileDevice,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?1.15:1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!mobileDevice;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.outputColorSpace=THREE.SRGBColorSpace;app.prepend(renderer.domElement);
+let webglContextLost=false;
+renderer.domElement.addEventListener('webglcontextlost',event=>{
+ event.preventDefault();webglContextLost=true;
+ console.warn('[NIGHTFALL] WebGL context lost; waiting for browser recovery.');
+});
+renderer.domElement.addEventListener('webglcontextrestored',()=>{
+ webglContextLost=false;
+ renderer.setSize(innerWidth,innerHeight);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?1.15:1.6));
+ console.info('[NIGHTFALL] WebGL context restored.');
+});
 scene.add(new THREE.HemisphereLight(0x9eabb8,0x242729,mobileDevice?.62:.48));const facilityKeyLight=new THREE.DirectionalLight(0x9ba9b5,mobileDevice?.72:.52);facilityKeyLight.position.set(-4,8,5);facilityKeyLight.castShadow=true;facilityKeyLight.shadow.mapSize.set(mobileDevice?512:1536,mobileDevice?512:1536);scene.add(facilityKeyLight);
 const flashlight=new THREE.SpotLight(0xe4edff,95,24,Math.PI/7,.55,1.25);camera.add(flashlight);flashlight.target.position.set(0,0,-1);camera.add(flashlight.target);scene.add(camera);
 const material=(c,r=.85,m=.05)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
@@ -1421,7 +1432,7 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.si
  flashlightProp.position.x=.34+Math.sin(t*.009)*.018*moving;
  flashlightProp.position.y=-.29+Math.abs(Math.sin(t*.012))*.018*moving;
  flashlightProp.rotation.z=-.12+Math.sin(t*.009)*.025*moving;
- camera.position.y=1.68+Math.sin(t*.008)*.012*moving+(grabActive?Math.sin(t*.045)*.045:0)}renderer.render(scene,camera)}requestAnimationFrame(animate);
+ camera.position.y=1.68+Math.sin(t*.008)*.012*moving+(grabActive?Math.sin(t*.045)*.045:0)}if(!webglContextLost)renderer.render(scene,camera)}requestAnimationFrame(animate);
 if(new URLSearchParams(location.search).has('qa')){
  window.__NIGHTFALL_QA__={
   snapshot:()=>({started,cinemaActive,position:{x:camera.position.x,y:camera.position.y,z:camera.position.z},yaw,pitch,joystick:{x:jx,y:jy},audioContext:audioContext?.state||'unavailable',models:{...characterAssetState}}),
