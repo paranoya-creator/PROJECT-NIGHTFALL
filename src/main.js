@@ -617,7 +617,9 @@ function playSfx(key,volume=.55,rate=1){
  }catch{playProceduralSfx(key,volume,rate);}
 }
 function playSpatialSfx(key,worldPosition,volume=.6,rate=1){
- const base=audioElement(key);if(!base)return;
+ const base=audioElement(key);
+ // Missing spatial OGG must fall back to the same procedural cue as ordinary SFX.
+ if(!base){playProceduralSfx(key,volume,rate);return;}
  try{
   const a=base.cloneNode();a.volume=THREE.MathUtils.clamp(volume,0,1);a.playbackRate=rate*(.97+Math.random()*.06);
   if(!audioContext||!audioContext.createPanner){a.play().catch(()=>{});return;}
