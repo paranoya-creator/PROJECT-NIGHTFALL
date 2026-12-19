@@ -63,6 +63,10 @@ try{
   await page.waitForTimeout(500);
   const afterRelease=await page.evaluate(()=>window.__NIGHTFALL_QA__.snapshot());
   if(Math.abs(afterRelease.position.z-released.position.z)>.045)throw new Error('Mobile movement remained active after focus loss.');
+  await page.evaluate(()=>window.__NIGHTFALL_QA__.testScreamer());
+  const scare=await page.evaluate(()=>window.__NIGHTFALL_QA__.scareState());
+  if(!scare.visible||!scare.active||scare.animation!=='nightfallScareFlash')throw new Error('Creature jumpscare overlay/animation did not activate correctly.');
+  await page.waitForTimeout(100);
   await page.evaluate(()=>window.__NIGHTFALL_QA__.testFootstep());
   await page.evaluate(()=>window.__NIGHTFALL_QA__.testDoor());
   if(errors.length)throw new Error('Browser runtime errors: '+errors.join(' | '));
