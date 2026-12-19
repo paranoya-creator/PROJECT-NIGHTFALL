@@ -1099,12 +1099,15 @@ if(!mobileDevice){
  joy.addEventListener('pointerup',joyReset);joy.addEventListener('pointercancel',joyReset);joy.addEventListener('lostpointercapture',joyReset);
  window.addEventListener('pointerup',e=>{if(joyId===e.pointerId)joyReset()});window.addEventListener('pointercancel',e=>{if(joyId===e.pointerId)joyReset()});
 }
-// On phones use Touch Events exclusively: mixing Pointer and Touch events can reset the stick mid-gesture.
+// On phones use Touch Events exclusively: track the active finger on window so
+// movement continues even if Android retargets events outside the joystick element.
 let joyTouchId=null;
-joy.addEventListener('touchstart',e=>{if(!started||!e.changedTouches.length)return;e.preventDefault();e.stopPropagation();const touch=e.changedTouches[0];joyTouchId=touch.identifier;joyMovePoint(touch.clientX,touch.clientY)},{passive:false});
-joy.addEventListener('touchmove',e=>{if(joyTouchId===null)return;e.preventDefault();for(const touch of e.changedTouches){if(touch.identifier===joyTouchId){joyMovePoint(touch.clientX,touch.clientY);break;}}},{passive:false});
+joy.addEventListener('touchstart',e=>{if(!started||joyTouchId!==null||!e.changedTouches.length)return;e.preventDefault();e.stopPropagation();const touch=e.changedTouches[0];joyTouchId=touch.identifier;joyMovePoint(touch.clientX,touch.clientY)},{passive:false});
+function joyTouchMove(e){if(joyTouchId===null)return;for(const touch of e.changedTouches){if(touch.identifier===joyTouchId){e.preventDefault();joyMovePoint(touch.clientX,touch.clientY);break;}}}
 function joyTouchReset(e){if(joyTouchId===null)return;for(const touch of e.changedTouches){if(touch.identifier===joyTouchId){joyTouchId=null;joyReset();break;}}}
-joy.addEventListener('touchend',joyTouchReset,{passive:false});joy.addEventListener('touchcancel',joyTouchReset,{passive:false});
+window.addEventListener('touchmove',joyTouchMove,{passive:false});
+window.addEventListener('touchend',joyTouchReset,{passive:false});
+window.addEventListener('touchcancel',joyTouchReset,{passive:false});
 function updateOrientationGuard(){
  const guard=document.querySelector('#orientation-guard');
  if(!guard)return;
