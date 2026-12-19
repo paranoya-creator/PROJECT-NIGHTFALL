@@ -19,6 +19,7 @@ if(missing.length){
   console.log(`Audio validation passed: ${required.size} referenced OGG assets exist.`);
 }
 
+const missingModels=[];
 for(const [kind,file] of [
   ['female','public/assets/characters/npc/female/Female_NPC.glb'],
   ['male','public/assets/characters/npc/male/Male_NPC.glb']
@@ -28,8 +29,12 @@ for(const [kind,file] of [
     if(bytes.length<20||bytes.toString('ascii',0,4)!=='glTF') throw new Error(`Invalid ${kind} GLB: ${file}`);
     console.log(`${kind} character GLB: valid container.`);
   }else{
-    console.warn(`Character asset not yet packaged: ${file}`);
+    missingModels.push(file);
   }
+}
+if(missingModels.length){
+  console.error('Required character models are not packaged:',missingModels);
+  process.exitCode=1;
 }
 
 if(!source.includes('playerFootstepTimer')) throw new Error('Player footstep timer isolation is missing.');
