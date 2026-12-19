@@ -607,7 +607,7 @@ recordPanel.querySelector('h2').style.cssText='font:700 28px Barlow Condensed,sa
 recordPanel.querySelector('.record-copy').style.cssText='line-height:1.8;color:#c5c0b5;border-left:2px solid #914047;padding-left:14px;margin:22px 0';
 recordPanel.querySelector('button').style.cssText='padding:11px 16px;background:#252d2e;border:1px solid #737b76;color:#fff;font:10px IBM Plex Mono,monospace;letter-spacing:1px';
 document.body.appendChild(recordPanel);
-function openArchiveRecord(){if(archiveRecordFound)return;archiveRecordFound=true;playSfx('discovery',.46);playSfx('paper',.38);recordPanel.style.display='flex';objectiveText.textContent='ARCHIVE RECORD RECOVERED';}
+function openArchiveRecord(){if(archiveRecordFound)return;archiveRecordFound=true;playSfx('menuOpen',.32);playSfx('discovery',.46);playSfx('paper',.38);recordPanel.style.display='flex';objectiveText.textContent='ARCHIVE RECORD RECOVERED';}
 recordPanel.querySelector('button').addEventListener('click',()=>recordPanel.style.display='none');
 
 // OBSERVATION WING: a second recoverable log explains the specimen's response to light.
@@ -658,7 +658,7 @@ document.body.appendChild(miniTaskHud);miniTaskHud.style.display='none';
 function refreshMiniTasks(){document.querySelector('#mini-task-count').textContent='COMPLETED: '+miniTaskCount+' / '+miniTaskTotal;}
 function completeMiniTask(item){
  if(item.done)return;
- item.done=true;item.group.visible=false;miniTaskCount++;refreshMiniTasks();
+ item.done=true;item.group.visible=false;miniTaskCount++;refreshMiniTasks();playSfx('metalClank',.34);playSfx('confirm',.28);
  objectiveText.textContent=item.label+' SECURED — OPTIONAL TASK '+miniTaskCount+'/'+miniTaskTotal;
  soundPulse(620,.12,.07);emitNoise(26,'SOMETHING');
 }
@@ -702,7 +702,7 @@ mikhailPanel.querySelector('button').style.cssText='padding:11px 16px;background
 document.body.appendChild(mikhailPanel);
 function rescueMikhail(){
  if(mikhailRescued)return;
- mikhailRescued=true;capsuleOpening=true;capsuleOpenTime=0;mikhail.visible=true;
+ mikhailRescued=true;capsuleOpening=true;capsuleOpenTime=0;mikhail.visible=true;playSfx('doorCreakLong',.68);window.setTimeout(()=>playSfx('latch',.46),900);playSfx('reverse',.3);
  mikhailPanel.style.display='flex';
  objectiveText.textContent='CRYO CAPSULE OPENING — HELP DR. MIKHAIL';
  soundPulse(32,.72,.15);emitNoise(44,'THE CAPSULE');
@@ -778,14 +778,14 @@ function startRelayPuzzle(relay){
   {type:'voltage',title:'BALANCE VOLTAGE',description:'Calibrate the three regulators. Each tap advances its setting.',target:[2,0,3]},
   {type:'sequence',title:'BREAKER OVERRIDE',description:'Repeat the emergency breaker signal in the correct order.',sequence:[2,0,1,2]}
  ];
- activeRelayPuzzle={...configs[relay.index],relay};relayPuzzleValues=[0,0,0];relayPuzzleSequenceIndex=0;
+ activeRelayPuzzle={...configs[relay.index],relay};relayPuzzleValues=[0,0,0];relayPuzzleSequenceIndex=0;playSfx('lightFlicker',.34);playSfx('metalClank',.24);
  relayPuzzlePanel.querySelector('.relay-title').textContent=activeRelayPuzzle.title;
  relayPuzzlePanel.querySelector('.relay-description').textContent=activeRelayPuzzle.description;
  relayPuzzlePanel.style.display='flex';refreshRelayPuzzle();document.exitPointerLock?.();
 }
 function finishRelayPuzzle(){
  const relay=activeRelayPuzzle?.relay;if(!relay)return;
- relay.active=true;relay.lamp.material=relayDone;relayCount++;activeRelayPuzzle=null;relayPuzzlePanel.style.display='none';
+ relay.active=true;relay.lamp.material=relayDone;relayCount++;activeRelayPuzzle=null;relayPuzzlePanel.style.display='none';playSfx('latch',.48);playSfx('discovery',.34);
  objectiveText.textContent='POWER RELAYS  '+relayCount+' / 3';soundPulse(720,.2,.1);emitNoise(42,'THE RESTORED RELAY');
  if(relayCount===3){tryUnlockExit();interactHint.style.display='none';}
 }
@@ -793,10 +793,10 @@ relayPuzzlePanel.querySelectorAll('[data-control]').forEach(button=>button.addEv
  if(!activeRelayPuzzle)return;
  const i=Number(button.dataset.control),p=activeRelayPuzzle;
  if(p.type==='sequence'){
-  if(i===p.sequence[relayPuzzleSequenceIndex]){relayPuzzleSequenceIndex++;soundPulse(420+i*75,.08,.05);if(relayPuzzleSequenceIndex>=p.sequence.length){finishRelayPuzzle();return;}}
-  else{relayPuzzleSequenceIndex=0;soundPulse(62,.18,.1);emitNoise(18,'THE FAILED BREAKER');}
+  if(i===p.sequence[relayPuzzleSequenceIndex]){relayPuzzleSequenceIndex++;playSfx('click',.22,.92+i*.08);soundPulse(420+i*75,.08,.05);if(relayPuzzleSequenceIndex>=p.sequence.length){finishRelayPuzzle();return;}}
+  else{relayPuzzleSequenceIndex=0;playSfx('error',.34);playSfx('metalClank',.22);soundPulse(62,.18,.1);emitNoise(18,'THE FAILED BREAKER');}
  }else{
-  relayPuzzleValues[i]=(relayPuzzleValues[i]+1)%4;soundPulse(260+relayPuzzleValues[i]*55,.06,.04);
+  relayPuzzleValues[i]=(relayPuzzleValues[i]+1)%4;playSfx('click',.2,.9+relayPuzzleValues[i]*.08);soundPulse(260+relayPuzzleValues[i]*55,.06,.04);
   if(relayPuzzleValues.every((v,n)=>v===p.target[n])){finishRelayPuzzle();return;}
  }
  refreshRelayPuzzle();
@@ -936,19 +936,19 @@ function refreshMedicalPanel(){
 }
 function startMedicalOperation(){
  if(injuryLevel==='none'||playerDowned||grabActive||medicalOperationActive)return;
- medicalOperationActive=true;if(currentMedicalStages.length===0){medicalStage=0;medicalStageTaps=0;currentMedicalStages=injuryLevel==='light'?[medicalStages[0],medicalStages[2]]:injuryLevel==='medium'?[medicalStages[0],medicalStages[1],medicalStages[2]]:[...medicalStages];}medicalPanel.style.display='flex';refreshMedicalPanel();
+ medicalOperationActive=true;playSfx('menuOpen',.28);playSfx('metalClank',.22);if(currentMedicalStages.length===0){medicalStage=0;medicalStageTaps=0;currentMedicalStages=injuryLevel==='light'?[medicalStages[0],medicalStages[2]]:injuryLevel==='medium'?[medicalStages[0],medicalStages[1],medicalStages[2]]:[...medicalStages];}medicalPanel.style.display='flex';refreshMedicalPanel();
  objectiveText.textContent='EMERGENCY TREATMENT IN PROGRESS — THE CREATURE MAY HEAR YOU';
  soundPulse(52,.42,.13);emitNoise(38,'MEDICAL EQUIPMENT');
 }
 function performMedicalStep(){
  if(!medicalOperationActive)return;
  medicalStageTaps++;const stage=currentMedicalStages[medicalStage];
- soundPulse(medicalStage===1?260:420,.07,.045);emitNoise(22,'SURGICAL TOOLS');
+ playSfx(medicalStage===1?'chain':'metalClank',.18,medicalStage===1?1.12:.9);soundPulse(medicalStage===1?260:420,.07,.045);emitNoise(22,'SURGICAL TOOLS');
  if(medicalStageTaps>=stage.target){
   medicalStage++;medicalStageTaps=0;
   if(medicalStage>=currentMedicalStages.length){
    medicalOperationActive=false;medicalPanel.style.display='none';injuryLevel='none';medicalStage=0;medicalStageTaps=0;currentMedicalStages=[];playerHealth=Math.max(playerHealth,85);refreshHealth();
-   objectiveText.textContent='PATIENT STABILIZED — YOU CAN MOVE AGAIN';soundPulse(720,.22,.08);return;
+   objectiveText.textContent='PATIENT STABILIZED — YOU CAN MOVE AGAIN';playSfx('discovery',.32);playSfx('confirm',.3);soundPulse(720,.22,.08);return;
   }
   soundPulse(610,.12,.06);
  }
