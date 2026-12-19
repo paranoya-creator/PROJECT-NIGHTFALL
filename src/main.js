@@ -23,11 +23,11 @@ renderer.domElement.addEventListener('webglcontextrestored',()=>{
  renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?mobileQualityScale:1.5));
  console.info('[NIGHTFALL] WebGL context restored.');
 });
-scene.add(new THREE.HemisphereLight(0xc8d7e4,0x45494b,mobileDevice?1.18:.92));const facilityKeyLight=new THREE.DirectionalLight(0xb2c0cc,mobileDevice?1.02:.82);facilityKeyLight.position.set(-4,8,5);facilityKeyLight.castShadow=true;facilityKeyLight.shadow.mapSize.set(mobileDevice?512:1536,mobileDevice?512:1536);scene.add(facilityKeyLight);
-const flashlight=new THREE.SpotLight(0xf0f6ff,92,34,Math.PI/4.2,.62,1.1);camera.add(flashlight);flashlight.target.position.set(0,0,-1);camera.add(flashlight.target);const flashlightFill=new THREE.PointLight(0xe5efff,.62,7,1.8);flashlightFill.position.set(0,-.08,-.32);camera.add(flashlightFill);
+scene.add(new THREE.HemisphereLight(0xc8d7e4,0x55595b,mobileDevice?1.65:1.28));const facilityKeyLight=new THREE.DirectionalLight(0xb2c0cc,mobileDevice?1.35:1.08);facilityKeyLight.position.set(-4,8,5);facilityKeyLight.castShadow=true;facilityKeyLight.shadow.mapSize.set(mobileDevice?512:1536,mobileDevice?512:1536);scene.add(facilityKeyLight);
+const flashlight=new THREE.SpotLight(0xf0f6ff,155,48,Math.PI/3.2,.58,1);camera.add(flashlight);flashlight.target.position.set(0,-.02,-1);camera.add(flashlight.target);const flashlightFill=new THREE.PointLight(0xe5efff,1.8,12,1.35);flashlightFill.position.set(0,-.08,-.32);camera.add(flashlightFill);
 // A restrained translucent cone makes the torch beam readable on dark surfaces
 // on mobile GPUs where the spot-light itself has no visible volumetric shaft.
-const flashlightBeam=new THREE.Mesh(new THREE.ConeGeometry(2.55,13,28,1,true),new THREE.MeshBasicMaterial({color:0xbfd9ff,transparent:true,opacity:.012,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));flashlightBeam.rotation.x=Math.PI/2;flashlightBeam.position.set(0,-.04,-6.5);flashlightBeam.visible=true;camera.add(flashlightBeam);scene.add(camera);
+const flashlightBeam=new THREE.Mesh(new THREE.ConeGeometry(4.4,18,32,1,true),new THREE.MeshBasicMaterial({color:0xd8e7ff,transparent:true,opacity:.028,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));flashlightBeam.rotation.x=-Math.PI/2;flashlightBeam.position.set(0,-.04,-9);flashlightBeam.visible=true;camera.add(flashlightBeam);scene.add(camera);
 const material=(c,r=.85,m=.05)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 
 const concrete=material(0x34383b),floor=material(0x242729),metal=material(0x555b5e,.45,.65),red=material(0x6f171d,.5,.2),dark=material(0x111416);
@@ -290,11 +290,11 @@ for(let i=0;i<6;i++){
  const panel=new THREE.Mesh(new THREE.BoxGeometry(.72,.025,.91),panelMat);
  panel.position.set(0,3.535,z);scene.add(panel);
  if(!mobileDevice||i%2===0){
-  const light=new THREE.SpotLight(tint,mobileDevice?9.2:6.2,25,Math.PI/2.7,.62,1.2);
+  const light=new THREE.SpotLight(tint,mobileDevice?14:9,30,Math.PI/2.55,.62,1.1);
   light.position.set(0,3.48,z);
   light.target.position.set(0,.15,z-.8);
   scene.add(light,light.target);
-  const fill=new THREE.PointLight(tint,mobileDevice?3.15:2.1,14,1.65);fill.position.set(0,2.72,z);scene.add(fill);corridorFixtures.push({light,fill,panelMat,base:mobileDevice?9.2:6.2,phase:i*1.73});
+  const fill=new THREE.PointLight(tint,mobileDevice?5.4:3.4,17,1.5);fill.position.set(0,2.72,z);scene.add(fill);corridorFixtures.push({light,fill,panelMat,base:mobileDevice?14:9,phase:i*1.73});
  }
 }
 // One inexpensive point cloud gives the flashlight and ceiling lights visible dust.
@@ -627,16 +627,23 @@ function moveCreatureToward(x,z,speed,dt){
  creature.rotation.y=Math.atan2(dx,dz);
  return distanceToTarget<.16;
 }
-const scare=document.createElement('div');scare.id='nightfall-scare';scare.innerHTML='<div class="scare-creature"><div class="scare-skull"></div><i></i><i></i><b></b><span></span></div><strong>ОН НАШЁЛ ТЕБЯ</strong><small>БЕГИ. НЕ ОГЛЯДЫВАЙСЯ.</small>';
-Object.assign(scare.style,{position:'fixed',inset:'0',zIndex:'42',display:'none',alignItems:'center',justifyContent:'center',flexDirection:'column',gap:'12px',background:'radial-gradient(ellipse at center,#5a1118f2 0%,#080205 72%)',color:'#fff',font:'800 clamp(38px,10vw,90px) Barlow Condensed,sans-serif',letterSpacing:'5px',textShadow:'0 0 25px #ff001e',pointerEvents:'none'});
-scare.querySelector('small').style.cssText='font:10px IBM Plex Mono,monospace;letter-spacing:4px;margin-top:8px';
-scare.querySelector('.scare-creature').style.cssText='position:relative;width:min(54vw,330px);height:min(58vh,390px);background:radial-gradient(ellipse at 50% 38%,#252328 0 16%,#08080b 62%);clip-path:polygon(35% 0,65% 0,82% 18%,92% 43%,100% 100%,68% 88%,50% 100%,32% 88%,0 100%,8% 43%,18% 18%);filter:drop-shadow(0 0 38px #a20d1c);transform:scale(.2) translateY(28vh);opacity:0';
-scare.querySelectorAll('.scare-creature i').forEach((eye,i)=>{eye.style.cssText='position:absolute;top:34%;left:'+(i?'61%':'27%')+';width:12%;height:4%;border-radius:50%;background:#ff1728;box-shadow:0 0 18px 8px #f00,0 0 55px 20px #b00018';});
-scare.querySelector('.scare-creature b').style.cssText='position:absolute;left:36%;top:48%;width:28%;height:27%;border-radius:45% 45% 52% 52%;background:radial-gradient(ellipse,#000 0 54%,#050507 72%,#292329 100%);box-shadow:0 0 18px #000 inset;';scare.querySelector('.scare-creature span').style.cssText='position:absolute;left:16%;right:16%;bottom:3%;height:36%;background:linear-gradient(90deg,transparent,#09090b 18% 82%,transparent);clip-path:polygon(42% 0,58% 0,100% 100%,0 100%);';
+const scare=document.createElement('div');scare.id='nightfall-scare';scare.innerHTML='<div class="scare-flash"></div>';
+Object.assign(scare.style,{position:'fixed',inset:'0',zIndex:'42',display:'none',alignItems:'center',justifyContent:'center',background:'radial-gradient(ellipse at center,#68121b55 0%,#05030788 72%)',pointerEvents:'none'});
 document.body.appendChild(scare);
-let scareHideTimer=0;
-function playCreatureScreamer(){clearTimeout(scareHideTimer);scare.style.display='flex';scare.classList.remove('show');void scare.offsetWidth;scare.classList.add('show');playSfx('reverse',.72);playSfx('sting',1);playSfx('growl',.95);playScreamerAudio();playSfx('lowHit',.82);scareHideTimer=window.setTimeout(()=>{scare.style.display='none';scare.classList.remove('show');},1900);}
-document.body.appendChild(scare);
+// Use the actual in-game 3D creature for the close-range scare; no flat CSS monster.
+const scareCreature3D=creature.clone(true);scareCreature3D.visible=false;scareCreature3D.position.set(0,-1.12,-2.15);scareCreature3D.rotation.y=0;scareCreature3D.scale.setScalar(.02);camera.add(scareCreature3D);
+scareCreature3D.traverse(node=>{if(node.isMesh){node.castShadow=false;node.receiveShadow=false;}});
+let scareHideTimer=0,scareFrame=0;
+function playCreatureScreamer(){
+ clearTimeout(scareHideTimer);cancelAnimationFrame(scareFrame);
+ scare.style.display='flex';scare.classList.remove('show');void scare.offsetWidth;scare.classList.add('show');
+ scareCreature3D.visible=true;scareCreature3D.scale.setScalar(.02);
+ const startTime=performance.now(),duration=620;
+ const lunge=now=>{const t=Math.min(1,(now-startTime)/duration),ease=1-Math.pow(1-t,4);scareCreature3D.scale.setScalar(.02+ease*.82);scareCreature3D.position.z=-2.15+ease*.28;if(t<1)scareFrame=requestAnimationFrame(lunge);};
+ scareFrame=requestAnimationFrame(lunge);
+ playSfx('reverse',.72);playSfx('sting',1);playSfx('growl',.95);playScreamerAudio();playSfx('lowHit',.82);
+ scareHideTimer=window.setTimeout(()=>{scare.style.display='none';scare.classList.remove('show');scareCreature3D.visible=false;cancelAnimationFrame(scareFrame);},1050);
+}
 
 /* NIGHTFALL AUDIO ENGINE — CC0 OGG library with safe procedural fallbacks. */
 let audioContext=null,ambientGain=null,audioMasterGain=null,audioLoopBaseVolumes=new Map(),heartbeatTimer=0,playerFootstepTimer=0;
