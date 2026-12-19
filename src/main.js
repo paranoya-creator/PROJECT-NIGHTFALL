@@ -1435,7 +1435,7 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.si
  camera.position.y=1.68+Math.sin(t*.008)*.012*moving+(grabActive?Math.sin(t*.045)*.045:0)}if(!webglContextLost)renderer.render(scene,camera)}requestAnimationFrame(animate);
 if(new URLSearchParams(location.search).has('qa')){
  window.__NIGHTFALL_QA__={
-  snapshot:()=>({started,cinemaActive,position:{x:camera.position.x,y:camera.position.y,z:camera.position.z},yaw,pitch,joystick:{x:jx,y:jy},audioContext:audioContext?.state||'unavailable',models:{...characterAssetState}}),
+  snapshot:()=>({started,cinemaActive,position:{x:camera.position.x,y:camera.position.y,z:camera.position.z},yaw,pitch,joystick:{x:jx,y:jy},flashlight:flashlight.visible,sprinting:mobileSprint,audioContext:audioContext?.state||'unavailable',models:{...characterAssetState}}),
   testFootstep:()=>playFootstep(false),
   testDoor:()=>playDoorSound()
  };
