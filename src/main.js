@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import './style.css';
 
 const app=document.querySelector('#app');
@@ -109,12 +110,48 @@ const menuCast=[
  {model:createHumanoid({coatColor:0x252d32,skinColor:0x80695f,hairColor:0x101316}),x:-1.55,scale:.94,phase:1.7},
  {model:createHumanoid({coatColor:0x45403b,skinColor:0xb18b78,hairColor:0x30251f}),x:1.55,scale:.97,phase:3.1}
 ];
+
+// Female and male base rigs are assigned to the menu cast; model files live in
+// public/assets/characters/npc/{female,male}/ and are tracked in the asset manifest.
+const femaleMenuRig=new THREE.Group();menuCast[1].model.root.add(femaleMenuRig);
+const maleMenuRig=new THREE.Group();menuCast[2].model.root.add(maleMenuRig);
+attachCharacterGLB(characterAssetRoot+'female/Female_NPC.glb',femaleMenuRig,menuCast[1].model.root,'female');
+attachCharacterGLB(characterAssetRoot+'male/Male_NPC.glb',maleMenuRig,menuCast[2].model.root,'male');
+
 for(const actor of menuCast){
  actor.model.root.position.set(actor.x,0,-7.2+Math.abs(actor.x)*.18);
  actor.model.root.scale.setScalar(actor.scale);
  actor.model.root.rotation.y=actor.x<0?.12:actor.x>0?-.12:0;
  scene.add(actor.model.root);
 }
+
+// Character asset pipeline: external GLB rigs are loaded asynchronously; the
+// existing procedural characters remain as a safe fallback on mobile/offline.
+const characterGLTFLoader=new GLTFLoader();
+const characterMixers=[];
+const characterAssetState={male:'pending',female:'pending'};
+async function attachCharacterGLB(path,target,fallbackRoot,kind){
+ try{
+  const gltf=await characterGLTFLoader.loadAsync(path);
+  const model=gltf.scene;
+  model.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;if(node.material){node.material.needsUpdate=true;}}});
+  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
+  const height=Math.max(size.y,.01),scale=1.86/height;
+  model.scale.setScalar(scale);
+  const scaledBounds=new THREE.Box3().setFromObject(model);
+  model.position.y=-scaledBounds.min.y;
+  target.add(model);
+  if(gltf.animations?.length){const mixer=new THREE.AnimationMixer(model);gltf.animations.forEach((clip,index)=>{if(/idle|stand/i.test(clip.name)||index===0)mixer.clipAction(clip).play();});characterMixers.push(mixer);}
+  fallbackRoot.visible=false;
+  characterAssetState[kind]='loaded';
+  console.info('[NIGHTFALL] '+kind+' character GLB loaded:',path);
+ }catch(error){
+  characterAssetState[kind]='missing';
+  console.warn('[NIGHTFALL] '+kind+' GLB not present yet; procedural fallback remains active:',path,error?.message||error);
+ }
+}
+const characterAssetRoot='/assets/characters/npc/';
+
 function showMenuNotice(message){
  const node=document.querySelector('#menu-notice');
  if(node)node.textContent=message;
@@ -1099,7 +1136,7 @@ document.querySelector('#start').addEventListener('click',()=>{requestLandscapeM
  document.querySelector('#opening-cinematic').classList.remove('play');
 });
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&started){yaw-=e.movementX*.0022;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0022,-1.2,1.2)}});
-let previous=performance.now(),qualityWindowStart=previous,qualityFrameCount=0,mobileQualityScale=Math.min(devicePixelRatio,1.15);function animate(t){requestAnimationFrame(animate);const dt=Math.min((t-previous)/1000,.04);previous=t;
+let previous=performance.now(),qualityWindowStart=previous,qualityFrameCount=0,mobileQualityScale=Math.min(devicePixelRatio,1.15);function animate(t){requestAnimationFrame(animate);characterMixers.forEach(mixer=>mixer.update(Math.min((t-previous)/1000,.04)));const dt=Math.min((t-previous)/1000,.04);previous=t;
 if(mobileDevice){
  qualityFrameCount++;
  if(t-qualityWindowStart>=2200){
