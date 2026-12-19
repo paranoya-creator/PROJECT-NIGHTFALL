@@ -30,6 +30,9 @@ try{
   await page.locator('#mobile-flash').click();
   const flashAfter=await page.evaluate(()=>window.__NIGHTFALL_QA__.snapshot());
   if(flashAfter.flashlight===flashBefore.flashlight)throw new Error('Mobile flashlight button did not toggle.');
+  await page.locator('#mobile-flash').click();
+  const flashRestored=await page.evaluate(()=>window.__NIGHTFALL_QA__.snapshot());
+  if(flashRestored.flashlight!==flashBefore.flashlight)throw new Error('Mobile flashlight button did not switch off again.');
   if(flashAfter.flashlightBeam!==flashAfter.flashlight)throw new Error('Visible flashlight beam did not follow flashlight state.');
   await page.locator('#mobile-run').dispatchEvent('pointerdown',{pointerId:77,pointerType:'touch',isPrimary:true});
   const sprintHeld=await page.evaluate(()=>window.__NIGHTFALL_QA__.snapshot().sprinting);
@@ -66,6 +69,8 @@ try{
   await page.evaluate(()=>window.__NIGHTFALL_QA__.testScreamer());
   const scare=await page.evaluate(()=>window.__NIGHTFALL_QA__.scareState());
   if(!scare.visible||!scare.active||scare.animation!=='nightfallScareFlash')throw new Error('Creature jumpscare overlay/animation did not activate correctly.');
+  const scareText=await page.locator('#nightfall-scare strong').textContent();
+  if(!scareText?.includes('НАШЁЛ'))throw new Error('Jumpscare is not localized in Russian.');
   await page.waitForTimeout(100);
   await page.evaluate(()=>window.__NIGHTFALL_QA__.testFootstep());
   await page.evaluate(()=>window.__NIGHTFALL_QA__.testDoor());
