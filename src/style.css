@@ -286,12 +286,8 @@ body:not(.game-started) #nightfall-health,body:not(.game-started) #mobile-vitals
 #nightfall-settings button{touch-action:manipulation}
 #game-settings-button{box-shadow:0 4px 18px #000b;backdrop-filter:blur(8px)}
 #game-settings-button:active{background:#76232a!important;transform:scale(.96)}
-#nightfall-scare.show{animation:nightfallScareFlash 1.35s cubic-bezier(.15,.8,.2,1) both;will-change:opacity,filter}#nightfall-scare.show .scare-creature{filter:drop-shadow(0 0 28px #ed172d)}
-#nightfall-scare.show .scare-creature{animation:nightfallScareLunge .95s cubic-bezier(.12,.75,.2,1) both}
-#nightfall-scare.show strong{animation:nightfallScareText .95s ease-out both}
-#nightfall-scare.show small{animation:nightfallScareText .95s .08s ease-out both}
-@keyframes nightfallScareFlash{0%{opacity:0;filter:brightness(.2)}8%{opacity:1;filter:brightness(1.8)}18%{filter:brightness(.75)}100%{opacity:1;filter:brightness(1)}}
-@keyframes nightfallScareLunge{0%{transform:scale(.22) rotate(-12deg) translateY(28vh);opacity:0}18%{opacity:1}55%{transform:scale(1.18) rotate(4deg) translateY(-2vh)}72%{transform:scale(.96) rotate(-2deg)}100%{transform:scale(1) rotate(0);opacity:1}}
-@keyframes nightfallScareText{0%,32%{opacity:0;transform:translateY(12px)}55%,100%{opacity:1;transform:translateY(0)}}
+#nightfall-scare.show{animation:nightfallScareFlash .62s ease-out both;will-change:opacity,filter}
+#nightfall-scare .scare-flash{position:absolute;inset:0;background:radial-gradient(ellipse at center,#a91b2840 0%,#09020812 58%,#0007 100%)}
+@keyframes nightfallScareFlash{0%{opacity:0;filter:brightness(.25)}12%{opacity:1;filter:brightness(1.45)}28%{filter:brightness(.72)}100%{opacity:1;filter:brightness(1)}}
 @media(max-height:520px){#nightfall-settings .settings-card{padding:16px;gap:11px}#nightfall-settings h2{font-size:24px!important}}
 @media(prefers-reduced-motion:reduce){#nightfall-scare.show,#nightfall-scare.show .scare-creature,#nightfall-scare.show strong,#nightfall-scare.show small{animation-duration:.15s!important}}
