@@ -464,9 +464,9 @@ document.body.appendChild(scare);
 let audioContext=null,ambientGain=null,heartbeatTimer=0,stepTimer=0;
 const AUDIO_ROOT='/audio/OGG/';
 const audioFiles={
- wind:'ambience/amb_wind_night_loop.ogg',crickets:'ambience/amb_crickets_loop.ogg',
+ crickets:'ambience/amb_crickets_loop.ogg',
  fluorescent:'ambience/amb_fluorescent_hum_loop.ogg',lowDrone:'ambience/amb_low_drone_loop.ogg',
- distantRumble:'ambience/amb_distant_rumble_loop.ogg',radio:'ambience/amb_radio_static_loop.ogg',
+ radio:'ambience/amb_radio_static_loop.ogg',
  cello:'ambience/amb_cello_dread_loop.ogg',heartbeatLoop:'ambience/amb_heartbeat_loop.ogg',
  doorCreakLong:'objects/door_creak_slow_01.ogg',doorCreakShort:'objects/door_creak_short.ogg',
  doorSlam1:'objects/door_slam_01.ogg',doorSlam2:'objects/door_slam_02.ogg',
@@ -505,11 +505,11 @@ function stopAudioLoop(key){
 }
 function setAudioScene(sceneName){
  if(sceneName==='forest'){
-  stopAudioLoop('fluorescent');stopAudioLoop('lowDrone');
-  startAudioLoop('wind',.2);startAudioLoop('crickets',.16);startAudioLoop('distantRumble',.07);
+  stopAudioLoop('fluorescent');stopAudioLoop('lowDrone');stopAudioLoop('radio');
+  startAudioLoop('crickets',.16);startAudioLoop('cello',.08);
  }else{
-  stopAudioLoop('wind');stopAudioLoop('crickets');
-  startAudioLoop('fluorescent',.12);startAudioLoop('lowDrone',.16);startAudioLoop('distantRumble',.07);
+  stopAudioLoop('crickets');stopAudioLoop('cello');
+  startAudioLoop('fluorescent',.12);startAudioLoop('lowDrone',.16);startAudioLoop('radio',.055);
  }
 }
 function getFootstepSurface(){
