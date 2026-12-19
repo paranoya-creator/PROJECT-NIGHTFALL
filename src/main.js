@@ -24,7 +24,10 @@ renderer.domElement.addEventListener('webglcontextrestored',()=>{
  console.info('[NIGHTFALL] WebGL context restored.');
 });
 scene.add(new THREE.HemisphereLight(0xc8d7e4,0x45494b,mobileDevice?1.18:.92));const facilityKeyLight=new THREE.DirectionalLight(0xb2c0cc,mobileDevice?1.02:.82);facilityKeyLight.position.set(-4,8,5);facilityKeyLight.castShadow=true;facilityKeyLight.shadow.mapSize.set(mobileDevice?512:1536,mobileDevice?512:1536);scene.add(facilityKeyLight);
-const flashlight=new THREE.SpotLight(0xf0f6ff,245,42,Math.PI/3.8,.58,1.05);camera.add(flashlight);flashlight.target.position.set(0,0,-1);camera.add(flashlight.target);const flashlightFill=new THREE.PointLight(0xe5efff,2.45,10,1.7);flashlightFill.position.set(0,-.08,-.32);camera.add(flashlightFill);scene.add(camera);
+const flashlight=new THREE.SpotLight(0xf0f6ff,245,42,Math.PI/3.8,.58,1.05);camera.add(flashlight);flashlight.target.position.set(0,0,-1);camera.add(flashlight.target);const flashlightFill=new THREE.PointLight(0xe5efff,2.45,10,1.7);flashlightFill.position.set(0,-.08,-.32);camera.add(flashlightFill);
+// A restrained translucent cone makes the torch beam readable on dark surfaces
+// on mobile GPUs where the spot-light itself has no visible volumetric shaft.
+const flashlightBeam=new THREE.Mesh(new THREE.ConeGeometry(2.55,13,28,1,true),new THREE.MeshBasicMaterial({color:0xbfd9ff,transparent:true,opacity:.035,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));flashlightBeam.rotation.x=Math.PI/2;flashlightBeam.position.set(0,-.04,-6.5);flashlightBeam.visible=true;camera.add(flashlightBeam);scene.add(camera);
 const material=(c,r=.85,m=.05)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 
 const concrete=material(0x34383b),floor=material(0x242729),metal=material(0x555b5e,.45,.65),red=material(0x6f171d,.5,.2),dark=material(0x111416);
@@ -1179,7 +1182,7 @@ function knockPlayerDown(){
 }
 grabPanel.querySelector('button').addEventListener('pointerdown',e=>{e.preventDefault();struggle();});
 
-function toggleFlashlight(){flashlight.visible=!flashlight.visible;flashlightFill.visible=flashlight.visible;flashlightProp.visible=flashlight.visible;torchLens.material.color.setHex(flashlight.visible?0xe7f3ff:0x30363a);torchSwitch.material.color.setHex(flashlight.visible?0x8e252b:0x25282a);playSfx('lightSwitch',.48,flashlight.visible?1.08:.92);const state=document.querySelector('#flash-state');state.textContent=flashlight.visible?'FLASHLIGHT ON':'FLASHLIGHT OFF';state.setAttribute('aria-pressed',String(flashlight.visible));mobileFlashButton?.setAttribute('aria-label',flashlight.visible?'Выключить фонарик':'Включить фонарик');}
+function toggleFlashlight(){flashlight.visible=!flashlight.visible;flashlightFill.visible=flashlight.visible;flashlightBeam.visible=flashlight.visible;flashlightProp.visible=flashlight.visible;torchLens.material.color.setHex(flashlight.visible?0xe7f3ff:0x30363a);torchSwitch.material.color.setHex(flashlight.visible?0x8e252b:0x25282a);playSfx('lightSwitch',.48,flashlight.visible?1.08:.92);const state=document.querySelector('#flash-state');state.textContent=flashlight.visible?'FLASHLIGHT ON':'FLASHLIGHT OFF';state.setAttribute('aria-pressed',String(flashlight.visible));mobileFlashButton?.setAttribute('aria-label',flashlight.visible?'Выключить фонарик':'Включить фонарик');}
 document.querySelector('#flash-state').addEventListener('click',toggleFlashlight);
 // Mobile actions support pointer, touch-generated click, and keyboard activation without double firing.
 let lastMobileActionAt=0;function mobileAction(action){const now=performance.now();if(now-lastMobileActionAt<220)return;lastMobileActionAt=now;if(started)action();}
@@ -1481,7 +1484,7 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.si
  camera.position.y=1.68+Math.sin(t*.008)*.012*moving+(grabActive?Math.sin(t*.045)*.045:0)}if(!webglContextLost&&(!mobileDevice||t-lastMobileRender>=25)){renderer.render(scene,camera);lastMobileRender=t}}requestAnimationFrame(animate);
 if(new URLSearchParams(location.search).has('qa')){
  window.__NIGHTFALL_QA__={
-  snapshot:()=>({started,cinemaActive,position:{x:camera.position.x,y:camera.position.y,z:camera.position.z},yaw,pitch,joystick:{x:jx,y:jy},flashlight:flashlight.visible,sprinting:mobileSprint,audioContext:audioContext?.state||'unavailable',models:{...characterAssetState}}),
+  snapshot:()=>({started,cinemaActive,position:{x:camera.position.x,y:camera.position.y,z:camera.position.z},yaw,pitch,joystick:{x:jx,y:jy},flashlight:flashlight.visible,flashlightBeam:flashlightBeam.visible,sprinting:mobileSprint,audioContext:audioContext?.state||'unavailable',models:{...characterAssetState}}),
   testFootstep:()=>playFootstep(false),
   testDoor:()=>playDoorSound()
  };
