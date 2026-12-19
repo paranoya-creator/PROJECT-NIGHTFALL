@@ -68,6 +68,9 @@ try{
   const afterRelease=await page.evaluate(()=>window.__NIGHTFALL_QA__.snapshot());
   if(Math.abs(afterRelease.position.z-released.position.z)>.045)throw new Error('Mobile movement remained active after focus loss.');
   await page.evaluate(()=>window.__NIGHTFALL_QA__.testScreamer());
+  // The lunge is intentionally driven by requestAnimationFrame; wait for its first
+  // rendered frames instead of sampling the initial 0.02 scale synchronously.
+  await page.waitForFunction(()=>{const s=window.__NIGHTFALL_QA__.scareState();return s.creatureVisible&&s.creatureScale>.08&&s.creatureZ>-2.15;},null,{timeout:5000});
   const scare=await page.evaluate(()=>window.__NIGHTFALL_QA__.scareState());
   if(!scare.visible||!scare.active||scare.animation!=='nightfallScareFlash')throw new Error('Creature jumpscare overlay/animation did not activate correctly.');
   if(!scare.creatureVisible||scare.creatureScale<=.02)throw new Error('3D creature did not lunge into the jumpscare camera.');
