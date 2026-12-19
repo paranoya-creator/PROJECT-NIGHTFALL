@@ -902,18 +902,37 @@ document.querySelector('#flash-state').addEventListener('click',toggleFlashlight
 // Mobile actions support pointer, touch-generated click, and keyboard activation without double firing.
 let lastMobileActionAt=0;function mobileAction(action){const now=performance.now();if(now-lastMobileActionAt<220)return;lastMobileActionAt=now;if(started)action();}
 const mobileFlashButton=document.querySelector('#mobile-flash');mobileFlashButton.textContent='🔦';mobileFlashButton.setAttribute('aria-label','Use flashlight');
-mobileFlashButton.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();mobileAction(toggleFlashlight)});
-mobileFlashButton.addEventListener('click',e=>{if(e.detail===0)mobileAction(toggleFlashlight)});
-const mobileInteractButton=document.querySelector('#mobile-interact');mobileInteractButton.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();mobileAction(activateNearestRelay)});
-mobileInteractButton.addEventListener('click',e=>{if(e.detail===0)mobileAction(activateNearestRelay)});
+// Use click as the primary action on mobile: Android WebViews reliably synthesize it
+// for taps even when PointerEvent delivery is interrupted by browser gesture handling.
+mobileFlashButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();mobileAction(toggleFlashlight)});
+const mobileInteractButton=document.querySelector('#mobile-interact');
+mobileInteractButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();mobileAction(activateNearestRelay)});
 const keys={};addEventListener('keydown',e=>{if(e.code==='Space'&&grabActive&&!e.repeat){e.preventDefault();struggle();}if(e.code==='KeyE'&&started&&recordPanel.style.display!=='flex')activateNearestRelay();if(e.code==='Escape'){recordPanel.style.display='none';specimenPanel.style.display='none';mikhailPanel.style.display='none';if(activeRelayPuzzle){activeRelayPuzzle=null;relayPuzzlePanel.style.display='none';}}keys[e.code]=true;if(e.code==='KeyF')toggleFlashlight();});addEventListener('keyup',e=>keys[e.code]=false);
 let yaw=0,pitch=0,started=false,drag=false,lastX=0,lastY=0;
 renderer.domElement.addEventListener('pointerdown',e=>{if(!started||e.pointerType==='mouse')return;drag=true;lastX=e.clientX;lastY=e.clientY;try{renderer.domElement.setPointerCapture(e.pointerId)}catch{}});renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);window.addEventListener('pointerup',()=>drag=false);window.addEventListener('pointercancel',()=>drag=false);
 renderer.domElement.addEventListener('pointermove',e=>{if(!drag||!started)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.0032;pitch=THREE.MathUtils.clamp(pitch-dy*.0032,-1.2,1.2)});
 const joy=document.querySelector('#joystick'),stick=document.querySelector('#stick');let joyId=null,jx=0,jy=0;
-let mobileSprint=false;const mobileRun=document.querySelector('#mobile-run');mobileRun.addEventListener('pointerdown',e=>{if(!started||injuryLevel!=='none')return;e.preventDefault();mobileSprint=true;mobileRun.setPointerCapture(e.pointerId);});const stopMobileSprint=()=>{mobileSprint=false;};mobileRun.addEventListener('pointerup',stopMobileSprint);mobileRun.addEventListener('pointercancel',stopMobileSprint);mobileRun.addEventListener('lostpointercapture',stopMobileSprint);window.addEventListener('pointerup',stopMobileSprint);window.addEventListener('pointercancel',stopMobileSprint);
-function joyMove(e){const r=joy.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),l=Math.hypot(dx,dy),max=38;if(l>max){dx=dx/l*max;dy=dy/l*max}jx=dx/max;jy=dy/max;stick.style.transform=`translate(${dx}px,${dy}px)`}
-joy.addEventListener('pointerdown',e=>{if(!started)return;e.preventDefault();e.stopPropagation();joyId=e.pointerId;try{joy.setPointerCapture(joyId)}catch{}joyMove(e)});joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId){e.preventDefault();joyMove(e)}});function joyReset(){joyId=null;jx=jy=0;stick.style.transform='translate(0,0)'}joy.addEventListener('pointerup',joyReset);joy.addEventListener('pointercancel',joyReset);joy.addEventListener('lostpointercapture',joyReset);window.addEventListener('pointerup',e=>{if(joyId===e.pointerId)joyReset()});window.addEventListener('pointercancel',e=>{if(joyId===e.pointerId)joyReset()});
+let mobileSprint=false;const mobileRun=document.querySelector('#mobile-run');
+const startMobileSprint=e=>{if(!started||injuryLevel!=='none')return;e.preventDefault();mobileSprint=true;};
+const stopMobileSprint=()=>{mobileSprint=false;};
+mobileRun.addEventListener('pointerdown',e=>{startMobileSprint(e);try{mobileRun.setPointerCapture(e.pointerId)}catch{}});
+mobileRun.addEventListener('touchstart',startMobileSprint,{passive:false});
+mobileRun.addEventListener('pointerup',stopMobileSprint);mobileRun.addEventListener('pointercancel',stopMobileSprint);mobileRun.addEventListener('lostpointercapture',stopMobileSprint);
+mobileRun.addEventListener('touchend',stopMobileSprint);mobileRun.addEventListener('touchcancel',stopMobileSprint);
+window.addEventListener('pointerup',stopMobileSprint);window.addEventListener('pointercancel',stopMobileSprint);
+function joyMovePoint(clientX,clientY){const r=joy.getBoundingClientRect();let dx=clientX-(r.left+r.width/2),dy=clientY-(r.top+r.height/2),l=Math.hypot(dx,dy),max=Math.min(38,r.width*.38);if(l>max){dx=dx/l*max;dy=dy/l*max}jx=dx/max;jy=dy/max;stick.style.transform=`translate(${dx}px,${dy}px)`}
+function joyMove(e){joyMovePoint(e.clientX,e.clientY)}
+joy.addEventListener('pointerdown',e=>{if(!started)return;e.preventDefault();e.stopPropagation();joyId=e.pointerId;try{joy.setPointerCapture(joyId)}catch{}joyMove(e)});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId){e.preventDefault();joyMove(e)}});
+function joyReset(){joyId=null;jx=jy=0;stick.style.transform='translate(0,0)'}
+joy.addEventListener('pointerup',joyReset);joy.addEventListener('pointercancel',joyReset);joy.addEventListener('lostpointercapture',joyReset);
+window.addEventListener('pointerup',e=>{if(joyId===e.pointerId)joyReset()});window.addEventListener('pointercancel',e=>{if(joyId===e.pointerId)joyReset()});
+// Touch-event fallback for Android browsers/WebViews that fail to deliver pointer events.
+let joyTouchId=null;
+joy.addEventListener('touchstart',e=>{if(!started||!e.changedTouches.length)return;e.preventDefault();e.stopPropagation();const touch=e.changedTouches[0];joyTouchId=touch.identifier;joyMovePoint(touch.clientX,touch.clientY)},{passive:false});
+joy.addEventListener('touchmove',e=>{if(joyTouchId===null)return;e.preventDefault();for(const touch of e.changedTouches){if(touch.identifier===joyTouchId){joyMovePoint(touch.clientX,touch.clientY);break;}}},{passive:false});
+function joyTouchReset(e){if(joyTouchId===null)return;for(const touch of e.changedTouches){if(touch.identifier===joyTouchId){joyTouchId=null;joyReset();break;}}}
+joy.addEventListener('touchend',joyTouchReset,{passive:false});joy.addEventListener('touchcancel',joyTouchReset,{passive:false});
 function updateOrientationGuard(){
  const guard=document.querySelector('#orientation-guard');
  if(!guard)return;
