@@ -11,7 +11,7 @@ function saveGameSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x080a0d);scene.fog=new THREE.FogExp2(0x080a0d,.012);
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.08,100);camera.position.set(0,1.68,8);
 // Platform mode follows the actual primary input, not viewport width: a narrow desktop window must keep mouse/keyboard controls.
-const mobileDevice=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&matchMedia('(hover:none)').matches);const renderer=new THREE.WebGLRenderer({antialias:!mobileDevice,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?.9:1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!mobileDevice;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;renderer.outputColorSpace=THREE.SRGBColorSpace;app.prepend(renderer.domElement);
+const mobileDevice=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&matchMedia('(hover:none)').matches);const renderer=new THREE.WebGLRenderer({antialias:!mobileDevice,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?.82:1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!mobileDevice;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.48;renderer.outputColorSpace=THREE.SRGBColorSpace;app.prepend(renderer.domElement);
 let webglContextLost=false;
 renderer.domElement.addEventListener('webglcontextlost',event=>{
  event.preventDefault();webglContextLost=true;
@@ -23,8 +23,8 @@ renderer.domElement.addEventListener('webglcontextrestored',()=>{
  renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?.9:1.5));
  console.info('[NIGHTFALL] WebGL context restored.');
 });
-scene.add(new THREE.HemisphereLight(0xb9c7d2,0x35383a,mobileDevice?.92:.72));const facilityKeyLight=new THREE.DirectionalLight(0xb2c0cc,mobileDevice?.88:.68);facilityKeyLight.position.set(-4,8,5);facilityKeyLight.castShadow=true;facilityKeyLight.shadow.mapSize.set(mobileDevice?512:1536,mobileDevice?512:1536);scene.add(facilityKeyLight);
-const flashlight=new THREE.SpotLight(0xeaf2ff,185,34,Math.PI/4.5,.62,1.15);camera.add(flashlight);flashlight.target.position.set(0,0,-1);camera.add(flashlight.target);const flashlightFill=new THREE.PointLight(0xdce9ff,1.65,8,1.8);flashlightFill.position.set(0,-.08,-.32);camera.add(flashlightFill);scene.add(camera);
+scene.add(new THREE.HemisphereLight(0xc8d7e4,0x45494b,mobileDevice?1.18:.92));const facilityKeyLight=new THREE.DirectionalLight(0xb2c0cc,mobileDevice?1.02:.82);facilityKeyLight.position.set(-4,8,5);facilityKeyLight.castShadow=true;facilityKeyLight.shadow.mapSize.set(mobileDevice?512:1536,mobileDevice?512:1536);scene.add(facilityKeyLight);
+const flashlight=new THREE.SpotLight(0xf0f6ff,245,42,Math.PI/3.8,.58,1.05);camera.add(flashlight);flashlight.target.position.set(0,0,-1);camera.add(flashlight.target);const flashlightFill=new THREE.PointLight(0xe5efff,2.45,10,1.7);flashlightFill.position.set(0,-.08,-.32);camera.add(flashlightFill);scene.add(camera);
 const material=(c,r=.85,m=.05)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 
 const concrete=material(0x34383b),floor=material(0x242729),metal=material(0x555b5e,.45,.65),red=material(0x6f171d,.5,.2),dark=material(0x111416);
@@ -280,18 +280,18 @@ for(let i=0;i<6;i++){
  const tint=warm?0xe2c99e:0xc2d8e8;
  const panelMat=new THREE.MeshStandardMaterial({
   color:0x8d999b,roughness:.38,metalness:.22,
-  emissive:warm?0x5b4630:0x344c5b,emissiveIntensity:.42
+  emissive:warm?0x5b4630:0x344c5b,emissiveIntensity:.68
  });
  const housing=new THREE.Mesh(new THREE.BoxGeometry(.92,.075,1.18),fixtureHousingMat);
  housing.position.set(0,3.59,z);housing.castShadow=true;scene.add(housing);
  const panel=new THREE.Mesh(new THREE.BoxGeometry(.72,.025,.91),panelMat);
  panel.position.set(0,3.535,z);scene.add(panel);
  if(!mobileDevice||i%2===0){
-  const light=new THREE.SpotLight(tint,mobileDevice?6.4:4.6,22,Math.PI/2.9,.62,1.25);
+  const light=new THREE.SpotLight(tint,mobileDevice?9.2:6.2,25,Math.PI/2.7,.62,1.2);
   light.position.set(0,3.48,z);
   light.target.position.set(0,.15,z-.8);
   scene.add(light,light.target);
-  const fill=new THREE.PointLight(tint,mobileDevice?2.1:1.45,12,1.7);fill.position.set(0,2.72,z);scene.add(fill);corridorFixtures.push({light,fill,panelMat,base:mobileDevice?6.4:4.6,phase:i*1.73});
+  const fill=new THREE.PointLight(tint,mobileDevice?3.15:2.1,14,1.65);fill.position.set(0,2.72,z);scene.add(fill);corridorFixtures.push({light,fill,panelMat,base:mobileDevice?9.2:6.2,phase:i*1.73});
  }
 }
 // One inexpensive point cloud gives the flashlight and ceiling lights visible dust.
