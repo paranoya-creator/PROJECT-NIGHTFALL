@@ -23,7 +23,7 @@ renderer.domElement.addEventListener('webglcontextrestored',()=>{
  renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?mobileQualityScale:1.5));
  console.info('[NIGHTFALL] WebGL context restored.');
 });
-scene.add(new THREE.HemisphereLight(0xd8e5f0,0x62676b,mobileDevice?2.15:1.75));const facilityKeyLight=new THREE.DirectionalLight(0xc4d2df,mobileDevice?1.65:1.4);facilityKeyLight.position.set(-4,8,5);facilityKeyLight.castShadow=true;facilityKeyLight.shadow.mapSize.set(mobileDevice?512:1536,mobileDevice?512:1536);scene.add(facilityKeyLight);
+scene.add(new THREE.HemisphereLight(0xe5efff,0x747b80,mobileDevice?3.05:2.55));const facilityKeyLight=new THREE.DirectionalLight(0xd9e6f4,mobileDevice?2.25:1.95);facilityKeyLight.position.set(-4,8,5);facilityKeyLight.castShadow=true;facilityKeyLight.shadow.mapSize.set(mobileDevice?512:1536,mobileDevice?512:1536);scene.add(facilityKeyLight);
 const flashlight=new THREE.SpotLight(0xf0f6ff,155,48,Math.PI/3.2,.58,1);camera.add(flashlight);flashlight.target.position.set(0,-.02,-1);camera.add(flashlight.target);const flashlightFill=new THREE.PointLight(0xe5efff,1.8,12,1.35);flashlightFill.position.set(0,-.08,-.32);camera.add(flashlightFill);
 // A restrained translucent cone makes the torch beam readable on dark surfaces
 // on mobile GPUs where the spot-light itself has no visible volumetric shaft.
@@ -1138,17 +1138,14 @@ interactHint.addEventListener('click',activateNearestRelay);
 // HEALTH + CREATURE GRAB QUICK-TIME EVENT.
 let playerHealth=100,stamina=100,grabActive=false,grabTaps=0,grabTimer=0,grabStartedAt=0,playerDowned=false;
 const grabPanel=document.createElement('div');grabPanel.id='nightfall-grab';
-grabPanel.innerHTML='<section><small>THE CREATURE HAS GRABBED YOU</small><h2>BREAK FREE!</h2><p id="grab-instruction">TAP THE BUTTON REPEATEDLY!</p><div class="grab-track"><i id="grab-progress"></i></div><button type="button">STRUGGLE</button><small id="grab-count">0 / 12</small></section>';
-Object.assign(grabPanel.style,{position:'fixed',inset:'0',zIndex:'24',display:'none',alignItems:'center',justifyContent:'center',padding:'20px',background:'#080205dd',color:'#fff',font:'11px IBM Plex Mono,monospace',textAlign:'center'});
-grabPanel.querySelector('section').style.cssText='width:min(420px,100%);padding:26px;background:#171012;border:1px solid #a52d34;box-shadow:0 0 45px #650b12';
-grabPanel.querySelector('h2').style.cssText='font:800 42px Barlow Condensed,sans-serif;letter-spacing:3px;margin:12px 0';
-grabPanel.querySelector('small').style.cssText='color:#d36a70;letter-spacing:2px;font-size:9px';
-grabPanel.querySelector('p').style.cssText='color:#ddd;letter-spacing:1px';
-const grabTrack=grabPanel.querySelector('.grab-track');grabTrack.style.cssText='height:9px;background:#382326;margin:20px 0;overflow:hidden';
-grabPanel.querySelector('#grab-progress').style.cssText='display:block;width:0;height:100%;background:#c43a43;transition:width .08s';
-grabPanel.querySelector('button').style.cssText='width:100%;padding:20px;background:#9c2029;border:1px solid #e66a70;color:white;font:700 16px IBM Plex Mono,monospace;letter-spacing:3px;touch-action:manipulation';
-grabPanel.querySelector('#grab-count').style.cssText='display:block;margin-top:12px;color:#aaa';
-document.body.appendChild(grabPanel);
+ grabPanel.innerHTML='<div class="grab-center"><div class="grab-ring"><button type="button" aria-label="Нажимай E, чтобы вырваться"><b>E</b></button></div><p>НАЖИМАЙ E, ЧТОБЫ ВЫРВАТЬСЯ</p><small id="grab-count">0 / 12</small></div>';
+ Object.assign(grabPanel.style,{position:'fixed',inset:'0',zIndex:'24',display:'none',alignItems:'center',justifyContent:'center',color:'#fff',font:'12px IBM Plex Mono,monospace',textAlign:'center',pointerEvents:'none',background:'transparent'});
+ const grabCenter=grabPanel.querySelector('.grab-center');grabCenter.style.cssText='display:flex;flex-direction:column;align-items:center;gap:14px;text-shadow:0 2px 8px #000';
+ const grabRing=grabPanel.querySelector('.grab-ring');grabRing.style.cssText='width:116px;height:116px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#fff 0deg,#ffffff30 0deg 360deg);filter:drop-shadow(0 0 12px #fff9);padding:5px';
+ const grabButton=grabPanel.querySelector('button');grabButton.style.cssText='width:106px;height:106px;border-radius:50%;border:2px solid #fff;background:#10151dcc;color:#fff;font:800 48px Arial,sans-serif;touch-action:manipulation;pointer-events:auto;cursor:pointer';
+ grabPanel.querySelector('p').style.cssText='margin:0;font-weight:700;letter-spacing:1.5px;font-size:11px';
+ grabPanel.querySelector('#grab-count').style.cssText='color:#fff;font-weight:700;font-size:12px';
+ document.body.appendChild(grabPanel);
 const healthHud=document.createElement('div');healthHud.id='nightfall-health';healthHud.innerHTML='<b>VITALS</b><span id="health-value">100%</span><i><em id="health-fill"></em></i><small id="injury-state">NO ACTIVE INJURY</small>';
 Object.assign(healthHud.style,{position:'fixed',left:'12px',top:'max(12px,env(safe-area-inset-top))',zIndex:'9',display:'flex',flexDirection:'column',gap:'5px',width:'150px',padding:'8px 10px',background:'#080b0dcc',border:'1px solid #69717488',color:'#ddd',font:'9px IBM Plex Mono,monospace',pointerEvents:'none'});
 healthHud.innerHTML='<b>HEALTH</b><span id="health-value">100%</span><i><em id="health-fill"></em></i><small id="injury-state">STABLE</small><b class="stamina-label">STAMINA</b><span id="stamina-value">100%</span><i class="stamina-track"><em id="stamina-fill"></em></i>';
@@ -1261,7 +1258,7 @@ const mobileFlashButton=document.querySelector('#mobile-flash');mobileFlashButto
 mobileFlashButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();mobileAction(mobileFlashButton,toggleFlashlight)});
 const mobileInteractButton=document.querySelector('#mobile-interact');
 mobileInteractButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();mobileAction(mobileInteractButton,activateNearestRelay)});
-const keys={};addEventListener('keydown',e=>{if(e.code==='Space'&&grabActive&&!e.repeat){e.preventDefault();struggle();}if(e.code==='KeyE'&&started&&recordPanel.style.display!=='flex')activateNearestRelay();if(e.code==='Escape'){if(settingsPanel.style.display==='flex')closeGameSettings();recordPanel.style.display='none';specimenPanel.style.display='none';mikhailPanel.style.display='none';if(activeRelayPuzzle){activeRelayPuzzle=null;relayPuzzlePanel.style.display='none';}}keys[e.code]=true;if(e.code==='KeyF'&&started)toggleFlashlight();});addEventListener('keyup',e=>keys[e.code]=false);
+const keys={};addEventListener('keydown',e=>{if((e.code==='KeyE'||e.code==='Space')&&grabActive&&!e.repeat){e.preventDefault();struggle();}else if(e.code==='KeyE'&&started&&recordPanel.style.display!=='flex')activateNearestRelay();if(e.code==='Escape'){if(settingsPanel.style.display==='flex')closeGameSettings();recordPanel.style.display='none';specimenPanel.style.display='none';mikhailPanel.style.display='none';if(activeRelayPuzzle){activeRelayPuzzle=null;relayPuzzlePanel.style.display='none';}}keys[e.code]=true;if(e.code==='KeyF'&&started)toggleFlashlight();});addEventListener('keyup',e=>keys[e.code]=false);
 let yaw=0,pitch=0,started=false,drag=false,lastX=0,lastY=0;
 if(!mobileDevice){
  renderer.domElement.addEventListener('pointerdown',e=>{if(!started)return;drag=true;lastX=e.clientX;lastY=e.clientY;try{renderer.domElement.setPointerCapture(e.pointerId)}catch{}});
