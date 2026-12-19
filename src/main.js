@@ -292,11 +292,11 @@ for(let i=0;i<6;i++){
  const panel=new THREE.Mesh(new THREE.BoxGeometry(.72,.025,.91),panelMat);
  panel.position.set(0,3.535,z);scene.add(panel);
  if(!mobileDevice||i%2===0){
-  const light=new THREE.SpotLight(tint,mobileDevice?14:9,30,Math.PI/2.55,.62,1.1);
+  const light=new THREE.SpotLight(tint,mobileDevice?22:16,34,Math.PI/2.45,.58,1.05);
   light.position.set(0,3.48,z);
   light.target.position.set(0,.15,z-.8);
   scene.add(light,light.target);
-  const fill=new THREE.PointLight(tint,mobileDevice?6.8:5.2,20,1.35);fill.position.set(0,2.72,z);scene.add(fill);corridorFixtures.push({light,fill,panelMat,base:mobileDevice?18:12,fillBase:mobileDevice?6.8:5.2,phase:i*1.73});
+  const fill=new THREE.PointLight(tint,mobileDevice?9.2:7.4,23,1.25);fill.position.set(0,2.72,z);scene.add(fill);corridorFixtures.push({light,fill,panelMat,base:mobileDevice?26:19,fillBase:mobileDevice?9.2:7.4,phase:i*1.73});
  }
 }
 // One inexpensive point cloud gives the flashlight and ceiling lights visible dust.
@@ -1445,18 +1445,18 @@ if(!started&&!cinemaActive){for(const actor of menuCast){const p=actor.model.par
  if(!playerHidden&&!illuminated&&creatureMode==='frozen')creatureMode=creatureModeBeforeFreeze;
  if(creatureMode==='investigating'){
   const target=lastNoisePosition.clone();const delta=target.sub(creature.position);delta.y=0;
-  if(delta.length()>1.05){moveCreatureToward(lastNoisePosition.x,lastNoisePosition.z,2.65,dt);}
+  if(delta.length()>1.05){moveCreatureToward(lastNoisePosition.x,lastNoisePosition.z,3.55,dt);}
   else {noiseInvestigationTimer+=dt;creature.rotation.y+=Math.sin(t*.004)*.008;if(noiseInvestigationTimer>3.2){creatureMode=playerHidden?'waiting':'hunting';noiseInvestigationTimer=0;soundPulse(34,.32,.07);}}
  }
  if(creatureMode==='staggered'){creatureStaggerTimer-=dt;if(creatureStaggerTimer<=0){creatureStaggerTimer=0;creatureMode='waiting';creature.rotation.z=0;}}
  if(creatureMode==='searching'){
   const target=creatureSearchStage===0?new THREE.Vector3(4.35,0,-16.05):new THREE.Vector3(8.65,0,-19.35);
   const delta=target.clone().sub(creature.position);delta.y=0;
-  if(delta.length()>.55){moveCreatureToward(target.x,target.z,2.4,dt);}
+  if(delta.length()>.55){moveCreatureToward(target.x,target.z,3.15,dt);}
   else if(creatureSearchStage===0){creatureSearchStage=1;soundPulse(46,.24,.07);}
   else {creatureSearchTimer+=dt;if(creatureSearchTimer>4.8){creatureMode=playerHidden?'waiting':'hunting';creatureSearchTimer=0;soundPulse(34,.38,.08);}}
  }
- if(!playerHidden&&!grabActive&&creatureMode==='hunting'&&distance>1.65){const huntSpeed=sprinting?4.65:3.35;moveCreatureToward(camera.position.x,camera.position.z,huntSpeed,dt);}
+ if(!playerHidden&&!grabActive&&creatureMode==='hunting'&&distance>1.65){const huntSpeed=sprinting?6.15:4.85;moveCreatureToward(camera.position.x,camera.position.z,huntSpeed,dt);}
  // The specimen chamber has a slow pulse and a subtle suspended-body sway.
  specimen.rotation.y=Math.sin(t*.00045)*.11;
  specimen.position.y=.35+Math.sin(t*.0017)*.035;
@@ -1511,7 +1511,7 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){const breath=Math.sin(t*.0
  if(creature.children[1]){creature.children[1].rotation.x=creatureMode==='frozen'?-0.12:Math.sin(creatureClock*1.8)*.055;creature.children[1].rotation.y=creatureMode==='searching'?Math.sin(creatureSearchTimer*3.2)*.55:creatureMode==='investigating'?Math.sin(noiseInvestigationTimer*4.5)*.62:Math.sin(creatureClock*1.1)*.08;}
  eyeMat.color.setHSL(.985,.95,.48+Math.sin(creatureClock*5)*.12);
  for(const relay of relayData){if(!relay.active)relay.lamp.material.emissiveIntensity=.75+Math.sin(t*.006+relay.group.position.z)*.5;}
- const gaitSpeed=creatureMode==='investigating'?6.5:creatureMode==='hunting'?9:0;
+ const gaitSpeed=creatureMode==='investigating'?8.2:creatureMode==='hunting'?12.5:0;
  if(gaitSpeed){const gaitPhase=creatureClock*gaitSpeed;if(Math.floor(creatureClock*1.35)!==Math.floor((creatureClock-dt)*1.35)){if(distance<28)playSpatialSfx('heavyStep',creature.position,THREE.MathUtils.clamp(1-distance/34,.12,.62),creatureMode==='hunting'?1.12:1);if(distance<15&&Math.random()<.28)playSpatialSfx('growl',creature.position,THREE.MathUtils.clamp(.58-distance/30,.12,.42));}creature.position.y=Math.sin(gaitPhase*2)*.035;limbs.forEach((limb,i)=>{limb.rotation.x=Math.sin(gaitPhase+i*Math.PI)*.28;limb.rotation.z=(i===0?-.18:.18)+Math.sin(gaitPhase+i*Math.PI)*.08;});creatureLegs.forEach((leg,i)=>{leg.rotation.x=Math.sin(gaitPhase+i*Math.PI)*.34;leg.rotation.z=(i===0?-.08:.08);});}
  else {limbs.forEach((limb,i)=>{limb.rotation.x=0;limb.rotation.z=i===0?-.18:.18;});creatureLegs.forEach((leg,i)=>{leg.rotation.x=0;leg.rotation.z=i===0?-.08:.08;});}
  if(grabActive){const gp=(performance.now()-grabStartedAt)/1000;creature.rotation.y=Math.atan2(camera.position.x-creature.position.x,camera.position.z-creature.position.z);creature.rotation.z=Math.sin(gp*13)*.045;limbs[0].rotation.x=-1.05+Math.sin(gp*15)*.18;limbs[1].rotation.x=-1.05-Math.sin(gp*15)*.18;limbs[0].rotation.z=-.78;limbs[1].rotation.z=.78;creatureLegs.forEach((leg,i)=>{leg.rotation.x=.72+Math.sin(gp*12+i*Math.PI)*.16;});creature.position.y=Math.abs(Math.sin(gp*12))*.055;}
