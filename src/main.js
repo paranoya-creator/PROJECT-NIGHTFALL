@@ -115,8 +115,6 @@ const menuCast=[
 // public/assets/characters/npc/{female,male}/ and are tracked in the asset manifest.
 const femaleMenuRig=new THREE.Group();menuCast[1].model.root.add(femaleMenuRig);
 const maleMenuRig=new THREE.Group();menuCast[2].model.root.add(maleMenuRig);
-attachCharacterGLB(characterAssetRoot+'female/Female_NPC.glb',femaleMenuRig,menuCast[1].model.root,'female');
-attachCharacterGLB(characterAssetRoot+'male/Male_NPC.glb',maleMenuRig,menuCast[2].model.root,'male');
 
 for(const actor of menuCast){
  actor.model.root.position.set(actor.x,0,-7.2+Math.abs(actor.x)*.18);
@@ -151,6 +149,9 @@ async function attachCharacterGLB(path,target,fallbackRoot,kind,preserveChildren
  }
 }
 const characterAssetRoot='/assets/characters/npc/';
+// Start GLB requests only after the loader, mixer registry and asset root exist.
+attachCharacterGLB(characterAssetRoot+'female/Female_NPC.glb',femaleMenuRig,menuCast[1].model.root,'female');
+attachCharacterGLB(characterAssetRoot+'male/Male_NPC.glb',maleMenuRig,menuCast[2].model.root,'male');
 
 function showMenuNotice(message){
  const node=document.querySelector('#menu-notice');
