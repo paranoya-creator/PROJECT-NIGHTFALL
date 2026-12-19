@@ -47,6 +47,11 @@ try{
   },{x:760,y:190});
   const looking=await page.evaluate(()=>window.__NIGHTFALL_QA__.snapshot());
   if(Math.abs(looking.yaw-moving.yaw)<.04)throw new Error('Mobile right-side touch did not rotate the camera.');
+  await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
+  const released=await page.evaluate(()=>window.__NIGHTFALL_QA__.snapshot());
+  await page.waitForTimeout(500);
+  const afterRelease=await page.evaluate(()=>window.__NIGHTFALL_QA__.snapshot());
+  if(Math.abs(afterRelease.position.z-released.position.z)>.045)throw new Error('Mobile movement remained active after focus loss.');
   await page.evaluate(()=>window.__NIGHTFALL_QA__.testFootstep());
   await page.evaluate(()=>window.__NIGHTFALL_QA__.testDoor());
   if(errors.length)throw new Error('Browser runtime errors: '+errors.join(' | '));
