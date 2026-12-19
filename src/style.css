@@ -284,7 +284,7 @@ body:not(.game-started) #nightfall-health,body:not(.game-started) #mobile-vitals
 #nightfall-settings button{touch-action:manipulation}
 #game-settings-button{box-shadow:0 4px 18px #000b;backdrop-filter:blur(8px)}
 #game-settings-button:active{background:#76232a!important;transform:scale(.96)}
-#nightfall-scare.show{animation:nightfallScareFlash .95s cubic-bezier(.15,.8,.2,1) both}
+#nightfall-scare.show{animation:nightfallScareFlash 1.35s cubic-bezier(.15,.8,.2,1) both;will-change:opacity,filter}#nightfall-scare.show .scare-creature{filter:drop-shadow(0 0 28px #ed172d)}
 #nightfall-scare.show .scare-creature{animation:nightfallScareLunge .95s cubic-bezier(.12,.75,.2,1) both}
 #nightfall-scare.show strong{animation:nightfallScareText .95s ease-out both}
 #nightfall-scare.show small{animation:nightfallScareText .95s .08s ease-out both}
