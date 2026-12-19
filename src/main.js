@@ -130,7 +130,7 @@ for(const actor of menuCast){
 const characterGLTFLoader=new GLTFLoader();
 const characterMixers=[];
 const characterAssetState={male:'pending',female:'pending'};
-async function attachCharacterGLB(path,target,fallbackRoot,kind){
+async function attachCharacterGLB(path,target,fallbackRoot,kind,preserveChildren=[]){
  try{
   const gltf=await characterGLTFLoader.loadAsync(path);
   const model=gltf.scene;
@@ -142,7 +142,7 @@ async function attachCharacterGLB(path,target,fallbackRoot,kind){
   model.position.y=-scaledBounds.min.y;
   target.add(model);
   if(gltf.animations?.length){const mixer=new THREE.AnimationMixer(model);gltf.animations.forEach((clip,index)=>{if(/idle|stand/i.test(clip.name)||index===0)mixer.clipAction(clip).play();});characterMixers.push(mixer);}
-  fallbackRoot.visible=false;
+  fallbackRoot.children.forEach(child=>{if(child!==target&&!preserveChildren.includes(child))child.visible=false;});
   characterAssetState[kind]='loaded';
   console.info('[NIGHTFALL] '+kind+' character GLB loaded:',path);
  }catch(error){
@@ -749,6 +749,8 @@ const daughterPhoto=new THREE.Group();
 daughterPhoto.position.set(.37,1.48,-.24);daughterPhoto.rotation.y=-.2;mikhail.add(daughterPhoto);
 const photoFrame=new THREE.Mesh(new THREE.BoxGeometry(.27,.34,.035),metal);daughterPhoto.add(photoFrame);
 const photoFace=new THREE.Mesh(new THREE.CircleGeometry(.075,12),material(0xb9a18b));photoFace.position.z=.021;daughterPhoto.add(photoFace);
+const mikhailRig=new THREE.Group();mikhail.add(mikhailRig);
+attachCharacterGLB(characterAssetRoot+'male/Male_NPC.glb',mikhailRig,mikhail,'male-mikhail',[daughterPhoto]);
 const mikhailLight=new THREE.PointLight(0xb6c4c0,.42,3);mikhailLight.position.set(9.5,2.2,-43.1);scene.add(mikhailLight);
 let mikhailRescued=false,mikhailScenePlayed=false,mikhailDead=false,mikhailTime=0,mikhailImpactPlayed=false;
 const mikhailPanel=document.createElement('div');mikhailPanel.id='mikhail-dialogue';
