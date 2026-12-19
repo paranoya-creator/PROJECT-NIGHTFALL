@@ -537,6 +537,56 @@ for(const side of [-1,1]){
  const leg=creaturePart(new THREE.CapsuleGeometry(.12,.75,5,10),skin,side*.24,.65,0,1,1.25,1);leg.rotation.z=side*.08;creatureLegs.push(leg);
  creaturePart(new THREE.ConeGeometry(.045,.18,7),bone,side*.24,.18,.1);
 }
+// Mutant silhouette upgrade: layered anatomy, exposed ribs, spinal growths and hooked claws.
+const mutantFlesh=material(0x090b0d,.98,.02),mutantScar=material(0x3b2428,.92,0),mutantBone=material(0x77716b,.86,.02),mutantBlack=material(0x030405,.42,.08);
+// Narrow, elongated neck and a hunched shoulder mass make the creature read as a tall pursuer.
+creaturePart(new THREE.CapsuleGeometry(.16,.42,6,12),mutantFlesh,0,2.38,.015,.82,1.35,.8);
+creaturePart(new THREE.SphereGeometry(.34,16,12),skin,0,2.12,-.015,1.55,.72,.72);
+// Raised clavicles and asymmetric shoulder plates.
+for(const side of [-1,1]){
+ const plate=creaturePart(new THREE.SphereGeometry(.24,14,10),mutantFlesh,side*.52,2.12,-.015,1.18,.72,1.05);plate.rotation.z=side*-.2;
+ const spike=creaturePart(new THREE.ConeGeometry(.105,.48,7),mutantBone,side*.56,2.34,-.08,1,.9,1);spike.rotation.z=side*-.38;
+ const elbowSpike=creaturePart(new THREE.ConeGeometry(.065,.31,7),mutantBone,side*.83,1.25,-.04);elbowSpike.rotation.z=side*-.65;
+}
+// Five raised rib pairs catch the flashlight and give the torso a skeletal profile.
+for(let rib=0;rib<5;rib++){
+ const y=1.38+rib*.17,span=.27+rib*.025;
+ for(const side of [-1,1]){
+  const arc=creaturePart(new THREE.TorusGeometry(span,.027,6,18,Math.PI*.78),mutantBone,side*.055,y,.315,1,.72,1);
+  arc.rotation.z=side===1?Math.PI*.05:Math.PI*.95;arc.rotation.x=.05;
+ }
+}
+creaturePart(new THREE.BoxGeometry(.08,.72,.07),mutantScar,0,1.54,-.27);
+// Jagged vertebrae and dorsal spines down the back.
+for(let spine=0;spine<7;spine++){
+ const y=2.28-spine*.27,spike=creaturePart(new THREE.ConeGeometry(.075,.34+(spine%2)*.08,6),mutantBone,0,y,-.39);
+ spike.rotation.x=-Math.PI/2;spike.rotation.z=(spine%2?-.12:.12);
+}
+// Deep-set eye sockets, hot red pupils and a split jaw with uneven teeth.
+for(const side of [-1,1]){
+ const socket=creaturePart(new THREE.SphereGeometry(.115,12,10),mutantBlack,side*.145,2.83,.405,1.2,.72,.45);
+ const glow=creaturePart(new THREE.SphereGeometry(.055,12,10),eyeMat,side*.145,2.83,.448,1,.75,.55);
+ glow.material=eyeMat;glow.scale.set(.9,.68,.55);
+ const cheek=creaturePart(new THREE.ConeGeometry(.09,.28,7),mutantBone,side*.25,2.56,.36);cheek.rotation.z=side*-.45;
+}
+const jaw=creaturePart(new THREE.BoxGeometry(.34,.13,.16),mutantFlesh,0,2.49,.38,1,.72,1);jaw.rotation.x=-.12;
+for(let tooth=0;tooth<8;tooth++){
+ const x=(tooth-3.5)*.043;
+ const fang=creaturePart(new THREE.ConeGeometry(.022,.11+(tooth%3)*.025,5),mutantBone,x,2.53,.47);fang.rotation.x=Math.PI;
+}
+// Long hooked fingers and talons extend beyond the forearms.
+for(const side of [-1,1]){
+ for(let finger=0;finger<4;finger++){
+  const x=side*(.72+finger*.045),y=.62-finger*.035;
+  const knuckle=creaturePart(new THREE.SphereGeometry(.055,8,7),mutantFlesh,x,y,.13,1,.8,1.25);
+  const talon=creaturePart(new THREE.ConeGeometry(.035,.23,6),mutantBone,x+side*.025,y-.13,.2);talon.rotation.x=Math.PI*.82;talon.rotation.z=side*-.12;
+ }
+}
+// Torn tissue strips and scar ridges break up the smooth primitive surfaces.
+for(let mark=0;mark<6;mark++){
+ const side=mark%2?1:-1,y=1.2+Math.floor(mark/2)*.28;
+ const scar=creaturePart(new THREE.BoxGeometry(.025,.19,.018),mutantScar,side*(.22+Math.floor(mark/2)*.035),y,.385);scar.rotation.z=side*.28;
+}
 creature.position.set(0,0,-38);scene.add(creature);
 let creatureMode='waiting',creatureClock=0,lastScare=0,creatureSearchStage=0,creatureSearchTimer=0,noiseInvestigationTimer=0,creatureStaggerTimer=0;
 let creatureModeBeforeFreeze='hunting';
