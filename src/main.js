@@ -1012,8 +1012,8 @@ if(!mobileDevice){
  renderer.domElement.addEventListener('pointermove',e=>{if(!drag||!started)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.0032;pitch=THREE.MathUtils.clamp(pitch-dy*.0032,-1.2,1.2)});
 }else{
  let lookTouchId=null,lookX=0,lookY=0;
- renderer.domElement.addEventListener('touchstart',e=>{if(!started)return;for(const touch of e.changedTouches){if(touch.clientX>innerWidth*.42){lookTouchId=touch.identifier;lookX=touch.clientX;lookY=touch.clientY;break;}}},{passive:true});
- window.addEventListener('touchmove',e=>{if(lookTouchId===null||!started)return;for(const touch of e.changedTouches){if(touch.identifier===lookTouchId){const dx=touch.clientX-lookX,dy=touch.clientY-lookY;lookX=touch.clientX;lookY=touch.clientY;yaw-=dx*.004;pitch=THREE.MathUtils.clamp(pitch-dy*.004,-1.2,1.2);break;}}},{passive:true});
+ renderer.domElement.addEventListener('touchstart',e=>{if(!started)return;for(const touch of e.changedTouches){if(touch.clientX>innerWidth*.42){lookTouchId=touch.identifier;lookX=touch.clientX;lookY=touch.clientY;break;}}},{passive:false});
+ window.addEventListener('touchmove',e=>{if(lookTouchId===null||!started)return;e.preventDefault();for(const touch of e.changedTouches){if(touch.identifier===lookTouchId){const dx=touch.clientX-lookX,dy=touch.clientY-lookY;lookX=touch.clientX;lookY=touch.clientY;yaw-=dx*.004;pitch=THREE.MathUtils.clamp(pitch-dy*.004,-1.2,1.2);break;}}},{passive:false});
  const stopLook=e=>{for(const touch of e.changedTouches){if(touch.identifier===lookTouchId){lookTouchId=null;break;}}};
  window.addEventListener('touchend',stopLook,{passive:true});window.addEventListener('touchcancel',stopLook,{passive:true});
 }
