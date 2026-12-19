@@ -526,6 +526,16 @@ function startAudioLoop(key,volume=.12){
 function stopAudioLoop(key){
  const a=audioLoops.get(key);if(a){a.pause();a.currentTime=0;audioLoops.delete(key);}
 }
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){
+  audioLoops.forEach(a=>a.pause());
+  if(audioContext?.state==='running')audioContext.suspend().catch(()=>{});
+ }else{
+  if(audioContext?.state==='suspended')audioContext.resume().catch(()=>{});
+  audioLoops.forEach(a=>a.play().catch(()=>{}));
+ }
+});
+window.addEventListener('pagehide',()=>audioLoops.forEach(a=>a.pause()));
 function setAudioScene(sceneName){
  if(sceneName==='forest'){
   stopAudioLoop('fluorescent');stopAudioLoop('lowDrone');stopAudioLoop('radio');
