@@ -208,6 +208,7 @@ for(const x of [-.105,.105]){const e=new THREE.Mesh(new THREE.SphereGeometry(.05
 cornerStalker.visible=false;
 let cinemaActive=false,cinemaStartedAt=0,doorSoundPlayed=false;
 function playDoorSound(){
+ // Keep the full creak and impact sequence even if an external OGG fails.
  playSfx('doorCreakLong',.9);
  window.setTimeout(()=>playSfx('doorSlam1',.82),720);
 }
@@ -640,7 +641,9 @@ function updateAudioListener(){
 function startAudioLoop(key,volume=.12){
  const base=audioElement(key);if(!base||audioLoops.has(key))return;
  const a=base.cloneNode();a.loop=true;a.volume=THREE.MathUtils.clamp(volume,0,1);
- audioLoops.set(key,a);a.play().catch(error=>console.warn('[NIGHTFALL] Audio loop blocked:',key,error?.name||error));
+ audioLoops.set(key,a);
+ a.addEventListener('error',()=>console.warn('[NIGHTFALL] Ambient asset unavailable; procedural ambience remains active:',key),{once:true});
+ a.play().catch(error=>console.warn('[NIGHTFALL] Audio loop blocked:',key,error?.name||error));
 }
 function stopAudioLoop(key){
  const a=audioLoops.get(key);if(a){a.pause();a.currentTime=0;audioLoops.delete(key);}
@@ -674,7 +677,11 @@ function getFootstepSurface(){
 }
 function playFootstep(sprinting=false){
  const surface=getFootstepSurface(),variant=1+Math.floor(Math.random()*4);
- playSfx('step_'+surface+'_'+String(variant),sprinting?.46:.31,sprinting?1.12:1);
+ const key='step_'+surface+'_'+String(variant);
+ // A missing downloaded file must never silence movement: the Web Audio
+ // fallback is started immediately while the OGG request is attempted.
+ if(!audioFiles[key])audioFiles[key]='footsteps/step_'+surface+'_'+String(variant).padStart(2,'0')+'.ogg';
+ playSfx(key,sprinting?.46:.31,sprinting?1.12:1);
 }
 for(const surface of ['concrete','gravel','metal','wood','paper']){
  for(let i=1;i<=4;i++)audioFiles['step_'+surface+'_'+i]='footsteps/step_'+surface+'_'+String(i).padStart(2,'0')+'.ogg';
