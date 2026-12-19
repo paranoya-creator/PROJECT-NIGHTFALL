@@ -648,9 +648,11 @@ function playProceduralSfx(key,volume=.5,rate=1){
   noise(metal?.12:.075,metal?'highpass':'lowpass',metal?1700:gravel?850:paper?2400:650);
   tone(metal?185:gravel?92:paper?260:72,.095,metal?'triangle':'sine',metal?78:42);
  }else if(key.toLowerCase().includes('doorcreak')){
-  noise(.48,'bandpass',540);tone(175,.5,'sawtooth',92);
+  noise(.72,'bandpass',420);tone(210,.68,'sawtooth',64);tone(430,.54,'triangle',118);
  }else if(key.toLowerCase().includes('doorslam')||key==='lowHit'){
-  noise(.24,'lowpass',430);tone(68,.24,'sine',34);
+  noise(.32,'lowpass',390);tone(58,.3,'sine',28);tone(920,.075,'triangle',180);
+ }else if(key==='lightSwitch'){
+  noise(.035,'highpass',2850);tone(1750,.035,'square',760);tone(430,.085,'triangle',175);
  }else if(key==='growl'||key==='heavyStep'||key==='breath1'||key==='breath2'){
   noise(.55,'lowpass',key==='growl'?260:520);tone(key==='growl'?58:82,.52,'sawtooth',key==='growl'?34:48);
  }else if(key==='knock'||key==='latch'||key==='metalClank'||key==='lockRattle'){
@@ -1484,4 +1486,4 @@ if(new URLSearchParams(location.search).has('qa')){
   testDoor:()=>playDoorSound()
  };
 }
-addEventListener('resize',()=>{updateOrientationGuard();camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?1.15:1.6))});
+addEventListener('resize',()=>{updateOrientationGuard();camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?.9:1.5))});
