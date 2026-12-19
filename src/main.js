@@ -11,7 +11,7 @@ function saveGameSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x080a0d);scene.fog=new THREE.FogExp2(0x080a0d,.012);
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.08,100);camera.position.set(0,1.68,8);
 // Platform mode follows the actual primary input, not viewport width: a narrow desktop window must keep mouse/keyboard controls.
-const mobileDevice=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&matchMedia('(hover:none)').matches);const renderer=new THREE.WebGLRenderer({antialias:!mobileDevice,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?.82:1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!mobileDevice;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.48;renderer.outputColorSpace=THREE.SRGBColorSpace;app.prepend(renderer.domElement);
+const mobileDevice=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&matchMedia('(hover:none)').matches);const renderer=new THREE.WebGLRenderer({antialias:!mobileDevice,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?.78:1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!mobileDevice;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.48;renderer.outputColorSpace=THREE.SRGBColorSpace;app.prepend(renderer.domElement);
 let webglContextLost=false;
 renderer.domElement.addEventListener('webglcontextlost',event=>{
  event.preventDefault();webglContextLost=true;
@@ -20,7 +20,7 @@ renderer.domElement.addEventListener('webglcontextlost',event=>{
 renderer.domElement.addEventListener('webglcontextrestored',()=>{
  webglContextLost=false;
  renderer.setSize(innerWidth,innerHeight);
- renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?.9:1.5));
+ renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?mobileQualityScale:1.5));
  console.info('[NIGHTFALL] WebGL context restored.');
 });
 scene.add(new THREE.HemisphereLight(0xc8d7e4,0x45494b,mobileDevice?1.18:.92));const facilityKeyLight=new THREE.DirectionalLight(0xb2c0cc,mobileDevice?1.02:.82);facilityKeyLight.position.set(-4,8,5);facilityKeyLight.castShadow=true;facilityKeyLight.shadow.mapSize.set(mobileDevice?512:1536,mobileDevice?512:1536);scene.add(facilityKeyLight);
@@ -575,14 +575,14 @@ function moveCreatureToward(x,z,speed,dt){
  return distanceToTarget<.16;
 }
 const scare=document.createElement('div');scare.id='nightfall-scare';scare.innerHTML='<div class="scare-creature"><i></i><i></i><b></b></div><strong>IT FOUND YOU</strong><small>KEEP MOVING</small>';
-Object.assign(scare.style,{position:'fixed',inset:'0',zIndex:'26',display:'none',alignItems:'center',justifyContent:'center',flexDirection:'column',gap:'12px',background:'radial-gradient(ellipse at center,#5a1118f2 0%,#080205 72%)',color:'#fff',font:'800 clamp(38px,10vw,90px) Barlow Condensed,sans-serif',letterSpacing:'5px',textShadow:'0 0 25px #ff001e',pointerEvents:'none'});
+Object.assign(scare.style,{position:'fixed',inset:'0',zIndex:'42',display:'none',alignItems:'center',justifyContent:'center',flexDirection:'column',gap:'12px',background:'radial-gradient(ellipse at center,#5a1118f2 0%,#080205 72%)',color:'#fff',font:'800 clamp(38px,10vw,90px) Barlow Condensed,sans-serif',letterSpacing:'5px',textShadow:'0 0 25px #ff001e',pointerEvents:'none'});
 scare.querySelector('small').style.cssText='font:10px IBM Plex Mono,monospace;letter-spacing:4px;margin-top:8px';
 scare.querySelector('.scare-creature').style.cssText='position:relative;width:min(42vw,220px);height:min(42vw,220px);border-radius:48% 48% 38% 38%;background:radial-gradient(ellipse at 50% 32%,#343034 0 24%,#09090c 68%);box-shadow:0 0 45px #a20d1c,0 0 110px #5c0714;transform:scale(.3) rotate(-8deg);opacity:0';
 scare.querySelectorAll('.scare-creature i').forEach((eye,i)=>{eye.style.cssText='position:absolute;top:39%;left:'+(i?'62%':'26%')+';width:14%;height:7%;border-radius:50%;background:#ff1c2f;box-shadow:0 0 12px 6px #f00,0 0 35px 14px #b00018';});
 scare.querySelector('.scare-creature b').style.cssText='position:absolute;left:34%;top:61%;width:32%;height:13%;border-radius:0 0 50% 50%;background:repeating-linear-gradient(90deg,#d4c9bd 0 5px,#191417 5px 9px);';
 document.body.appendChild(scare);
 let scareHideTimer=0;
-function playCreatureScreamer(){clearTimeout(scareHideTimer);scare.style.display='flex';scare.classList.remove('show');void scare.offsetWidth;scare.classList.add('show');playSfx('sting',.92);playSfx('growl',.88);scareHideTimer=window.setTimeout(()=>{scare.style.display='none';scare.classList.remove('show');},1050);}
+function playCreatureScreamer(){clearTimeout(scareHideTimer);scare.style.display='flex';scare.classList.remove('show');void scare.offsetWidth;scare.classList.add('show');playSfx('reverse',.72);playSfx('sting',1);playSfx('growl',.95);playSfx('lowHit',.72);scareHideTimer=window.setTimeout(()=>{scare.style.display='none';scare.classList.remove('show');},1480);}
 document.body.appendChild(scare);
 
 /* NIGHTFALL AUDIO ENGINE — CC0 OGG library with safe procedural fallbacks. */
@@ -1294,7 +1294,7 @@ document.querySelector('#start').addEventListener('click',()=>{requestLandscapeM
  document.querySelector('#opening-cinematic').classList.remove('play');
 });
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&started){yaw-=e.movementX*.0022*gameSettings.sensitivity;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0022*gameSettings.sensitivity,-1.2,1.2)}});
-let previous=performance.now(),qualityWindowStart=previous,qualityFrameCount=0,mobileQualityScale=Math.min(devicePixelRatio,.9);function animate(t){requestAnimationFrame(animate);if(document.hidden){previous=t;return;}characterMixers.forEach(mixer=>mixer.update(Math.min((t-previous)/1000,.04)));const dt=Math.min((t-previous)/1000,.04);previous=t;
+let previous=performance.now(),qualityWindowStart=previous,qualityFrameCount=0,mobileQualityScale=Math.min(devicePixelRatio,.78);let lastMobileRender=0;function animate(t){requestAnimationFrame(animate);if(document.hidden){previous=t;return;}characterMixers.forEach(mixer=>mixer.update(Math.min((t-previous)/1000,.04)));const dt=Math.min((t-previous)/1000,.04);previous=t;
 if(mobileDevice){
  qualityFrameCount++;
  if(t-qualityWindowStart>=2200){
@@ -1444,8 +1444,8 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.si
  if(gaitSpeed){const gaitPhase=creatureClock*gaitSpeed;if(Math.floor(creatureClock*1.35)!==Math.floor((creatureClock-dt)*1.35)){if(distance<28)playSpatialSfx('heavyStep',creature.position,THREE.MathUtils.clamp(1-distance/34,.12,.62),creatureMode==='hunting'?1.12:1);if(distance<15&&Math.random()<.28)playSpatialSfx('growl',creature.position,THREE.MathUtils.clamp(.58-distance/30,.12,.42));}creature.position.y=Math.sin(gaitPhase*2)*.035;limbs.forEach((limb,i)=>{limb.rotation.x=Math.sin(gaitPhase+i*Math.PI)*.28;limb.rotation.z=(i===0?-.18:.18)+Math.sin(gaitPhase+i*Math.PI)*.08;});creatureLegs.forEach((leg,i)=>{leg.rotation.x=Math.sin(gaitPhase+i*Math.PI)*.34;leg.rotation.z=(i===0?-.08:.08);});}
  else {limbs.forEach((limb,i)=>{limb.rotation.x=0;limb.rotation.z=i===0?-.18:.18;});creatureLegs.forEach((leg,i)=>{leg.rotation.x=0;leg.rotation.z=i===0?-.08:.08;});}
  if(grabActive){const gp=(performance.now()-grabStartedAt)/1000;creature.rotation.y=Math.atan2(camera.position.x-creature.position.x,camera.position.z-creature.position.z);creature.rotation.z=Math.sin(gp*13)*.045;limbs[0].rotation.x=-1.05+Math.sin(gp*15)*.18;limbs[1].rotation.x=-1.05-Math.sin(gp*15)*.18;limbs[0].rotation.z=-.78;limbs[1].rotation.z=.78;creatureLegs.forEach((leg,i)=>{leg.rotation.x=.72+Math.sin(gp*12+i*Math.PI)*.16;});creature.position.y=Math.abs(Math.sin(gp*12))*.055;}
- if(!playerHidden&&!grabActive&&!playerDowned&&creatureMode!=='cutscene'&&distance<1.65&&t-lastScare>5000){
-  lastScare=t;playSfx('sting',.72);playSfx('heartbeat',.7);beginCreatureGrab();
+ if(!playerHidden&&!grabActive&&!playerDowned&&creatureMode!=='cutscene'&&distance<2.05&&t-lastScare>6500){
+  lastScare=t;playSfx('sting',.82);playSfx('heartbeat',.78);beginCreatureGrab();
  }
  camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;camera.rotation.z=grabActive?Math.sin(t*.035)*.045:0;let f=(playerHidden||grabActive||playerDowned||medicalOperationActive)?0:(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-jy,s=(playerHidden||grabActive||playerDowned||medicalOperationActive)?0:(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx;if(mikhailScenePlayed&&!mikhailDead){f=0;s=0;yaw=0;pitch=0}let l=Math.hypot(f,s)||1;f/=l;s/=l;const wantsSprint=injuryLevel==='none'&&(!!(keys.ShiftLeft||keys.ShiftRight)||mobileSprint)&&stamina>1&&Math.abs(f)+Math.abs(s)>.08;if(wantsSprint)stamina=Math.max(0,stamina-dt*22);else stamina=Math.min(100,stamina+dt*13);const sprintNow=wantsSprint;document.querySelector('#stamina-fill').style.width=stamina+'%';document.querySelector('#stamina-value').textContent=Math.ceil(stamina)+'%';document.querySelector('#stamina-fill-mobile').style.width=stamina+'%';document.querySelector('#stamina-value-mobile').textContent=Math.ceil(stamina);const speed=injuryLevel==='severe'?1.15:injuryLevel==='medium'?1.75:injuryLevel==='light'?2.2:(sprintNow?4.2:2.6);if((Math.abs(f)+Math.abs(s))>.08){
    playerFootstepTimer-=dt;
@@ -1478,7 +1478,7 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){mikhail.position.y=Math.si
  flashlightProp.position.x=.34+Math.sin(t*.009)*.018*moving;
  flashlightProp.position.y=-.29+Math.abs(Math.sin(t*.012))*.018*moving;
  flashlightProp.rotation.z=-.12+Math.sin(t*.009)*.025*moving;
- camera.position.y=1.68+Math.sin(t*.008)*.012*moving+(grabActive?Math.sin(t*.045)*.045:0)}if(!webglContextLost)renderer.render(scene,camera)}requestAnimationFrame(animate);
+ camera.position.y=1.68+Math.sin(t*.008)*.012*moving+(grabActive?Math.sin(t*.045)*.045:0)}if(!webglContextLost&&(!mobileDevice||t-lastMobileRender>=25)){renderer.render(scene,camera);lastMobileRender=t}}requestAnimationFrame(animate);
 if(new URLSearchParams(location.search).has('qa')){
  window.__NIGHTFALL_QA__={
   snapshot:()=>({started,cinemaActive,position:{x:camera.position.x,y:camera.position.y,z:camera.position.z},yaw,pitch,joystick:{x:jx,y:jy},flashlight:flashlight.visible,sprinting:mobileSprint,audioContext:audioContext?.state||'unavailable',models:{...characterAssetState}}),
