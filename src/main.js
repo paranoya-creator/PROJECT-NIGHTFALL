@@ -622,8 +622,6 @@ function playFootstep(sprinting=false){
 for(const surface of ['concrete','gravel','metal','wood','paper']){
  for(let i=1;i<=4;i++)audioFiles['step_'+surface+'_'+i]='footsteps/step_'+surface+'_'+String(i).padStart(2,'0')+'.ogg';
 }
-// Supplied MP3 sample: use it for the concrete surface until the remaining surfaces are supplied.
-for(let i=1;i<=4;i++)audioFiles['step_concrete_'+i]='../footsteps/concrete/step_concrete_01.mp3';
 function startSoundscape(){
  if(audioContext)return;
  const AudioCtx=window.AudioContext||window.webkitAudioContext;
