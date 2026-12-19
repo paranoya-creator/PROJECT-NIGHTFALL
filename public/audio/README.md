@@ -1,13 +1,23 @@
 # PROJECT NIGHTFALL audio assets
 
-The game audio engine loads OGG files from `/audio/OGG/`.
+The runtime loads licensed OGG files from `public/audio/OGG/` and keeps procedural fallbacks when a file is missing.
 
-Install the supplied `PROJECT_NIGHTFALL_AUDIO_ASSETS.zip` by extracting it at the repository root. The archive already contains the `public/audio/OGG/` directory, so the resulting paths must look like:
+## Verified source pack
 
+The conversation upload `LoFi_Horror_SFX_ALL_OGG.zip` contains 70 OGG files under `OGG/`:
+- 8 ambience loops
+- 14 object and door effects
+- 8 creature/presence sounds
+- 10 stingers
+- 10 UI sounds
+- 20 footsteps across concrete, gravel, metal, wood and paper
+
+The pack was checked as CC0 1.0 and is suitable for commercial use. The expected in-repository paths are:
 - `public/audio/OGG/ambience/amb_fluorescent_hum_loop.ogg`
 - `public/audio/OGG/footsteps/step_concrete_01.ogg`
+- `public/audio/OGG/objects/door_creak_slow_01.ogg`
 - `public/audio/OGG/presence/creature_growl_low.ogg`
 
-The pack is CC0 1.0. Two ambience files in the original upload failed ZIP integrity checks and were intentionally excluded; the game uses the remaining valid assets and does not request those damaged files.
+**Integration status:** the source archive is verified, but the OGG binaries are not yet committed under `public/audio/OGG/`. Until then, the game uses procedural fallback sounds. Do not mark the recorded-audio integration complete until asset validation reports that all referenced files exist.
 
 Do not rename the OGG folders or files: `src/main.js` references their exact paths.
