@@ -14,7 +14,7 @@ for(const surface of ['concrete','gravel','metal','wood','paper']){
 }
 const missingAudio=[...required].filter(file=>!fs.existsSync(path.join('public/audio/OGG',file)));
 if(missingAudio.length){
-  console.warn(`Optional OGG library unavailable (${missingAudio.length} files); procedural audio fallback will be used.`);
+  throw new Error(`Required OGG audio assets are missing (${missingAudio.length}): ${missingAudio.join(', ')}`);
 }else{
   console.log(`Audio validation passed: ${required.size} referenced OGG assets exist.`);
 }
@@ -25,7 +25,7 @@ const models=[
 ];
 for(const [kind,file] of models){
   if(!fs.existsSync(file)){
-    console.warn(`NPC model not packaged yet: ${file}`);
+    console.warn(`[NIGHTFALL] NPC GLB is still not integrated: ${file}`);
     continue;
   }
   const bytes=fs.readFileSync(file);
