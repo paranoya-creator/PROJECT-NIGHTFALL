@@ -3,10 +3,15 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import './style.css';
 
 const app=document.querySelector('#app');
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x080a0d);scene.fog=new THREE.FogExp2(0x080a0d,.024);
+const SETTINGS_KEY='nightfall.settings.v1';
+const defaultSettings={sensitivity:1.5,master:.85,sfx:.9,ambience:.72};
+let gameSettings={...defaultSettings};
+try{const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null');if(saved&&typeof saved==='object')gameSettings={...defaultSettings,...Object.fromEntries(Object.entries(saved).filter(([k,v])=>k in defaultSettings&&Number.isFinite(v))) };}catch{}
+function saveGameSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(gameSettings));}catch{}}
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x080a0d);scene.fog=new THREE.FogExp2(0x080a0d,.012);
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.08,100);camera.position.set(0,1.68,8);
 // Platform mode follows the actual primary input, not viewport width: a narrow desktop window must keep mouse/keyboard controls.
-const mobileDevice=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&matchMedia('(hover:none)').matches);const renderer=new THREE.WebGLRenderer({antialias:!mobileDevice,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?1.15:1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!mobileDevice;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.outputColorSpace=THREE.SRGBColorSpace;app.prepend(renderer.domElement);
+const mobileDevice=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&matchMedia('(hover:none)').matches);const renderer=new THREE.WebGLRenderer({antialias:!mobileDevice,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?.9:1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!mobileDevice;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;renderer.outputColorSpace=THREE.SRGBColorSpace;app.prepend(renderer.domElement);
 let webglContextLost=false;
 renderer.domElement.addEventListener('webglcontextlost',event=>{
  event.preventDefault();webglContextLost=true;
@@ -15,11 +20,11 @@ renderer.domElement.addEventListener('webglcontextlost',event=>{
 renderer.domElement.addEventListener('webglcontextrestored',()=>{
  webglContextLost=false;
  renderer.setSize(innerWidth,innerHeight);
- renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?1.15:1.6));
+ renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?.9:1.5));
  console.info('[NIGHTFALL] WebGL context restored.');
 });
-scene.add(new THREE.HemisphereLight(0x9eabb8,0x242729,mobileDevice?.62:.48));const facilityKeyLight=new THREE.DirectionalLight(0x9ba9b5,mobileDevice?.72:.52);facilityKeyLight.position.set(-4,8,5);facilityKeyLight.castShadow=true;facilityKeyLight.shadow.mapSize.set(mobileDevice?512:1536,mobileDevice?512:1536);scene.add(facilityKeyLight);
-const flashlight=new THREE.SpotLight(0xe4edff,95,24,Math.PI/7,.55,1.25);camera.add(flashlight);flashlight.target.position.set(0,0,-1);camera.add(flashlight.target);scene.add(camera);
+scene.add(new THREE.HemisphereLight(0xb9c7d2,0x35383a,mobileDevice?.92:.72));const facilityKeyLight=new THREE.DirectionalLight(0xb2c0cc,mobileDevice?.88:.68);facilityKeyLight.position.set(-4,8,5);facilityKeyLight.castShadow=true;facilityKeyLight.shadow.mapSize.set(mobileDevice?512:1536,mobileDevice?512:1536);scene.add(facilityKeyLight);
+const flashlight=new THREE.SpotLight(0xeaf2ff,185,34,Math.PI/4.5,.62,1.15);camera.add(flashlight);flashlight.target.position.set(0,0,-1);camera.add(flashlight.target);const flashlightFill=new THREE.PointLight(0xdce9ff,1.65,8,1.8);flashlightFill.position.set(0,-.08,-.32);camera.add(flashlightFill);scene.add(camera);
 const material=(c,r=.85,m=.05)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 
 const concrete=material(0x34383b),floor=material(0x242729),metal=material(0x555b5e,.45,.65),red=material(0x6f171d,.5,.2),dark=material(0x111416);
@@ -169,8 +174,36 @@ function showMenuNotice(message){
  const node=document.querySelector('#menu-notice');
  if(node)node.textContent=message;
 }
+const settingsPanel=document.createElement('section');
+settingsPanel.id='nightfall-settings';
+settingsPanel.innerHTML='<div class="settings-card"><header><div><small>PROJECT NIGHTFALL</small><h2>НАСТРОЙКИ</h2></div><button type="button" class="settings-close" aria-label="Закрыть">×</button></header><label>ЧУВСТВИТЕЛЬНОСТЬ КАМЕРЫ <output id="setting-sensitivity-value"></output><input id="setting-sensitivity" type="range" min="0.6" max="2.4" step="0.05"></label><label>ОБЩАЯ ГРОМКОСТЬ <output id="setting-master-value"></output><input id="setting-master" type="range" min="0" max="1" step="0.05"></label><label>ЗВУКИ И ЭФФЕКТЫ <output id="setting-sfx-value"></output><input id="setting-sfx" type="range" min="0" max="1" step="0.05"></label><label>АТМОСФЕРА И МУЗЫКА <output id="setting-ambience-value"></output><input id="setting-ambience" type="range" min="0" max="1" step="0.05"></label><p>Настройки сохраняются на этом устройстве.</p><button type="button" class="settings-reset">СБРОСИТЬ</button></div>';
+Object.assign(settingsPanel.style,{position:'fixed',inset:'0',zIndex:'90',display:'none',alignItems:'center',justifyContent:'center',padding:'18px',background:'#020407ed',color:'#f0efeb',font:'10px IBM Plex Mono,monospace'});
+settingsPanel.querySelector('.settings-card').style.cssText='width:min(440px,100%);padding:24px;background:linear-gradient(145deg,#172024,#080c10);border:1px solid #788487;box-shadow:0 20px 70px #000;display:flex;flex-direction:column;gap:17px';
+settingsPanel.querySelector('header').style.cssText='display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #566166;padding-bottom:12px';
+settingsPanel.querySelector('header small').style.cssText='color:#bd555c;letter-spacing:2px;font-size:8px';
+settingsPanel.querySelector('h2').style.cssText='font:800 30px Barlow Condensed,sans-serif;letter-spacing:3px;margin:6px 0 0';
+settingsPanel.querySelector('.settings-close').style.cssText='width:42px;height:42px;padding:0;background:#11191d;border:1px solid #657074;font-size:25px';
+settingsPanel.querySelectorAll('label').forEach(label=>{label.style.cssText='display:grid;grid-template-columns:1fr auto;gap:9px;color:#d9ddda;letter-spacing:1px;font-size:9px';const input=label.querySelector('input');input.style.cssText='grid-column:1/-1;width:100%;accent-color:#b83b45;touch-action:pan-y';});
+settingsPanel.querySelectorAll('output').forEach(output=>output.style.cssText='color:#d77b80;font-weight:bold');
+settingsPanel.querySelector('p').style.cssText='color:#929b9d;font-size:8px;line-height:1.6;margin:0';
+settingsPanel.querySelector('.settings-reset').style.cssText='padding:12px;background:#20282b;border:1px solid #667276;color:#fff;font:10px IBM Plex Mono,monospace;letter-spacing:2px';
+document.body.appendChild(settingsPanel);
+const gameSettingsButton=document.createElement('button');gameSettingsButton.id='game-settings-button';gameSettingsButton.type='button';gameSettingsButton.textContent='⚙';gameSettingsButton.setAttribute('aria-label','Открыть настройки');
+Object.assign(gameSettingsButton.style,{position:'fixed',zIndex:'16',top:'max(12px,env(safe-area-inset-top))',right:'14px',width:'46px',height:'46px',padding:'0',display:'none',background:'#080d10dd',border:'1px solid #aeb8bb88',borderRadius:'50%',font:'22px sans-serif',touchAction:'manipulation'});
+document.body.appendChild(gameSettingsButton);
+function refreshSettingsUI(){for(const key of ['sensitivity','master','sfx','ambience']){const input=settingsPanel.querySelector('#setting-'+key),output=settingsPanel.querySelector('#setting-'+key+'-value');input.value=gameSettings[key];output.textContent=key==='sensitivity'?gameSettings[key].toFixed(2)+'×':Math.round(gameSettings[key]*100)+'%';}}
+function applyAudioSettings(){if(audioMasterGain&&audioContext)audioMasterGain.gain.setTargetAtTime(gameSettings.master,audioContext.currentTime,.08);if(ambientGain&&audioContext)ambientGain.gain.setTargetAtTime(.13*gameSettings.ambience,audioContext.currentTime,.08);for(const [key,a] of audioLoops){const base=audioLoopBaseVolumes.get(key)??.1;a.volume=THREE.MathUtils.clamp(base*gameSettings.master*gameSettings.ambience,0,1);}}
+function openGameSettings(){refreshSettingsUI();settingsPanel.style.display='flex';playSfx('menuOpen',.22);}
+function closeGameSettings(){settingsPanel.style.display='none';playSfx('menuClose',.2);}
+for(const key of ['sensitivity','master','sfx','ambience'])settingsPanel.querySelector('#setting-'+key).addEventListener('input',event=>{gameSettings[key]=Number(event.currentTarget.value);saveGameSettings();refreshSettingsUI();applyAudioSettings();});
+settingsPanel.querySelector('.settings-close').addEventListener('click',closeGameSettings);
+settingsPanel.querySelector('.settings-reset').addEventListener('click',()=>{gameSettings={...defaultSettings};saveGameSettings();refreshSettingsUI();applyAudioSettings();playSfx('confirm',.28);});
+settingsPanel.addEventListener('pointerdown',event=>{if(event.target===settingsPanel)closeGameSettings();});
+gameSettingsButton.addEventListener('click',openGameSettings);
+refreshSettingsUI();
 document.querySelectorAll('[data-menu]').forEach(button=>button.addEventListener('click',()=>{
- const labels={shop:'МАГАЗИН БУДЕТ ДОБАВЛЕН ПОСЛЕ ОСНОВНЫХ МЕХАНИК.',upgrades:'СИСТЕМА УЛУЧШЕНИЙ ЕЩЁ НЕ ПОДКЛЮЧЕНА.',inventory:'ИНВЕНТАРЬ ОТКРОЕТСЯ В ИГРЕ.',settings:'НАСТРОЙКИ ИГРЫ БУДУТ ДОСТУПНЫ ОТДЕЛЬНО.'};
+ if(button.dataset.menu==='settings'){openGameSettings();return;}
+ const labels={shop:'МАГАЗИН БУДЕТ ДОБАВЛЕН ПОСЛЕ ОСНОВНЫХ МЕХАНИК.',upgrades:'СИСТЕМА УЛУЧШЕНИЙ ЕЩЁ НЕ ПОДКЛЮЧЕНА.',inventory:'ИНВЕНТАРЬ ОТКРОЕТСЯ В ИГРЕ.'};
  showMenuNotice(labels[button.dataset.menu]||'РАЗДЕЛ ПОКА НЕДОСТУПЕН.');
 }));
 document.querySelector('#chat-open')?.addEventListener('click',()=>showMenuNotice('ЧАТ ЛОББИ ПОКА НЕ ПОДКЛЮЧЁН.'));
@@ -244,7 +277,7 @@ const fixtureHousingMat=material(0x303638,.48,.62);
 for(let i=0;i<6;i++){
  const z=4-i*10.2;
  const warm=i%3===1;
- const tint=warm?0xc7b99b:0x9fb7c8;
+ const tint=warm?0xe2c99e:0xc2d8e8;
  const panelMat=new THREE.MeshStandardMaterial({
   color:0x8d999b,roughness:.38,metalness:.22,
   emissive:warm?0x5b4630:0x344c5b,emissiveIntensity:.42
@@ -254,15 +287,15 @@ for(let i=0;i<6;i++){
  const panel=new THREE.Mesh(new THREE.BoxGeometry(.72,.025,.91),panelMat);
  panel.position.set(0,3.535,z);scene.add(panel);
  if(!mobileDevice||i%2===0){
-  const light=new THREE.SpotLight(tint,mobileDevice?3.1:2.35,16,Math.PI/3.2,.58,1.35);
+  const light=new THREE.SpotLight(tint,mobileDevice?6.4:4.6,22,Math.PI/2.9,.62,1.25);
   light.position.set(0,3.48,z);
   light.target.position.set(0,.15,z-.8);
   scene.add(light,light.target);
-  corridorFixtures.push({light,panelMat,base:mobileDevice?3.1:2.35,phase:i*1.73});
+  const fill=new THREE.PointLight(tint,mobileDevice?2.1:1.45,12,1.7);fill.position.set(0,2.72,z);scene.add(fill);corridorFixtures.push({light,fill,panelMat,base:mobileDevice?6.4:4.6,phase:i*1.73});
  }
 }
 // One inexpensive point cloud gives the flashlight and ceiling lights visible dust.
-const dustCount=mobileDevice?110:210;
+const dustCount=mobileDevice?64:210;
 const dustPositions=new Float32Array(dustCount*3);
 const dustVelocity=new Float32Array(dustCount);
 for(let i=0;i<dustCount;i++){
@@ -541,15 +574,22 @@ function moveCreatureToward(x,z,speed,dt){
  creature.rotation.y=Math.atan2(dx,dz);
  return distanceToTarget<.16;
 }
-const scare=document.createElement('div');scare.id='nightfall-scare';scare.innerHTML='<div>IT FOUND YOU</div><small>KEEP MOVING</small>';
-Object.assign(scare.style,{position:'fixed',inset:'0',zIndex:'8',display:'none',alignItems:'center',justifyContent:'center',flexDirection:'column',background:'#65050bd9',color:'#fff',font:'800 clamp(38px,10vw,90px) Barlow Condensed, sans-serif',letterSpacing:'5px',textShadow:'0 0 25px #ff001e',pointerEvents:'none'});
-scare.querySelector('small').style.cssText='font:10px IBM Plex Mono,monospace;letter-spacing:4px;margin-top:18px';
+const scare=document.createElement('div');scare.id='nightfall-scare';scare.innerHTML='<div class="scare-creature"><i></i><i></i><b></b></div><strong>IT FOUND YOU</strong><small>KEEP MOVING</small>';
+Object.assign(scare.style,{position:'fixed',inset:'0',zIndex:'26',display:'none',alignItems:'center',justifyContent:'center',flexDirection:'column',gap:'12px',background:'radial-gradient(ellipse at center,#5a1118f2 0%,#080205 72%)',color:'#fff',font:'800 clamp(38px,10vw,90px) Barlow Condensed,sans-serif',letterSpacing:'5px',textShadow:'0 0 25px #ff001e',pointerEvents:'none'});
+scare.querySelector('small').style.cssText='font:10px IBM Plex Mono,monospace;letter-spacing:4px;margin-top:8px';
+scare.querySelector('.scare-creature').style.cssText='position:relative;width:min(42vw,220px);height:min(42vw,220px);border-radius:48% 48% 38% 38%;background:radial-gradient(ellipse at 50% 32%,#343034 0 24%,#09090c 68%);box-shadow:0 0 45px #a20d1c,0 0 110px #5c0714;transform:scale(.3) rotate(-8deg);opacity:0';
+scare.querySelectorAll('.scare-creature i').forEach((eye,i)=>{eye.style.cssText='position:absolute;top:39%;left:'+(i?'62%':'26%')+';width:14%;height:7%;border-radius:50%;background:#ff1c2f;box-shadow:0 0 12px 6px #f00,0 0 35px 14px #b00018';});
+scare.querySelector('.scare-creature b').style.cssText='position:absolute;left:34%;top:61%;width:32%;height:13%;border-radius:0 0 50% 50%;background:repeating-linear-gradient(90deg,#d4c9bd 0 5px,#191417 5px 9px);';
+document.body.appendChild(scare);
+let scareHideTimer=0;
+function playCreatureScreamer(){clearTimeout(scareHideTimer);scare.style.display='flex';scare.classList.remove('show');void scare.offsetWidth;scare.classList.add('show');playSfx('sting',.92);playSfx('growl',.88);scareHideTimer=window.setTimeout(()=>{scare.style.display='none';scare.classList.remove('show');},1050);}
 document.body.appendChild(scare);
 
 /* NIGHTFALL AUDIO ENGINE — CC0 OGG library with safe procedural fallbacks. */
-let audioContext=null,ambientGain=null,heartbeatTimer=0,playerFootstepTimer=0;
+let audioContext=null,ambientGain=null,audioMasterGain=null,audioLoopBaseVolumes=new Map(),heartbeatTimer=0,playerFootstepTimer=0;
 const AUDIO_ROOT=`${import.meta.env.BASE_URL}audio/OGG/`;
 const audioFiles={
+ windNight:'ambience/amb_wind_night_loop.ogg',distantRumble:'ambience/amb_distant_rumble_loop.ogg',lightSwitch:'objects/light_switch_click.ogg',
  crickets:'ambience/amb_crickets_loop.ogg',
  fluorescent:'ambience/amb_fluorescent_hum_loop.ogg',lowDrone:'ambience/amb_low_drone_loop.ogg',
  radio:'ambience/amb_radio_static_loop.ogg',
@@ -620,6 +660,7 @@ function playProceduralSfx(key,volume=.5,rate=1){
  }
 }
 function playSfx(key,volume=.55,rate=1){
+ volume*=gameSettings.master*gameSettings.sfx;if(volume<=.001)return;
  const base=audioElement(key);
  if(!base){playProceduralSfx(key,volume,rate);return;}
  try{
@@ -628,6 +669,7 @@ function playSfx(key,volume=.55,rate=1){
  }catch{playProceduralSfx(key,volume,rate);}
 }
 function playSpatialSfx(key,worldPosition,volume=.6,rate=1){
+ volume*=gameSettings.master*gameSettings.sfx;if(volume<=.001)return;
  const base=audioElement(key);
  // Missing spatial OGG must fall back to the same procedural cue as ordinary SFX.
  if(!base){playProceduralSfx(key,volume,rate);return;}
@@ -654,7 +696,8 @@ function updateAudioListener(){
 }
 function startAudioLoop(key,volume=.12){
  const base=audioElement(key);if(!base||audioLoops.has(key))return;
- const a=base.cloneNode();a.loop=true;a.volume=THREE.MathUtils.clamp(volume,0,1);
+ audioLoopBaseVolumes.set(key,volume);
+ const a=base.cloneNode();a.loop=true;a.volume=THREE.MathUtils.clamp(volume*gameSettings.master*gameSettings.ambience,0,1);
  audioLoops.set(key,a);
  a.addEventListener('error',()=>console.warn('[NIGHTFALL] Ambient asset unavailable; procedural ambience remains active:',key),{once:true});
  a.play().catch(error=>console.warn('[NIGHTFALL] Audio loop blocked:',key,error?.name||error));
@@ -674,11 +717,11 @@ document.addEventListener('visibilitychange',()=>{
 window.addEventListener('pagehide',()=>audioLoops.forEach(a=>a.pause()));
 function setAudioScene(sceneName){
  if(sceneName==='forest'){
-  stopAudioLoop('fluorescent');stopAudioLoop('lowDrone');stopAudioLoop('radio');
-  startAudioLoop('crickets',.16);startAudioLoop('cello',.08);
+  stopAudioLoop('fluorescent');stopAudioLoop('lowDrone');stopAudioLoop('radio');stopAudioLoop('distantRumble');
+  startAudioLoop('windNight',.16);startAudioLoop('crickets',.16);startAudioLoop('cello',.08);
  }else{
-  stopAudioLoop('crickets');stopAudioLoop('cello');
-  startAudioLoop('fluorescent',.12);startAudioLoop('lowDrone',.16);startAudioLoop('radio',.055);
+  stopAudioLoop('windNight');stopAudioLoop('crickets');stopAudioLoop('cello');
+  startAudioLoop('fluorescent',.18);startAudioLoop('lowDrone',.19);startAudioLoop('radio',.045);startAudioLoop('distantRumble',.1);
  }
 }
 function getFootstepSurface(){
@@ -706,8 +749,8 @@ function startSoundscape(){
  if(!AudioCtx)return;
  audioContext=new AudioCtx();
  setAudioScene('forest');
- const master=audioContext.createGain();master.gain.value=.34;master.connect(audioContext.destination);
- ambientGain=audioContext.createGain();ambientGain.gain.value=.13;ambientGain.connect(master);
+ const master=audioContext.createGain();master.gain.value=gameSettings.master;master.connect(audioContext.destination);audioMasterGain=master;
+ ambientGain=audioContext.createGain();ambientGain.gain.value=.13*gameSettings.ambience;ambientGain.connect(master);
  for(const [hz,volume] of [[48,.22],[50.7,.12],[96,.035]]){
    const osc=audioContext.createOscillator(),gain=audioContext.createGain();
    osc.type='sine';osc.frequency.value=hz;gain.gain.value=volume;
@@ -725,7 +768,7 @@ function soundPulse(freq=72,duration=.12,volume=.07){
  if(!audioContext)return;
  const osc=audioContext.createOscillator(),gain=audioContext.createGain(),now=audioContext.currentTime;
  osc.type='sine';osc.frequency.setValueAtTime(freq,now);osc.frequency.exponentialRampToValueAtTime(Math.max(28,freq*.55),now+duration);
- gain.gain.setValueAtTime(volume,now);gain.gain.exponentialRampToValueAtTime(.001,now+duration);
+ gain.gain.setValueAtTime(volume*gameSettings.master*gameSettings.sfx,now);gain.gain.exponentialRampToValueAtTime(.001,now+duration);
  osc.connect(gain);gain.connect(audioContext.destination);osc.start(now);osc.stop(now+duration+.02);
 }
 
@@ -1100,7 +1143,7 @@ function refreshHealth(){document.querySelector('#health-value').textContent=pla
 function beginCreatureGrab(){
  if(grabActive||playerDowned||playerHidden||creatureMode==='cutscene')return;
  if(medicalOperationActive){medicalOperationActive=false;medicalPanel.style.display='none';}
- grabActive=true;grabTaps=0;grabTimer=5.2;grabStartedAt=performance.now();creatureMode='grabbing';grabPanel.style.display='flex';
+ grabActive=true;grabTaps=0;grabTimer=5.2;grabStartedAt=performance.now();creatureMode='grabbing';grabPanel.style.display='flex';playCreatureScreamer();
  grabPanel.querySelector('#grab-count').textContent='0 / 12';
  grabPanel.querySelector('#grab-progress').style.width='0%';
  grabPanel.querySelector('#grab-instruction').textContent='TAP THE BUTTON 12 TIMES BEFORE TIME RUNS OUT!';
@@ -1134,7 +1177,7 @@ function knockPlayerDown(){
 }
 grabPanel.querySelector('button').addEventListener('pointerdown',e=>{e.preventDefault();struggle();});
 
-function toggleFlashlight(){flashlight.visible=!flashlight.visible;flashlightProp.visible=flashlight.visible;const state=document.querySelector('#flash-state');state.textContent=flashlight.visible?'FLASHLIGHT ON':'FLASHLIGHT OFF';state.setAttribute('aria-pressed',String(flashlight.visible));}
+function toggleFlashlight(){flashlight.visible=!flashlight.visible;flashlightFill.visible=flashlight.visible;flashlightProp.visible=flashlight.visible;torchLens.material.color.setHex(flashlight.visible?0xe7f3ff:0x30363a);torchSwitch.material.color.setHex(flashlight.visible?0x8e252b:0x25282a);playSfx('lightSwitch',.48,flashlight.visible?1.08:.92);const state=document.querySelector('#flash-state');state.textContent=flashlight.visible?'FLASHLIGHT ON':'FLASHLIGHT OFF';state.setAttribute('aria-pressed',String(flashlight.visible));mobileFlashButton?.setAttribute('aria-label',flashlight.visible?'Выключить фонарик':'Включить фонарик');}
 document.querySelector('#flash-state').addEventListener('click',toggleFlashlight);
 // Mobile actions support pointer, touch-generated click, and keyboard activation without double firing.
 let lastMobileActionAt=0;function mobileAction(action){const now=performance.now();if(now-lastMobileActionAt<220)return;lastMobileActionAt=now;if(started)action();}
@@ -1144,12 +1187,12 @@ const mobileFlashButton=document.querySelector('#mobile-flash');mobileFlashButto
 mobileFlashButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();mobileAction(toggleFlashlight)});
 const mobileInteractButton=document.querySelector('#mobile-interact');
 mobileInteractButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();mobileAction(activateNearestRelay)});
-const keys={};addEventListener('keydown',e=>{if(e.code==='Space'&&grabActive&&!e.repeat){e.preventDefault();struggle();}if(e.code==='KeyE'&&started&&recordPanel.style.display!=='flex')activateNearestRelay();if(e.code==='Escape'){recordPanel.style.display='none';specimenPanel.style.display='none';mikhailPanel.style.display='none';if(activeRelayPuzzle){activeRelayPuzzle=null;relayPuzzlePanel.style.display='none';}}keys[e.code]=true;if(e.code==='KeyF')toggleFlashlight();});addEventListener('keyup',e=>keys[e.code]=false);
+const keys={};addEventListener('keydown',e=>{if(e.code==='Space'&&grabActive&&!e.repeat){e.preventDefault();struggle();}if(e.code==='KeyE'&&started&&recordPanel.style.display!=='flex')activateNearestRelay();if(e.code==='Escape'){if(settingsPanel.style.display==='flex')closeGameSettings();recordPanel.style.display='none';specimenPanel.style.display='none';mikhailPanel.style.display='none';if(activeRelayPuzzle){activeRelayPuzzle=null;relayPuzzlePanel.style.display='none';}}keys[e.code]=true;if(e.code==='KeyF')toggleFlashlight();});addEventListener('keyup',e=>keys[e.code]=false);
 let yaw=0,pitch=0,started=false,drag=false,lastX=0,lastY=0;
 if(!mobileDevice){
  renderer.domElement.addEventListener('pointerdown',e=>{if(!started)return;drag=true;lastX=e.clientX;lastY=e.clientY;try{renderer.domElement.setPointerCapture(e.pointerId)}catch{}});
  renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);
- renderer.domElement.addEventListener('pointermove',e=>{if(!drag||!started)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.0032;pitch=THREE.MathUtils.clamp(pitch-dy*.0032,-1.2,1.2)});
+ renderer.domElement.addEventListener('pointermove',e=>{if(!drag||!started)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.0032*gameSettings.sensitivity;pitch=THREE.MathUtils.clamp(pitch-dy*.0032*gameSettings.sensitivity,-1.2,1.2)});
 }else{
  // Mobile touch routing is centralized below so the joystick and camera never
  // compete for the same touch event or depend on the canvas being the event target.
@@ -1194,7 +1237,7 @@ function routeTouchMove(e){
  if(!mobileDevice||!started)return;
  for(const touch of e.changedTouches){
   if(touch.identifier===joyTouchId){e.preventDefault();joyMovePoint(touch.clientX,touch.clientY);}
-  if(touch.identifier===lookTouchId){e.preventDefault();const dx=touch.clientX-lookX,dy=touch.clientY-lookY;lookX=touch.clientX;lookY=touch.clientY;yaw-=dx*.004;pitch=THREE.MathUtils.clamp(pitch-dy*.004,-1.2,1.2);}
+  if(touch.identifier===lookTouchId){e.preventDefault();const dx=touch.clientX-lookX,dy=touch.clientY-lookY;lookX=touch.clientX;lookY=touch.clientY;yaw-=dx*.004*gameSettings.sensitivity;pitch=THREE.MathUtils.clamp(pitch-dy*.004*gameSettings.sensitivity,-1.2,1.2);}
  }
 }
 function routeTouchEnd(e){
@@ -1248,13 +1291,13 @@ document.querySelector('#start').addEventListener('click',()=>{requestLandscapeM
  doorLeft.position.x=-.6;doorRight.position.x=.6;cornerStalker.visible=false;
  document.querySelector('#opening-cinematic').classList.remove('play');
 });
-document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&started){yaw-=e.movementX*.0022;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0022,-1.2,1.2)}});
-let previous=performance.now(),qualityWindowStart=previous,qualityFrameCount=0,mobileQualityScale=Math.min(devicePixelRatio,1.15);function animate(t){requestAnimationFrame(animate);if(document.hidden){previous=t;return;}characterMixers.forEach(mixer=>mixer.update(Math.min((t-previous)/1000,.04)));const dt=Math.min((t-previous)/1000,.04);previous=t;
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&started){yaw-=e.movementX*.0022*gameSettings.sensitivity;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0022*gameSettings.sensitivity,-1.2,1.2)}});
+let previous=performance.now(),qualityWindowStart=previous,qualityFrameCount=0,mobileQualityScale=Math.min(devicePixelRatio,.9);function animate(t){requestAnimationFrame(animate);if(document.hidden){previous=t;return;}characterMixers.forEach(mixer=>mixer.update(Math.min((t-previous)/1000,.04)));const dt=Math.min((t-previous)/1000,.04);previous=t;
 if(mobileDevice){
  qualityFrameCount++;
  if(t-qualityWindowStart>=2200){
   const fps=qualityFrameCount/((t-qualityWindowStart)/1000);
-  const nextScale=fps<43?.88:fps>56?1.15:mobileQualityScale;
+  const nextScale=fps<38?.72:fps>52?.95:mobileQualityScale;
   if(Math.abs(nextScale-mobileQualityScale)>.04){
    mobileQualityScale=nextScale;
    renderer.setPixelRatio(Math.min(devicePixelRatio,mobileQualityScale));
@@ -1265,7 +1308,8 @@ if(mobileDevice){
 }for(const fixture of corridorFixtures){
  const flicker=.78+Math.sin(t*.0017+fixture.phase)*.12+(Math.sin(t*.013+fixture.phase*2)>.965?.22:0);
  fixture.light.intensity=fixture.base*flicker;
- fixture.panelMat.emissiveIntensity=.24+flicker*.24;
+ if(fixture.fill)fixture.fill.intensity=(mobileDevice?2.1:1.45)*flicker;
+ fixture.panelMat.emissiveIntensity=.32+flicker*.34;
 }
 for(let i=0;i<dustCount;i++){
  const k=i*3;
@@ -1292,7 +1336,7 @@ if(!started&&!cinemaActive){for(const actor of menuCast){const p=actor.model.par
  if(elapsed>=8.8&&elapsed<12.6){camera.position.z=14.4-(elapsed-8.8)*2.1;team.forEach((p)=>p.group.position.z-=dt*1.35);}
  if(elapsed>=12.6){cornerStalker.visible=true;camera.rotation.y=-.34;camera.rotation.x=-.025;camera.position.z=5.1-(elapsed-12.6)*.18;}
  if(elapsed>13.3&&elapsed<13.42){playSfx('lowHit',.58);setAudioScene('facility');}
- if(elapsed>14.2){cinemaActive=false;started=true;camera.position.set(0,1.68,5.6);yaw=0;pitch=0;cornerStalker.visible=false;menuCast.forEach(actor=>actor.model.root.visible=false);exteriorGroup.visible=false;document.querySelector('#intro').remove();document.body.classList.add('game-started');document.querySelector('#hud').style.opacity='1';document.querySelector('#crosshair').style.opacity='.8';}
+ if(elapsed>14.2){cinemaActive=false;started=true;camera.position.set(0,1.68,5.6);yaw=0;pitch=0;cornerStalker.visible=false;menuCast.forEach(actor=>actor.model.root.visible=false);exteriorGroup.visible=false;document.querySelector('#intro').remove();document.body.classList.add('game-started');gameSettingsButton.style.display='block';document.querySelector('#hud').style.opacity='1';document.querySelector('#crosshair').style.opacity='.8';}
  } 
  if(started){
  let nearbyRelay=false;
@@ -1312,7 +1356,7 @@ if(!started&&!cinemaActive){for(const actor of menuCast){const p=actor.model.par
  const distance=toPlayer.length();
  if(audioContext){
    const danger=THREE.MathUtils.clamp(1-distance/25,0,1);
-   ambientGain.gain.setTargetAtTime(.13+danger*.11,audioContext.currentTime,.7);
+   ambientGain.gain.setTargetAtTime((.13+danger*.11)*gameSettings.ambience,audioContext.currentTime,.7);
    heartbeatTimer-=dt;
    if(distance<18&&heartbeatTimer<=0){playSfx('heartbeat',THREE.MathUtils.clamp(.18+danger*.55,.18,.72),.9+danger*.2);soundPulse(78-danger*18,.13,.025+danger*.055);setTimeout(()=>soundPulse(62-danger*12,.16,.018+danger*.04),155);heartbeatTimer=1.35-danger*.72;}
  }
@@ -1320,7 +1364,7 @@ if(!started&&!cinemaActive){for(const actor of menuCast){const p=actor.model.par
  const toMonster=new THREE.Vector3(creature.position.x-camera.position.x,creature.position.y+1.6-camera.position.y,creature.position.z-camera.position.z).normalize();
  const beamTarget=new THREE.Vector3(creature.position.x,creature.position.y+1.45,creature.position.z);const beamVector=beamTarget.clone().sub(camera.position);const beamDistance=beamVector.length();
  sightCheckTimer-=dt;if(sightCheckTimer<=0){sightCheckTimer=.12;lastSightBlocked=false;if(beamDistance>0){creatureSightRay.set(camera.position,beamVector.normalize());const obstruction=creatureSightRay.intersectObjects(sightBlockers,false)[0];lastSightBlocked=!!obstruction&&obstruction.distance<beamDistance-.2;}}
- const illuminated=flashlight.visible&&distance<21&&viewDir.dot(toMonster)>.88&&!lastSightBlocked;
+ const illuminated=flashlight.visible&&distance<30&&viewDir.dot(toMonster)>.76&&!lastSightBlocked;
  const sprinting=injuryLevel==='none'&&(!!(keys.ShiftLeft||keys.ShiftRight)||mobileSprint);
  // The beam can interrupt both pursuit and sound investigation; preserve the
  // previous state so the creature resumes the same search instead of cheating.
