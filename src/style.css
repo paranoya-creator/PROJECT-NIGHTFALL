@@ -122,6 +122,8 @@
 #mobile-actions{display:none;position:fixed;z-index:13;right:14px;bottom:max(18px,env(safe-area-inset-bottom));flex-direction:column;gap:12px}
 #mobile-actions button{width:58px;height:58px;border-radius:50%;padding:0;background:#080c0edb;border:1px solid #d0d5d577;box-shadow:0 4px 18px #0009;font-size:18px;letter-spacing:0;touch-action:manipulation}
 #mobile-actions button:active,#mobile-run:active{background:#8c2029}
+#mobile-actions button{pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#mobile-actions button.is-on{border-color:#e05a62;background:#3a1118;box-shadow:0 0 16px #b51e2b88,inset 0 0 8px #d13b4555}
 #mobile-interact{font-weight:700}
 #mobile-flash{font-size:22px!important}
 #crosshair{z-index:8}
