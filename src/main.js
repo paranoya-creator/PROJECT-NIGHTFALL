@@ -8,10 +8,10 @@ const defaultSettings={sensitivity:1.5,master:.85,sfx:.9,ambience:.72};
 let gameSettings={...defaultSettings};
 try{const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null');if(saved&&typeof saved==='object')gameSettings={...defaultSettings,...Object.fromEntries(Object.entries(saved).filter(([k,v])=>k in defaultSettings&&Number.isFinite(v))) };}catch{}
 function saveGameSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(gameSettings));}catch{}}
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x080a0d);scene.fog=new THREE.FogExp2(0x080a0d,.012);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x080a0d);scene.fog=new THREE.FogExp2(0x080a0d,.0065);
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.08,100);camera.position.set(0,1.68,8);
 // Platform mode follows the actual primary input, not viewport width: a narrow desktop window must keep mouse/keyboard controls.
-const mobileDevice=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&matchMedia('(hover:none)').matches);const renderer=new THREE.WebGLRenderer({antialias:!mobileDevice,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?.78:1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!mobileDevice;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.outputColorSpace=THREE.SRGBColorSpace;app.prepend(renderer.domElement);
+const mobileDevice=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&matchMedia('(hover:none)').matches);const renderer=new THREE.WebGLRenderer({antialias:!mobileDevice,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?.78:1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!mobileDevice;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;renderer.outputColorSpace=THREE.SRGBColorSpace;app.prepend(renderer.domElement);
 let webglContextLost=false;
 renderer.domElement.addEventListener('webglcontextlost',event=>{
  event.preventDefault();webglContextLost=true;
@@ -23,7 +23,7 @@ renderer.domElement.addEventListener('webglcontextrestored',()=>{
  renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?mobileQualityScale:1.5));
  console.info('[NIGHTFALL] WebGL context restored.');
 });
-scene.add(new THREE.HemisphereLight(0xc8d7e4,0x55595b,mobileDevice?1.65:1.28));const facilityKeyLight=new THREE.DirectionalLight(0xb2c0cc,mobileDevice?1.35:1.08);facilityKeyLight.position.set(-4,8,5);facilityKeyLight.castShadow=true;facilityKeyLight.shadow.mapSize.set(mobileDevice?512:1536,mobileDevice?512:1536);scene.add(facilityKeyLight);
+scene.add(new THREE.HemisphereLight(0xd8e5f0,0x62676b,mobileDevice?2.15:1.75));const facilityKeyLight=new THREE.DirectionalLight(0xc4d2df,mobileDevice?1.65:1.4);facilityKeyLight.position.set(-4,8,5);facilityKeyLight.castShadow=true;facilityKeyLight.shadow.mapSize.set(mobileDevice?512:1536,mobileDevice?512:1536);scene.add(facilityKeyLight);
 const flashlight=new THREE.SpotLight(0xf0f6ff,155,48,Math.PI/3.2,.58,1);camera.add(flashlight);flashlight.target.position.set(0,-.02,-1);camera.add(flashlight.target);const flashlightFill=new THREE.PointLight(0xe5efff,1.8,12,1.35);flashlightFill.position.set(0,-.08,-.32);camera.add(flashlightFill);
 // A restrained translucent cone makes the torch beam readable on dark surfaces
 // on mobile GPUs where the spot-light itself has no visible volumetric shaft.
@@ -296,7 +296,7 @@ for(let i=0;i<6;i++){
   light.position.set(0,3.48,z);
   light.target.position.set(0,.15,z-.8);
   scene.add(light,light.target);
-  const fill=new THREE.PointLight(tint,mobileDevice?5.4:3.4,17,1.5);fill.position.set(0,2.72,z);scene.add(fill);corridorFixtures.push({light,fill,panelMat,base:mobileDevice?14:9,phase:i*1.73});
+  const fill=new THREE.PointLight(tint,mobileDevice?6.8:5.2,20,1.35);fill.position.set(0,2.72,z);scene.add(fill);corridorFixtures.push({light,fill,panelMat,base:mobileDevice?18:12,fillBase:mobileDevice?6.8:5.2,phase:i*1.73});
  }
 }
 // One inexpensive point cloud gives the flashlight and ceiling lights visible dust.
@@ -1384,7 +1384,7 @@ if(mobileDevice){
 }for(const fixture of corridorFixtures){
  const flicker=.78+Math.sin(t*.0017+fixture.phase)*.12+(Math.sin(t*.013+fixture.phase*2)>.965?.22:0);
  fixture.light.intensity=fixture.base*flicker;
- if(fixture.fill)fixture.fill.intensity=(mobileDevice?2.1:1.45)*flicker;
+ if(fixture.fill)fixture.fill.intensity=fixture.fillBase*flicker;
  fixture.panelMat.emissiveIntensity=.32+flicker*.34;
 }
 for(let i=0;i<dustCount;i++){
