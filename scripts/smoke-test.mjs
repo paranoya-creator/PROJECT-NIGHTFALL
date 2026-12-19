@@ -4,7 +4,6 @@ import { spawn } from 'node:child_process';
 const server=spawn('npm',['run','preview','--','--host','127.0.0.1','--port','4173','--strictPort'],{stdio:'ignore'});
 let browser;
 const errors=[];
-const TEST_TIMEOUT=90000;
 try{
   let ready=false;
   for(let i=0;i<60;i++){
