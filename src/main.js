@@ -688,7 +688,11 @@ function playSpatialSfx(key,worldPosition,volume=.6,rate=1){
   source.connect(panner);panner.connect(audioContext.destination);
   a.addEventListener('ended',()=>{try{source.disconnect();panner.disconnect();}catch{}},{once:true});
   a.play().catch(()=>{});
- }catch{playSfx(key,volume,rate);}
+ }catch{
+  // volume already includes the user's master and SFX sliders above.
+  // Re-entering playSfx would multiply both sliders a second time.
+  playProceduralSfx(key,volume,rate);
+ }
 }
 function updateAudioListener(){
  if(!audioContext)return;
