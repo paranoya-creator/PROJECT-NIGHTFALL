@@ -1490,7 +1490,9 @@ if(new URLSearchParams(location.search).has('qa')){
  window.__NIGHTFALL_QA__={
   snapshot:()=>({started,cinemaActive,position:{x:camera.position.x,y:camera.position.y,z:camera.position.z},yaw,pitch,joystick:{x:jx,y:jy},flashlight:flashlight.visible,flashlightBeam:flashlightBeam.visible,sprinting:mobileSprint,audioContext:audioContext?.state||'unavailable',models:{...characterAssetState}}),
   testFootstep:()=>playFootstep(false),
-  testDoor:()=>playDoorSound()
+  testDoor:()=>playDoorSound(),
+  testScreamer:()=>playCreatureScreamer(),
+  scareState:()=>({visible:getComputedStyle(scare).display!=='none',active:scare.classList.contains('show'),animation:getComputedStyle(scare).animationName})
  };
 }
 addEventListener('resize',()=>{updateOrientationGuard();camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?.9:1.5))});
