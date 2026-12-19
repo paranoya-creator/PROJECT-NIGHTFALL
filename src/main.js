@@ -524,7 +524,7 @@ document.body.appendChild(scare);
 
 /* NIGHTFALL AUDIO ENGINE — CC0 OGG library with safe procedural fallbacks. */
 let audioContext=null,ambientGain=null,heartbeatTimer=0,stepTimer=0;
-const AUDIO_ROOT='/audio/OGG/';
+const AUDIO_ROOT=`${import.meta.env.BASE_URL}audio/OGG/`;
 const audioFiles={
  crickets:'ambience/amb_crickets_loop.ogg',
  fluorescent:'ambience/amb_fluorescent_hum_loop.ogg',lowDrone:'ambience/amb_low_drone_loop.ogg',
