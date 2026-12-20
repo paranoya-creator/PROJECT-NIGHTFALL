@@ -638,7 +638,7 @@ scareCreature3D.traverse(node=>{if(node.isMesh){node.castShadow=false;node.recei
 let scareHideTimer=0,scareFrame=0;
 function playCreatureScreamer(){
  clearTimeout(scareHideTimer);cancelAnimationFrame(scareFrame);
- scare.style.display='flex';scare.classList.remove('show');void scare.offsetWidth;scare.classList.add('show');
+ scare.style.display='flex';scare.style.animation='none';scare.classList.remove('show');void scare.offsetWidth;scare.style.animation='nightfallScareFlash .62s ease-out both';scare.classList.add('show');
  scareCreature3D.visible=true;scareCreature3D.scale.setScalar(.02);
  const startTime=performance.now(),duration=620;
  const lunge=now=>{const t=Math.min(1,(now-startTime)/duration),ease=1-Math.pow(1-t,4);scareCreature3D.scale.setScalar(.02+ease*.82);scareCreature3D.position.z=-2.15+ease*.28;if(t<1)scareFrame=requestAnimationFrame(lunge);};
