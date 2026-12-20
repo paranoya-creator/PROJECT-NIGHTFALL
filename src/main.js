@@ -1370,7 +1370,7 @@ if(mobileDevice){
  qualityFrameCount++;
  if(t-qualityWindowStart>=2200){
   const fps=qualityFrameCount/((t-qualityWindowStart)/1000);
-  const nextScale=fps<38?.72:fps>52?.95:mobileQualityScale;
+  const nextScale=fps<24?.58:fps<34?.66:fps<42?.74:fps>56?.9:fps>48?.82:mobileQualityScale;
   if(Math.abs(nextScale-mobileQualityScale)>.04){
    mobileQualityScale=nextScale;
    renderer.setPixelRatio(Math.min(devicePixelRatio,mobileQualityScale));
