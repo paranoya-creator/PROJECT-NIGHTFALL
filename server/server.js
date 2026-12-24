@@ -292,7 +292,8 @@ io.on("connection", socket => {
     broadcastLobby(room);
   });
 
-  socket.on("match:force-start", ack => {
+  socket.on("match:force-start", (payloadOrAck, maybeAck) => {
+    const ack = typeof payloadOrAck === "function" ? payloadOrAck : maybeAck;
     const room = roomFor(socket);
     if (!room || room.hostId !== socket.id) return;
     if (!startMatch(room, true)) emitError(socket, "At least two players are required.");
