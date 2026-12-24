@@ -77,7 +77,7 @@ export function initMultiplayer() {
   function show() { root.style.display = "flex"; }
   function hide() { root.style.display = "none"; }
   function serverUrl() {
-    const value = serverInput.value.trim() || window.location.origin;
+    const value = serverInput.value.trim();
     try { return new URL(value).origin; } catch { return ""; }
   }
   function connect() {
@@ -155,7 +155,7 @@ export function initMultiplayer() {
     });
   }
 
-  startButton?.addEventListener("click", () => { show(); connect(); });
+  startButton?.addEventListener("click", () => { show(); });
   root.addEventListener("click", event => {
     const button = event.target.closest("button[data-action]");
     if (!button) return;
