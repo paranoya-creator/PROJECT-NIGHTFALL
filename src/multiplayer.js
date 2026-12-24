@@ -22,6 +22,26 @@ const css = `
 `;
 
 export function initMultiplayer() {
+  const attackButton = document.createElement("button");
+  attackButton.id = "nf-killer-attack";
+  attackButton.type = "button";
+  attackButton.textContent = "ATTACK";
+  attackButton.style.cssText = "display:none;position:fixed;right:22px;bottom:128px;z-index:9000;padding:17px 22px;background:#741e27;border:1px solid #d45b65;color:#fff;font:700 12px monospace;letter-spacing:2px;border-radius:50%;box-shadow:0 4px 24px #0009;touch-action:manipulation";
+  document.body.append(attackButton);
+  attackButton.addEventListener("click", () => {
+    if (!socket?.connected || role !== "KILLER" || !latestSnapshot) return;
+    const self = latestSnapshot.find(p => p.id === socket.id);
+    if (!self) return;
+    let target = null, best = 2.25;
+    for (const p of latestSnapshot) {
+      if (p.id === socket.id || p.eliminated || p.escaped || !p.alive) continue;
+      const d = Math.hypot(self.position.x-p.position.x,self.position.y-p.position.y,self.position.z-p.position.z);
+      if (d < best) { best = d; target = p.id; }
+    }
+    if (target) socket.emit("killer:attack", { targetId: target });
+    else say("No survivor in melee range.");
+  });
+
   const style = document.createElement("style");
   style.textContent = css;
   document.head.append(style);
@@ -75,6 +95,7 @@ export function initMultiplayer() {
     socket.on("lobby:update", renderLobby);
     socket.on("match:started", data => {
       role = data.yourRole;
+      attackButton.style.display = role === "KILLER" ? "block" : "none";
       inventory = Array.isArray(data.yourInventory) ? data.yourInventory : [];
       latestSnapshot = data.players;
       hide();
@@ -94,6 +115,7 @@ export function initMultiplayer() {
     socket.on("player:escaped", data => window.dispatchEvent(new CustomEvent("nightfall:player-escaped", { detail: data })));
     socket.on("exit:unlocked", data => window.dispatchEvent(new CustomEvent("nightfall:exit-unlocked", { detail: data })));
     socket.on("match:ended", data => {
+      attackButton.style.display = "none";
       window.dispatchEvent(new CustomEvent("nightfall:match-ended", { detail: data }));
       say("MATCH ENDED — " + data.winner + " WINS");
       show();
