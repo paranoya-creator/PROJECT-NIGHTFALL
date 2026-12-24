@@ -83,8 +83,7 @@ function safePlayer(p, revealRole = false) {
     id: p.id, name: p.name, ready: p.ready, alive: p.alive,
     escaped: p.escaped, eliminated: p.eliminated,
     position: { ...p.position }, rotation: { ...p.rotation },
-    movement: p.movement, flashlight: p.flashlight,
-    inventory: [...p.inventory]
+    movement: p.movement, flashlight: p.flashlight
   };
   if (revealRole) result.role = p.role;
   return result;
@@ -160,6 +159,7 @@ function startMatch(room, force = false) {
     io.to(p.id).emit("match:started", {
       matchId: room.matchId, map: room.selectedMap, yourRole: p.role,
       players: players.map(other => safePlayer(other, false)),
+      yourInventory: [...p.inventory],
       items: room.items.map(({ id, type, position }) => ({ id, type, position })),
       objectives: { ...room.objectives }, exit: { ...room.exit }
     });
@@ -349,6 +349,7 @@ io.on("connection", socket => {
     if (!p || p.role !== "SURVIVOR" || !p.alive || !item || item.collected) return;
     if (dist(p.position, item.position) > 2.5) return;
     item.collected = true; p.inventory.push(item.type);
+    socket.emit("inventory:update", { inventory: [...p.inventory] });
     io.to(room.id).emit("item:collected", { itemId: item.id, itemType: item.type, playerId: p.id });
     io.to(room.id).emit("match:update", matchPayload(room));
   });
@@ -363,6 +364,7 @@ io.on("connection", socket => {
     const key = type === "fuse" ? "fuseInstalled" : "keycardInstalled";
     if (room.objectives[key]) return;
     room.objectives[key] = true; p.inventory = p.inventory.filter(v => v !== type);
+    socket.emit("inventory:update", { inventory: [...p.inventory] });
     maybeUnlockExit(room); io.to(room.id).emit("match:update", matchPayload(room));
   });
 
