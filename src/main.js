@@ -45,6 +45,15 @@ window.addEventListener('nightfall:match-ended',()=>{for(const actor of remotePl
 
 // Platform mode follows the actual primary input, not viewport width: a narrow desktop window must keep mouse/keyboard controls.
 const mobileDevice=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&matchMedia('(hover:none)').matches);const renderer=new THREE.WebGLRenderer({antialias:!mobileDevice,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?.78:1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!mobileDevice;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;renderer.outputColorSpace=THREE.SRGBColorSpace;app.prepend(renderer.domElement);
+renderer.domElement.addEventListener('pointerdown',event=>{
+ if(event.button!==0||!started||multiplayer.getRole()!=='KILLER')return;
+ let nearest=null,nearestDistance=2.25;
+ for(const [playerId,actor] of remotePlayers){
+  const d=actor.position.distanceTo(camera.position);
+  if(d<nearestDistance){nearestDistance=d;nearest=playerId;}
+ }
+ if(nearest)multiplayer.sendAttack(nearest);
+});
 let webglContextLost=false;
 renderer.domElement.addEventListener('webglcontextlost',event=>{
  event.preventDefault();webglContextLost=true;
