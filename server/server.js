@@ -37,19 +37,20 @@ const MAPS = [
 const MAP_CONFIG = Object.fromEntries(MAPS.map((name, index) => {
   const offset = index * 0.35;
   return [name, {
-    killerSpawn: { x: 0, y: 1.68, z: 0 },
+    // Initial coordinates fit the currently playable Research Facility 01 corridor.
+    killerSpawn: { x: 0, y: 1.68, z: 2 + offset },
     survivorSpawns: [
-      { x: 5, y: 1.68, z: 5 }, { x: -5, y: 1.68, z: 5 },
-      { x: 5, y: 1.68, z: -5 }, { x: -5, y: 1.68, z: -5 },
-      { x: 10, y: 1.68, z: 0 }, { x: -10, y: 1.68, z: 0 },
-      { x: 0, y: 1.68, z: 10 }
+      { x: 2.2, y: 1.68, z: 2 }, { x: -2.2, y: 1.68, z: 2 },
+      { x: 2.2, y: 1.68, z: -6 }, { x: -2.2, y: 1.68, z: -6 },
+      { x: 2.2, y: 1.68, z: -16 }, { x: -2.2, y: 1.68, z: -26 },
+      { x: 0, y: 1.68, z: -38 }
     ].map(p => ({ ...p, z: p.z + offset })),
-    objectivePosition: { x: 0, y: 1.68, z: -10 },
-    exitPosition: { x: 0, y: 1.68, z: 20 },
+    objectivePosition: { x: 0, y: 1.68, z: -25 },
+    exitPosition: { x: 0, y: 1.68, z: -47 },
     itemSpawns: [
-      { type: "fuse", position: { x: 12, y: 1.68, z: 8 } },
-      { type: "keycard", position: { x: -12, y: 1.68, z: 8 } },
-      { type: "key", position: { x: 0, y: 1.68, z: -14 } }
+      { type: "fuse", position: { x: 7, y: 1.68, z: -24 } },
+      { type: "keycard", position: { x: -7, y: 1.68, z: -38 } },
+      { type: "key", position: { x: 0, y: 1.68, z: -15 } }
     ]
   }];
 }));
