@@ -36,7 +36,7 @@ export function initMultiplayer() {
       <div class="muted">ROOM <b id="nf-room-label">—</b> · <span id="nf-count">0/8 PLAYERS</span></div>
       <div class="players" id="nf-players"></div>
       <div class="muted">VOTE FOR A MAP</div><div class="maps" id="nf-maps"></div>
-      <div class="row"><button class="primary" data-action="ready" disabled>READY</button><button data-action="force" disabled>FORCE START (TEST)</button><button data-action="leave">LEAVE ROOM</button></div>
+      <div class="row"><button data-action="solo">SOLO MISSION</button><button class="primary" data-action="ready" disabled>READY</button><button data-action="force" disabled>FORCE START (TEST)</button><button data-action="leave">LEAVE ROOM</button></div>
       <div class="status" id="nf-status" role="status" aria-live="polite">Connect to the multiplayer server to create or join a room.</div>
     </div>`;
   document.body.append(root);
@@ -134,6 +134,7 @@ export function initMultiplayer() {
     if (!button) return;
     switch (button.dataset.action) {
       case "close": hide(); break;
+      case "solo": hide(); window.dispatchEvent(new CustomEvent("nightfall:solo-start")); break;
       case "create":
         if (connect()) emitWithAck("room:create", { name: nameInput.value.trim() || "Player" });
         break;
