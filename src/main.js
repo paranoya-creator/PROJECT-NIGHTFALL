@@ -13,6 +13,7 @@ function saveGameSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x080a0d);scene.fog=new THREE.FogExp2(0x080a0d,.0065);
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.08,100);camera.position.set(0,1.68,8);
 const remotePlayers=new Map();
+let multiplayerSpawn=null;
 const remoteBodyMaterial=new THREE.MeshStandardMaterial({color:0x69757c,roughness:.82,metalness:.08,emissive:0x101820});
 const remoteHeadMaterial=new THREE.MeshStandardMaterial({color:0x8c8178,roughness:.9});
 function updateRemotePlayers(snapshot){
@@ -1397,8 +1398,11 @@ function beginOpeningCinematic(){
  doorLeft.position.x=-.6;doorRight.position.x=.6;cornerStalker.visible=false;
  document.querySelector('#opening-cinematic').classList.remove('play');
 }
+window.addEventListener('nightfall:solo-start',()=>beginOpeningCinematic());
 window.addEventListener('nightfall:match-started',event=>{
  const role=event.detail?.yourRole||'SURVIVOR';
+ const ownPlayer=(event.detail?.players||[]).find(player=>player.id===multiplayer.getSocketId());
+ multiplayerSpawn=ownPlayer?.position?{...ownPlayer.position}:null;
  const objective=document.querySelector('#hud .objective small');
  if(objective)objective.textContent=role==='KILLER'?'РОЛЬ: УБИЙЦА — НЕ ДАЙТЕ ИМ СБЕЖАТЬ.':'РОЛЬ: ВЫЖИВШИЙ — НАЙДИТЕ ВЫХОД.';
  beginOpeningCinematic();
@@ -1448,7 +1452,7 @@ if(!started&&!cinemaActive){for(const actor of menuCast){const p=actor.model.par
  if(elapsed>=8.8&&elapsed<12.6){camera.position.z=14.4-(elapsed-8.8)*2.1;team.forEach((p)=>p.group.position.z-=dt*1.35);}
  if(elapsed>=12.6){cornerStalker.visible=true;camera.rotation.y=-.34;camera.rotation.x=-.025;camera.position.z=5.1-(elapsed-12.6)*.18;}
  if(elapsed>13.3&&elapsed<13.42){playSfx('lowHit',.58);setAudioScene('facility');}
- if(elapsed>14.2){cinemaActive=false;started=true;camera.position.set(0,1.68,5.6);yaw=0;pitch=0;cornerStalker.visible=false;menuCast.forEach(actor=>actor.model.root.visible=false);exteriorGroup.visible=false;document.querySelector('#intro').remove();document.body.classList.add('game-started');gameSettingsButton.style.display='block';document.querySelector('#hud').style.opacity='1';document.querySelector('#crosshair').style.opacity='.8';}
+ if(elapsed>14.2){cinemaActive=false;started=true;camera.position.set(multiplayerSpawn?.x??0,multiplayerSpawn?.y??1.68,multiplayerSpawn?.z??5.6);yaw=0;pitch=0;cornerStalker.visible=false;menuCast.forEach(actor=>actor.model.root.visible=false);exteriorGroup.visible=false;document.querySelector('#intro').remove();document.body.classList.add('game-started');gameSettingsButton.style.display='block';document.querySelector('#hud').style.opacity='1';document.querySelector('#crosshair').style.opacity='.8';}
  } 
  if(started){
  let nearbyRelay=false;
