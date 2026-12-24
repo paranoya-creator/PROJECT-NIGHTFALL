@@ -36,3 +36,45 @@ The first public preview is intended for browser testing on desktop and Android 
 ## Creature awareness
 
 The flashlight can stop the creature while it is either pursuing the player or investigating a sound, but only when the beam is aimed at it with a clear line of sight. Facility walls block the beam. When the light is lowered or switched off, the creature resumes the same behaviour it had before being interrupted. Touch controls include an on-screen flashlight toggle and a hold-to-run button; mobile rendering uses a lighter graphics profile to improve performance on phones.
+
+
+## Multiplayer foundation (1 Killer vs. up to 7 Survivors)
+
+The browser client now includes a Socket.io lobby. The multiplayer server is a separate Node.js process so the existing Three.js solo mission remains available.
+
+### Run locally
+
+Terminal 1 — install dependencies and start the web client:
+
+```bash
+npm install
+npm run dev
+```
+
+Terminal 2 — start the multiplayer backend:
+
+```bash
+cp .env.example .env
+npm run server
+```
+
+Open the Vite URL, select **ИГРАТЬ**, then enter the backend URL (normally `http://localhost:3000`). Create a room or join using its 8-character code. The host can force-start a test match with 2 or more players; a full room starts automatically when all 8 players are ready. **SOLO MISSION** keeps the original single-player story available.
+
+### Server deployment
+
+Deploy the repository with Node.js 20+ and set the service start command to `npm run server`. Configure:
+
+- `PORT` — provided by the hosting platform (default 3000).
+- `CLIENT_ORIGIN` — comma-separated allowed browser origins, e.g. `https://your-game.example`.
+- `PUZZLE_CODE` — server-side puzzle answer (default NIGHTFALL).
+
+The server exposes `/health`, `/`, and `/rooms`. Use HTTPS/WSS in production.
+
+### Multiplayer scope and integration notes
+
+- Lobby, 8-map voting, host force-start, automatic 8-ready start, private role assignment, validated melee distance/cooldown, item/objective events, escape gate checks, win conditions, and 25 TPS snapshots are implemented.
+- Client position updates are rate-limited and distance-checked by the server; this is a guarded prototype synchronization layer, not a complete authoritative physics engine. Production movement should move to server-simulated input/velocity plus map collision/nav data.
+- The eight map entries currently use adapter spawn/object coordinates. They must be replaced with each authored level's real Three.js world coordinates before those maps are playable.
+- The current client synchronizes player transforms and exposes item/puzzle/escape network calls. The existing single-player mission's scripted monster, relay puzzles, inventory, and ending have not yet been converted into replicated co-op mechanics. Killer attacks are sent to the server when the Killer clicks a nearby networked player.
+- Rooms are in process memory. Use Redis or another shared adapter before running multiple server instances. Add account authentication, reconnect/session recovery, rate limiting, and persistent moderation controls before public release.
+- The solo mission is intentionally preserved and no gameplay save system has been added.
