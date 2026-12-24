@@ -21,6 +21,7 @@ try{
   if(!(await page.locator('canvas').count()))throw new Error('Three.js canvas was not created.');
   if(!(await page.locator('#start').isVisible()))throw new Error('Main menu Play button is not visible.');
   await page.locator('#start').click();
+  await page.locator('#nf-lobby [data-action=solo]').click();
   await page.waitForFunction(()=>document.body.classList.contains('game-started'),null,{timeout:25000});
   for(const id of ['#joystick','#mobile-run','#mobile-actions','#mobile-flash','#mobile-interact']){
     const visible=await page.locator(id).evaluate(el=>getComputedStyle(el).display!=='none'&&el.getBoundingClientRect().width>0);
@@ -89,6 +90,7 @@ try{
   await desktopPage.goto('http://127.0.0.1:4173/?qa=1',{waitUntil:'networkidle',timeout:30000});
   if(!(await desktopPage.locator('#start').isVisible()))throw new Error('Desktop main menu is not visible.');
   await desktopPage.locator('#start').click();
+  await desktopPage.locator('#nf-lobby [data-action=solo]').click();
   await desktopPage.waitForFunction(()=>document.body.classList.contains('game-started'),null,{timeout:25000});
   const desktopBefore=await desktopPage.evaluate(()=>window.__NIGHTFALL_QA__?.snapshot());
   await desktopPage.keyboard.down('KeyW');

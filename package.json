@@ -8,10 +8,18 @@
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
     "validate:assets": "node scripts/validate-assets.mjs",
-    "test:smoke": "node scripts/smoke-test.mjs"
+    "test:smoke": "node scripts/smoke-test.mjs",
+    "server": "node server/server.js",
+    "server:dev": "node --watch server/server.js",
+    "test:multiplayer": "node scripts/multiplayer-test.mjs"
   },
   "dependencies": {
-    "three": "^0.170.0"
+    "three": "^0.170.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1",
+    "socket.io-client": "^4.8.1"
   },
   "devDependencies": {
     "vite": "^6.0.5",

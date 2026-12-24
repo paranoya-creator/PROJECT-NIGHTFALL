@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { initMultiplayer } from './multiplayer.js';
 import './style.css';
 
+const multiplayer=initMultiplayer();
 const app=document.querySelector('#app');
 const SETTINGS_KEY='nightfall.settings.v1';
 const defaultSettings={sensitivity:1.5,master:.85,sfx:.9,ambience:.72};
@@ -10,8 +12,48 @@ try{const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null');if(saved&
 function saveGameSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(gameSettings));}catch{}}
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x080a0d);scene.fog=new THREE.FogExp2(0x080a0d,.0065);
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.08,100);camera.position.set(0,1.68,8);
+const remotePlayers=new Map();
+let multiplayerSpawn=null;
+const remoteBodyMaterial=new THREE.MeshStandardMaterial({color:0x69757c,roughness:.82,metalness:.08,emissive:0x101820});
+const remoteHeadMaterial=new THREE.MeshStandardMaterial({color:0x8c8178,roughness:.9});
+function updateRemotePlayers(snapshot){
+ const players=snapshot?.players||[];
+ const active=new Set();
+ for(const player of players){
+  if(player.id===multiplayer.getSocketId())continue;
+  active.add(player.id);
+  let actor=remotePlayers.get(player.id);
+  if(!actor){
+   actor=new THREE.Group();
+   const body=new THREE.Mesh(new THREE.CapsuleGeometry(.29,.82,4,8),remoteBodyMaterial);
+   body.position.y=.78;body.castShadow=false;actor.add(body);
+   const head=new THREE.Mesh(new THREE.SphereGeometry(.19,12,10),remoteHeadMaterial);
+   head.position.y=1.38;actor.add(head);
+   const lamp=new THREE.PointLight(0xb9d4e8,.22,2);lamp.position.set(0,1.45,.2);actor.add(lamp);
+   scene.add(actor);remotePlayers.set(player.id,actor);
+  }
+  actor.position.set(player.position.x,Math.max(0,player.position.y-1.68),player.position.z);
+  actor.rotation.y=player.rotation?.yaw||0;
+  actor.visible=player.alive!==false&&!player.escaped&&!player.eliminated;
+ }
+ for(const [playerId,actor] of remotePlayers){
+  if(!active.has(playerId)){scene.remove(actor);remotePlayers.delete(playerId);}
+ }
+}
+window.addEventListener('nightfall:state',event=>updateRemotePlayers(event.detail));
+window.addEventListener('nightfall:match-ended',()=>{for(const actor of remotePlayers.values())scene.remove(actor);remotePlayers.clear();});
+
 // Platform mode follows the actual primary input, not viewport width: a narrow desktop window must keep mouse/keyboard controls.
 const mobileDevice=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&matchMedia('(hover:none)').matches);const renderer=new THREE.WebGLRenderer({antialias:!mobileDevice,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?.78:1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!mobileDevice;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;renderer.outputColorSpace=THREE.SRGBColorSpace;app.prepend(renderer.domElement);
+renderer.domElement.addEventListener('pointerdown',event=>{
+ if(event.button!==0||!started||multiplayer.getRole()!=='KILLER')return;
+ let nearest=null,nearestDistance=2.25;
+ for(const [playerId,actor] of remotePlayers){
+  const d=actor.position.distanceTo(camera.position);
+  if(d<nearestDistance){nearestDistance=d;nearest=playerId;}
+ }
+ if(nearest)multiplayer.sendAttack(nearest);
+});
 let webglContextLost=false;
 renderer.domElement.addEventListener('webglcontextlost',event=>{
  event.preventDefault();webglContextLost=true;
@@ -1355,7 +1397,8 @@ function requestLandscapeMode(){
 }
 updateOrientationGuard();
 window.addEventListener('orientationchange',updateOrientationGuard);
-document.querySelector('#start').addEventListener('click',()=>{requestLandscapeMode();
+function beginOpeningCinematic(){
+ requestLandscapeMode();
  startSoundscape();if(audioContext?.state!=='running')audioContext?.resume().catch(error=>console.warn('[NIGHTFALL] Audio context resume failed:',error?.name||error));playSfx('tension',.46);
  document.querySelector('#intro').classList.add('leaving');
  cinemaActive=true;cinemaStartedAt=performance.now();started=false;doorSoundPlayed=false;exteriorGroup.visible=true;menuNpc.visible=false;
@@ -1363,6 +1406,15 @@ document.querySelector('#start').addEventListener('click',()=>{requestLandscapeM
  team.forEach((p,i)=>{p.group.position.set((i-(team.length-1)/2)*1.05,0,14.5+i*.35);});
  doorLeft.position.x=-.6;doorRight.position.x=.6;cornerStalker.visible=false;
  document.querySelector('#opening-cinematic').classList.remove('play');
+}
+window.addEventListener('nightfall:solo-start',()=>beginOpeningCinematic());
+window.addEventListener('nightfall:match-started',event=>{
+ const role=event.detail?.yourRole||'SURVIVOR';
+ const ownPlayer=(event.detail?.players||[]).find(player=>player.id===multiplayer.getSocketId());
+ multiplayerSpawn=ownPlayer?.position?{...ownPlayer.position}:null;
+ const objective=document.querySelector('#hud .objective small');
+ if(objective)objective.textContent=role==='KILLER'?'РОЛЬ: УБИЙЦА — НЕ ДАЙТЕ ИМ СБЕЖАТЬ.':'РОЛЬ: ВЫЖИВШИЙ — НАЙДИТЕ ВЫХОД.';
+ beginOpeningCinematic();
 });
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&started){yaw-=e.movementX*.0022*gameSettings.sensitivity;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0022*gameSettings.sensitivity,-1.2,1.2)}});
 let previous=performance.now(),qualityWindowStart=previous,qualityFrameCount=0,mobileQualityScale=Math.min(devicePixelRatio,.78);let lastMobileRender=0;function animate(t){requestAnimationFrame(animate);if(document.hidden){previous=t;return;}characterMixers.forEach(mixer=>mixer.update(Math.min((t-previous)/1000,.04)));characterIdleTargets.forEach(actor=>{actor.model.position.y=actor.baseY+Math.sin(t*.0017+actor.phase)*.012;actor.model.rotation.y=Math.sin(t*.00065+actor.phase)*.028;actor.model.rotation.z=Math.sin(t*.0011+actor.phase)*.009;});const dt=Math.min((t-previous)/1000,.04);previous=t;
@@ -1409,7 +1461,7 @@ if(!started&&!cinemaActive){for(const actor of menuCast){const p=actor.model.par
  if(elapsed>=8.8&&elapsed<12.6){camera.position.z=14.4-(elapsed-8.8)*2.1;team.forEach((p)=>p.group.position.z-=dt*1.35);}
  if(elapsed>=12.6){cornerStalker.visible=true;camera.rotation.y=-.34;camera.rotation.x=-.025;camera.position.z=5.1-(elapsed-12.6)*.18;}
  if(elapsed>13.3&&elapsed<13.42){playSfx('lowHit',.58);setAudioScene('facility');}
- if(elapsed>14.2){cinemaActive=false;started=true;camera.position.set(0,1.68,5.6);yaw=0;pitch=0;cornerStalker.visible=false;menuCast.forEach(actor=>actor.model.root.visible=false);exteriorGroup.visible=false;document.querySelector('#intro').remove();document.body.classList.add('game-started');gameSettingsButton.style.display='block';document.querySelector('#hud').style.opacity='1';document.querySelector('#crosshair').style.opacity='.8';}
+ if(elapsed>14.2){cinemaActive=false;started=true;camera.position.set(multiplayerSpawn?.x??0,multiplayerSpawn?.y??1.68,multiplayerSpawn?.z??5.6);yaw=0;pitch=0;cornerStalker.visible=false;menuCast.forEach(actor=>actor.model.root.visible=false);exteriorGroup.visible=false;document.querySelector('#intro').remove();document.body.classList.add('game-started');gameSettingsButton.style.display='block';document.querySelector('#hud').style.opacity='1';document.querySelector('#crosshair').style.opacity='.8';}
  } 
  if(started){
  let nearbyRelay=false;
@@ -1549,7 +1601,7 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){const breath=Math.sin(t*.0
  flashlightProp.position.x=.34+Math.sin(t*.009)*.018*moving;
  flashlightProp.position.y=-.29+Math.abs(Math.sin(t*.012))*.018*moving;
  flashlightProp.rotation.z=-.12+Math.sin(t*.009)*.025*moving;
- camera.position.y=1.68+Math.sin(t*.008)*.012*moving+(grabActive?Math.sin(t*.045)*.045:0)}if(!webglContextLost&&(!mobileDevice||t-lastMobileRender>=25)){renderer.render(scene,camera);lastMobileRender=t}}requestAnimationFrame(animate);
+ camera.position.y=1.68+Math.sin(t*.008)*.012*moving+(grabActive?Math.sin(t*.045)*.045:0);multiplayer.sendInput({position:{x:camera.position.x,y:camera.position.y,z:camera.position.z},rotation:{yaw,pitch},movement:sprintNow?'sprinting':(moving>.08?'walking':'idle'),flashlight:flashlight.visible})}if(!webglContextLost&&(!mobileDevice||t-lastMobileRender>=25)){renderer.render(scene,camera);lastMobileRender=t}}requestAnimationFrame(animate);
 if(new URLSearchParams(location.search).has('qa')){
  window.__NIGHTFALL_QA__={
   snapshot:()=>({started,cinemaActive,position:{x:camera.position.x,y:camera.position.y,z:camera.position.z},yaw,pitch,joystick:{x:jx,y:jy},flashlight:flashlight.visible,flashlightBeam:flashlightBeam.visible,flashlightButtonPressed:mobileFlashButton?.getAttribute('aria-pressed')==='true',sprinting:mobileSprint,audioContext:audioContext?.state||'unavailable',models:{...characterAssetState}}),
