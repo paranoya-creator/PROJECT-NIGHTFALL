@@ -46,7 +46,7 @@ export function initMultiplayer() {
   const nameInput = $("#nf-name");
   const status = $("#nf-status");
   const startButton = document.querySelector("#start");
-  let socket = null, roomId = null, isHost = false, ready = false, role = null;
+  let socket = null, roomId = null, isHost = false, ready = false, role = null, inventory = [];
   let lastInputAt = 0, latestSnapshot = null;
 
   const storedServer = localStorage.getItem("nightfall.serverUrl") || "";
@@ -75,10 +75,15 @@ export function initMultiplayer() {
     socket.on("lobby:update", renderLobby);
     socket.on("match:started", data => {
       role = data.yourRole;
+      inventory = Array.isArray(data.yourInventory) ? data.yourInventory : [];
       latestSnapshot = data.players;
       hide();
       window.dispatchEvent(new CustomEvent("nightfall:match-started", { detail: data }));
       say("Match started. Your role: " + role);
+    });
+    socket.on("inventory:update", data => {
+      inventory = Array.isArray(data?.inventory) ? data.inventory : [];
+      window.dispatchEvent(new CustomEvent("nightfall:inventory", { detail: { inventory } }));
     });
     socket.on("state:snapshot", data => {
       latestSnapshot = data.players;
@@ -135,12 +140,20 @@ export function initMultiplayer() {
     switch (button.dataset.action) {
       case "close": hide(); break;
       case "solo": hide(); window.dispatchEvent(new CustomEvent("nightfall:solo-start")); break;
-      case "create":
-        if (connect()) emitWithAck("room:create", { name: nameInput.value.trim() || "Player" });
+      case "create": {
+        if (connect()) {
+          const action = () => emitWithAck("room:create", { name: nameInput.value.trim() || "Player" });
+          if (socket.connected) action(); else socket.once("connect", action);
+        }
         break;
-      case "join":
-        if (connect()) emitWithAck("room:join", { roomId: $("#nf-room-code").value, name: nameInput.value.trim() || "Player" });
+      }
+      case "join": {
+        if (connect()) {
+          const action = () => emitWithAck("room:join", { roomId: $("#nf-room-code").value, name: nameInput.value.trim() || "Player" });
+          if (socket.connected) action(); else socket.once("connect", action);
+        }
         break;
+      }
       case "ready":
         ready = !ready;
         socket?.emit("player:ready", { ready });
@@ -174,6 +187,7 @@ export function initMultiplayer() {
     getRole() { return role; },
     getSocketId() { return socket?.id || null; },
     getLatestSnapshot() { return latestSnapshot; },
+    getInventory() { return [...inventory]; },
     isInMatch() { return Boolean(socket?.connected && roomId && role); },
     showLobby: show
   };
