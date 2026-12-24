@@ -167,6 +167,10 @@ export function initMultiplayer() {
       socket.volatile.emit("player:input", data);
     },
     sendAttack(targetId) { if (socket?.connected && role === "KILLER") socket.emit("killer:attack", { targetId }); },
+    pickupItem(itemId) { if (socket?.connected) socket.emit("item:pickup", { itemId }); },
+    installObjective(itemType) { if (socket?.connected) socket.emit("objective:install", { itemType }); },
+    solvePuzzle(answer) { if (socket?.connected) socket.emit("puzzle:solve", { answer }); },
+    escape() { if (socket?.connected) socket.emit("survivor:escape"); },
     getRole() { return role; },
     getSocketId() { return socket?.id || null; },
     getLatestSnapshot() { return latestSnapshot; },
