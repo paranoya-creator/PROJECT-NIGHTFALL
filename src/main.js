@@ -32,8 +32,12 @@ function updateRemotePlayers(snapshot){
    const lamp=new THREE.PointLight(0xb9d4e8,.22,2);lamp.position.set(0,1.45,.2);actor.add(lamp);
    scene.add(actor);remotePlayers.set(player.id,actor);
   }
-  actor.position.set(player.position.x,Math.max(0,player.position.y-1.68),player.position.z);
-  actor.rotation.y=player.rotation?.yaw||0;
+  const targetPosition=new THREE.Vector3(player.position.x,Math.max(0,player.position.y-1.68),player.position.z);
+  if(!actor.userData.networkTarget){
+   actor.position.copy(targetPosition);
+   actor.userData.networkTarget=targetPosition.clone();
+  }else actor.userData.networkTarget.copy(targetPosition);
+  actor.userData.networkYaw=player.rotation?.yaw||0;
   actor.visible=player.alive!==false&&!player.escaped&&!player.eliminated;
  }
  for(const [playerId,actor] of remotePlayers){
@@ -1418,6 +1422,15 @@ window.addEventListener('nightfall:match-started',event=>{
 });
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&started){yaw-=e.movementX*.0022*gameSettings.sensitivity;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0022*gameSettings.sensitivity,-1.2,1.2)}});
 let previous=performance.now(),qualityWindowStart=previous,qualityFrameCount=0,mobileQualityScale=Math.min(devicePixelRatio,.78);let lastMobileRender=0;function animate(t){requestAnimationFrame(animate);if(document.hidden){previous=t;return;}characterMixers.forEach(mixer=>mixer.update(Math.min((t-previous)/1000,.04)));characterIdleTargets.forEach(actor=>{actor.model.position.y=actor.baseY+Math.sin(t*.0017+actor.phase)*.012;actor.model.rotation.y=Math.sin(t*.00065+actor.phase)*.028;actor.model.rotation.z=Math.sin(t*.0011+actor.phase)*.009;});const dt=Math.min((t-previous)/1000,.04);previous=t;
+for(const actor of remotePlayers.values()){
+ const target=actor.userData.networkTarget;
+ if(!target)continue;
+ const blend=1-Math.exp(-dt*16);
+ actor.position.lerp(target,blend);
+ const targetYaw=actor.userData.networkYaw??actor.rotation.y;
+ const yawDelta=THREE.MathUtils.euclideanModulo(targetYaw-actor.rotation.y+Math.PI,Math.PI*2)-Math.PI;
+ actor.rotation.y+=yawDelta*blend;
+}
 if(mobileDevice){
  qualityFrameCount++;
  if(t-qualityWindowStart>=2200){
