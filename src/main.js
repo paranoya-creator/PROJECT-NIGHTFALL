@@ -36,7 +36,7 @@ function updateRemotePlayers(snapshot){
    actor.userData.nameplate.position.set(0,2.05,0);actor.add(actor.userData.nameplate);
    scene.add(actor);remotePlayers.set(player.id,actor);
   }
-  if(actor.userData.nameplate && actor.userData.displayName!==(player.name||'PLAYER')){actor.userData.nameplate.material.map.dispose();actor.userData.nameplate.material.map=createNameplate.textureFor(player.name||'PLAYER');actor.userData.displayName=player.name||'PLAYER';}
+  if(actor.userData.nameplate && actor.userData.displayName!==(player.name||'PLAYER')){actor.userData.nameplate.userData.setLabel(player.name||'PLAYER');actor.userData.displayName=player.name||'PLAYER';}
   const targetPosition=new THREE.Vector3(player.position.x,Math.max(0,player.position.y-1.68),player.position.z);
   if(!actor.userData.networkTarget){
    actor.position.copy(targetPosition);
