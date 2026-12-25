@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { initMultiplayer } from './multiplayer.js';
+import { createNameplate } from './nameplates.js';
 import './style.css';
 
 const multiplayer=initMultiplayer();
@@ -30,8 +31,12 @@ function updateRemotePlayers(snapshot){
    const head=new THREE.Mesh(new THREE.SphereGeometry(.19,12,10),remoteHeadMaterial);
    head.position.y=1.38;actor.add(head);
    const lamp=new THREE.PointLight(0xb9d4e8,.22,2);lamp.position.set(0,1.45,.2);actor.add(lamp);
+   actor.userData.nameplate=createNameplate(player.name||'PLAYER');
+   actor.userData.displayName=player.name||'PLAYER';
+   actor.userData.nameplate.position.set(0,2.05,0);actor.add(actor.userData.nameplate);
    scene.add(actor);remotePlayers.set(player.id,actor);
   }
+  if(actor.userData.nameplate && actor.userData.displayName!==(player.name||'PLAYER')){actor.userData.nameplate.material.map.dispose();actor.userData.nameplate.material.map=createNameplate.textureFor(player.name||'PLAYER');actor.userData.displayName=player.name||'PLAYER';}
   const targetPosition=new THREE.Vector3(player.position.x,Math.max(0,player.position.y-1.68),player.position.z);
   if(!actor.userData.networkTarget){
    actor.position.copy(targetPosition);
@@ -182,7 +187,9 @@ const menuCast=[
 const femaleMenuRig=new THREE.Group();menuCast[1].model.root.add(femaleMenuRig);
 const maleMenuRig=new THREE.Group();menuCast[2].model.root.add(maleMenuRig);
 
-for(const actor of menuCast){
+const menuNpcNames=['МИХАИЛ','ОХРАННИК','ИССЛЕДОВАТЕЛЬ'];
+for(const [index,actor] of menuCast.entries()){
+ const nameplate=createNameplate(menuNpcNames[index]);nameplate.position.set(0,2.28,0);actor.model.root.add(nameplate);
  actor.model.root.position.set(actor.x,0,-7.2+Math.abs(actor.x)*.18);
  actor.model.root.scale.setScalar(actor.scale);
  actor.model.root.rotation.y=actor.x<0?.12:actor.x>0?-.12:0;
@@ -636,6 +643,22 @@ for(let mark=0;mark<6;mark++){
  const scar=creaturePart(new THREE.BoxGeometry(.025,.19,.018),mutantScar,side*(.22+Math.floor(mark/2)*.035),y,.385);scar.rotation.z=side*.28;
 }
 creature.position.set(0,0,-38);scene.add(creature);
+ // Load the supplied Abyssal Horror GLB over the procedural fallback. The same
+ // creature root remains authoritative for AI movement, collision and scares.
+ const creatureAssetPath=import.meta.env.BASE_URL+'assets/creatures/Abyssal_Horror.glb';
+ characterGLTFLoader.load(creatureAssetPath,gltf=>{
+  const model=gltf.scene;
+  model.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}});
+  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
+  const scale=3.05/Math.max(size.y,.01);
+  model.scale.setScalar(scale);
+  const fitted=new THREE.Box3().setFromObject(model);
+  model.position.y=-fitted.min.y;
+  for(const child of [...creature.children])child.visible=false;
+  creature.add(model);
+  if(gltf.animations?.length){const mixer=new THREE.AnimationMixer(model);gltf.animations.forEach((clip,index)=>{if(/idle|walk|run/i.test(clip.name)||index===0)mixer.clipAction(clip).play();});characterMixers.push(mixer);}
+  console.info('[NIGHTFALL] Abyssal Horror GLB loaded.');
+ },undefined,error=>console.warn('[NIGHTFALL] Abyssal Horror GLB unavailable; procedural creature remains active.',error?.message||error));
 let creatureMode='waiting',creatureClock=0,lastScare=0,creatureSearchStage=0,creatureSearchTimer=0,noiseInvestigationTimer=0,creatureStaggerTimer=0;
 let creatureModeBeforeFreeze='hunting';
 const creatureSightRay=new THREE.Raycaster();let sightCheckTimer=0,lastSightBlocked=false;
