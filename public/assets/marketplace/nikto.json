@@ -1,0 +1,14 @@
+{
+  "id": "skin_nikto_exclusive",
+  "name": "NIKTO",
+  "category": "character-skin",
+  "asset": "assets/skins/nikto/Nikto.glb",
+  "availability": "paid-exclusive",
+  "price": null,
+  "currency": null,
+  "defaultOwned": false,
+  "freeGrant": false,
+  "requiresServerEntitlement": true,
+  "description": "Эксклюзивный скин. Доступен только после подтверждённой покупки.",
+  "integrationStatus": "awaiting-licensed-optimized-glb"
+}
