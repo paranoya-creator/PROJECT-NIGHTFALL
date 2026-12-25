@@ -668,8 +668,17 @@ creature.position.set(0,0,-38);scene.add(creature);
   model.position.y=-fitted.min.y;
   for(const child of [...creature.children])child.visible=false;
   creature.add(model);
+  // The scare-camera clone is created before this asynchronous request finishes.
+  // Refresh its children now so the jumpscare uses the same real creature model
+  // as gameplay instead of keeping a stale procedural-only copy.
+  if(scareCreature3D){
+   scareCreature3D.clear();
+   const scareModel=model.clone(true);
+   scareModel.traverse(node=>{if(node.isMesh){node.castShadow=false;node.receiveShadow=false;}});
+   scareCreature3D.add(scareModel);
+  }
   if(gltf.animations?.length){const mixer=new THREE.AnimationMixer(model);gltf.animations.forEach((clip,index)=>{if(/idle|walk|run/i.test(clip.name)||index===0)mixer.clipAction(clip).play();});characterMixers.push(mixer);}
-  console.info('[NIGHTFALL] Abyssal Horror GLB loaded.');
+  console.info('[NIGHTFALL] Abyssal Horror GLB loaded and scare clone synchronized.');
  },undefined,error=>console.warn('[NIGHTFALL] Abyssal Horror GLB unavailable; procedural creature remains active.',error?.message||error));
 let creatureMode='waiting',creatureClock=0,lastScare=0,creatureSearchStage=0,creatureSearchTimer=0,noiseInvestigationTimer=0,creatureStaggerTimer=0;
 let creatureModeBeforeFreeze='hunting';
