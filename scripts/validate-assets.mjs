@@ -5,6 +5,8 @@ const source=fs.readFileSync('src/main.js','utf8');
 if(!source.includes('function playProceduralSfx')) throw new Error('Procedural audio fallback is missing.');
 if(!source.includes('playerFootstepTimer')) throw new Error('Player footstep timer isolation is missing.');
 if(!source.includes('Audio asset failed')) throw new Error('Audio loading diagnostics are missing.');
+if(!source.includes('scareCreature3D.clear()')||!source.includes('scareCreature3D.add(scareModel)')) throw new Error('Loaded creature is not synchronized with the jumpscare clone.');
+if(!source.includes('Abyssal Horror GLB loaded and scare clone synchronized.')) throw new Error('Creature GLB synchronization diagnostic is missing.');
 if(!fs.existsSync('src/nameplates.js')) throw new Error('Nameplate module is missing.');
 const nameplates=fs.readFileSync('src/nameplates.js','utf8');
 for(const required of ['createNameplate','depthTest:true','setLabel']) {
