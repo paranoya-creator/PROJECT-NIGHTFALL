@@ -189,7 +189,7 @@ const maleMenuRig=new THREE.Group();menuCast[2].model.root.add(maleMenuRig);
 
 const menuNpcNames=['МИХАИЛ','ОХРАННИК','ИССЛЕДОВАТЕЛЬ'];
 for(const [index,actor] of menuCast.entries()){
- const nameplate=createNameplate(menuNpcNames[index]);nameplate.position.set(0,2.28,0);actor.model.root.add(nameplate);
+ const nameplate=createNameplate(menuNpcNames[index]);nameplate.position.set(0,2.28,0);actor.model.root.add(nameplate);actor.model.root.userData.nameplate=nameplate;
  actor.model.root.position.set(actor.x,0,-7.2+Math.abs(actor.x)*.18);
  actor.model.root.scale.setScalar(actor.scale);
  actor.model.root.rotation.y=actor.x<0?.12:actor.x>0?-.12:0;
@@ -225,8 +225,8 @@ async function attachCharacterGLB(path,target,fallbackRoot,kind,preserveChildren
 }
 const characterAssetRoot=import.meta.env.BASE_URL+'assets/characters/npc/';
 // Start GLB requests only after the loader, mixer registry and asset root exist.
-attachCharacterGLB(characterAssetRoot+'female/Female_NPC.glb',femaleMenuRig,menuCast[1].model.root,'female');
-attachCharacterGLB(characterAssetRoot+'male/Male_NPC.glb',maleMenuRig,menuCast[2].model.root,'male');
+attachCharacterGLB(characterAssetRoot+'female/Female_NPC.glb',femaleMenuRig,menuCast[1].model.root,'female',[menuCast[1].model.root.userData.nameplate]);
+attachCharacterGLB(characterAssetRoot+'male/Male_NPC.glb',maleMenuRig,menuCast[2].model.root,'male',[menuCast[2].model.root.userData.nameplate]);
 
 function showMenuNotice(message){
  const node=document.querySelector('#menu-notice');
