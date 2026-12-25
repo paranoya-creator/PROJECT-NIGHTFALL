@@ -998,6 +998,7 @@ for(const y of [.28,2.55]){const ring=new THREE.Mesh(new THREE.TorusGeometry(.59
 const capsuleStatus=new THREE.PointLight(0xb72d36,.8,4);capsuleStatus.position.set(0,2.35,.2);mikhailCapsule.add(capsuleStatus);
 let capsuleOpening=false,capsuleOpenTime=0;
 const mikhail=new THREE.Group();mikhail.position.set(9.55,0,-43.1);mikhail.visible=false;scene.add(mikhail);
+const mikhailNameplate=createNameplate('МИХАИЛ');mikhailNameplate.position.set(0,2.38,0);mikhail.add(mikhailNameplate);
 const mikhailCoat=material(0x454b4b,.92),mikhailSkin=material(0x9b8272,.9),mikhailDark=material(0x242729,.95);
 const mikhailTorso=new THREE.Mesh(new THREE.CapsuleGeometry(.29,.72,4,8),mikhailCoat);mikhailTorso.position.y=1.18;mikhail.add(mikhailTorso);
 const mikhailHead=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),mikhailSkin);mikhailHead.position.set(0,1.88,0);mikhail.add(mikhailHead);
