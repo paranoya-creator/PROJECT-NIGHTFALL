@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "PROJECT NIGHTFALL — by Last Win",
+  "short_name": "NIGHTFALL",
+  "description": "First-person survival horror in Research Facility 01.",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#050608",
+  "theme_color": "#050608",
+  "icons": [
+    {
+      "src": "./icons/nightfall.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
