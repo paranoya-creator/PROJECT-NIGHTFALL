@@ -18,6 +18,13 @@ try{
   page.setDefaultTimeout(20000);
   page.on('pageerror',error=>errors.push(error.message));
   await page.goto('http://127.0.0.1:4173/?qa=1',{waitUntil:'networkidle',timeout:30000});
+  const pwa=await page.evaluate(async()=>{
+    const response=await fetch('./manifest.webmanifest');
+    const manifest=await response.json();
+    const registration=await Promise.race([navigator.serviceWorker.ready,new Promise(resolve=>setTimeout(()=>resolve(null),10000))]);
+    return {manifestOk:response.ok,display:manifest.display,orientation:manifest.orientation,registration:!!registration,scope:registration?.scope||''};
+  });
+  if(!pwa.manifestOk||pwa.display!=='standalone'||pwa.orientation!=='landscape'||!pwa.registration)throw new Error('Installable PWA manifest or offline service worker did not initialize.');
   if(!(await page.locator('canvas').count()))throw new Error('Three.js canvas was not created.');
   if(!(await page.locator('#start').isVisible()))throw new Error('Main menu Play button is not visible.');
   await page.locator('#start').click();
