@@ -1229,14 +1229,13 @@ interactHint.addEventListener('click',activateNearestRelay);
 // HEALTH + CREATURE GRAB QUICK-TIME EVENT.
 let playerHealth=100,stamina=100,grabActive=false,grabTaps=0,grabTimer=0,grabStartedAt=0,playerDowned=false;
 const grabPanel=document.createElement('div');grabPanel.id='nightfall-grab';
- grabPanel.innerHTML='<div class="grab-center"><div class="grab-ring"><button type="button" aria-label="Нажимай E, чтобы вырваться"><b>E</b></button></div><p id="grab-instruction">НАЖИМАЙ E, ЧТОБЫ ВЫРВАТЬСЯ</p><div class="grab-track" aria-hidden="true"><i id="grab-progress"></i></div><small id="grab-count" aria-live="polite">0 / 12</small></div>';
+ grabPanel.innerHTML='<div class="grab-center"><div class="grab-ring"><button type="button" aria-label="Нажимай E, чтобы вырваться"><b>E</b></button></div><p id="grab-instruction">НАЖИМАЙ E, ЧТОБЫ ВЫРВАТЬСЯ</p><small id="grab-count" aria-live="polite">0 / 12</small></div>';
  Object.assign(grabPanel.style,{position:'fixed',inset:'0',zIndex:'24',display:'none',alignItems:'center',justifyContent:'center',color:'#fff',font:'12px IBM Plex Mono,monospace',textAlign:'center',pointerEvents:'none',background:'transparent'});
  const grabCenter=grabPanel.querySelector('.grab-center');grabCenter.style.cssText='display:flex;flex-direction:column;align-items:center;gap:14px;text-shadow:0 2px 8px #000';
- const grabRing=grabPanel.querySelector('.grab-ring');grabRing.style.cssText='width:116px;height:116px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#fff 0deg,#ffffff30 0deg 360deg);filter:drop-shadow(0 0 12px #fff9);padding:5px';
- const grabButton=grabPanel.querySelector('button');grabButton.style.cssText='width:106px;height:106px;border-radius:50%;border:2px solid #fff;background:#10151dcc;color:#fff;font:800 48px Arial,sans-serif;touch-action:manipulation;pointer-events:auto;cursor:pointer';
+ const grabRing=grabPanel.querySelector('.grab-ring');grabRing.style.cssText='position:relative;width:116px;height:116px;border-radius:50%;display:grid;place-items:center;background:#ffffff18;filter:drop-shadow(0 0 12px #fff9);padding:5px';
+ const grabProgress=grabPanel.querySelector('#grab-progress');grabProgress.style.cssText='position:absolute;inset:0;border-radius:50%;background:conic-gradient(#fff 0deg,#ffffff30 0deg);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px))';
+ const grabButton=grabPanel.querySelector('button');grabButton.style.cssText='position:relative;z-index:1;width:106px;height:106px;border-radius:50%;border:2px solid #fff;background:#10151dcc;color:#fff;font:800 48px Arial,sans-serif;touch-action:manipulation;pointer-events:auto;cursor:pointer';
  grabPanel.querySelector('p').style.cssText='margin:0;font-weight:700;letter-spacing:1.5px;font-size:11px';
- const grabTrack=grabPanel.querySelector('.grab-track');grabTrack.style.cssText='width:min(220px,62vw);height:7px;border:1px solid #ffffff99;background:#ffffff24;overflow:hidden;border-radius:99px';
- grabPanel.querySelector('#grab-progress').style.cssText='display:block;width:0;height:100%;background:#fff;box-shadow:0 0 10px #fff;transition:width .12s';
  grabPanel.querySelector('#grab-count').style.cssText='color:#fff;font-weight:700;font-size:12px';
  document.body.appendChild(grabPanel);
 const healthHud=document.createElement('div');healthHud.id='nightfall-health';healthHud.innerHTML='<b>VITALS</b><span id="health-value">100%</span><i><em id="health-fill"></em></i><small id="injury-state">NO ACTIVE INJURY</small>';
@@ -1308,7 +1307,7 @@ function beginCreatureGrab(){
  if(medicalOperationActive){medicalOperationActive=false;medicalPanel.style.display='none';}
  grabActive=true;grabTaps=0;grabTimer=5.2;grabStartedAt=performance.now();creatureMode='grabbing';grabPanel.style.display='flex';playCreatureScreamer();
  grabPanel.querySelector('#grab-count').textContent='0 / 12';
- grabPanel.querySelector('#grab-progress').style.width='0%';
+ grabProgress.style.background='conic-gradient(#fff 0deg,#ffffff30 0deg)';
  grabPanel.querySelector('#grab-instruction').textContent='TAP THE BUTTON 12 TIMES BEFORE TIME RUNS OUT!';
  soundPulse(36,.55,.2);
  if(document.pointerLockElement)document.exitPointerLock?.();
@@ -1316,7 +1315,7 @@ function beginCreatureGrab(){
 function struggle(){
  if(!grabActive||playerDowned)return;
  grabTaps++;grabPanel.querySelector('#grab-count').textContent=Math.min(grabTaps,12)+' / 12';
- grabPanel.querySelector('#grab-progress').style.width=Math.min(100,grabTaps/12*100)+'%';
+ grabProgress.style.background='conic-gradient(#fff '+(grabTaps/12*360)+'deg,#ffffff30 0deg)';
  soundPulse(110+Math.random()*35,.055,.045);
  if(grabTaps>=12){
   grabActive=false;grabPanel.style.display='none';
