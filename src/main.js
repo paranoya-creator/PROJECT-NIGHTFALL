@@ -1163,7 +1163,7 @@ relayPuzzlePanel.querySelectorAll('[data-control]').forEach(button=>button.addEv
 }));
 relayPuzzlePanel.querySelector('.relay-cancel').addEventListener('click',()=>{activeRelayPuzzle=null;relayPuzzlePanel.style.display='none';objectiveText.textContent='POWER RELAY INTERRUPTED — RETURN TO THE PANEL';});
 const exitDoor=box(2.05,2.55,.18,0,1.42,-50.35,dark);let exitOpen=false;
-let missionComplete=false;
+let missionComplete=false,escapeRequestPending=false;
 const endingScreen=document.createElement('div');endingScreen.id='nightfall-ending';
 endingScreen.innerHTML='<div class="ending-kicker">PROJECT NIGHTFALL — BY LAST WIN</div><h1>YOU MADE IT OUT.</h1><p>The facility is silent behind you. Mikhail kept his promise. His daughter must hear the truth.</p><div class="ending-credit">MISSION 01 COMPLETE</div><button id="ending-restart">RETURN TO TITLE</button>';
 Object.assign(endingScreen.style,{position:'fixed',inset:'0',zIndex:'40',display:'none',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:'18px',padding:'28px',background:'radial-gradient(ellipse at center,#252020 0%,#080909 72%)',color:'#eee',font:'12px IBM Plex Mono,monospace',textAlign:'center'});
@@ -1174,7 +1174,7 @@ endingScreen.querySelector('.ending-credit').style.cssText='margin-top:16px;colo
 endingScreen.querySelector('button').style.cssText='margin-top:20px;padding:14px 22px;background:#171313;border:1px solid #a94a50;color:#fff;font:11px IBM Plex Mono,monospace;letter-spacing:2px';
 document.body.appendChild(endingScreen);
 function completeMission(){
- if(missionComplete)return;
+ if(missionComplete||escapeRequestPending)return;
  const showEnding=()=>{
   missionComplete=true;started=false;objectiveText.textContent='MISSION 01 COMPLETE';
   interactHint.style.display='none';mikhailCutscene.style.display='none';
@@ -1183,7 +1183,12 @@ function completeMission(){
  };
  if(multiplayer.isInMatch()){
   if(multiplayer.getRole()!=='SURVIVOR')return;
-  multiplayer.escape(response=>{if(response?.success)showEnding();else objectiveText.textContent=response?.error||'ESCAPE NOT CONFIRMED BY SERVER';});
+  escapeRequestPending=true;
+  multiplayer.escape(response=>{
+   escapeRequestPending=false;
+   if(response?.success)showEnding();
+   else objectiveText.textContent=response?.error||'ESCAPE NOT CONFIRMED BY SERVER';
+  });
   return;
  }
  showEnding();
