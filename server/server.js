@@ -27,33 +27,27 @@ const io = new Server(httpServer, {
   pingTimeout: 20000
 });
 
-const MAPS = [
-  "Amusement Park", "High School", "Forest Camp", "Restaurant",
-  "Shopping Mall", "Hotel", "Abandoned High-Rise", "Subway Station"
-];
-
-// These are world-space adapter coordinates. Replace each map's values with
-// authored spawn/object coordinates when its Three.js level is connected.
-const MAP_CONFIG = Object.fromEntries(MAPS.map((name, index) => {
-  const offset = index * 0.35;
-  return [name, {
-    // Initial coordinates fit the currently playable Research Facility 01 corridor.
-    killerSpawn: { x: 0, y: 1.68, z: 2 + offset },
+// Only expose the level that is actually built and playable in the current client.
+const MAPS = ["Research Facility 01"];
+const MAP_CONFIG = {
+  "Research Facility 01": {
+    killerSpawn: { x: 0, y: 1.68, z: 2 },
     survivorSpawns: [
       { x: 2.2, y: 1.68, z: 2 }, { x: -2.2, y: 1.68, z: 2 },
       { x: 2.2, y: 1.68, z: -6 }, { x: -2.2, y: 1.68, z: -6 },
       { x: 2.2, y: 1.68, z: -16 }, { x: -2.2, y: 1.68, z: -26 },
       { x: 0, y: 1.68, z: -38 }
-    ].map(p => ({ ...p, z: p.z + offset })),
-    objectivePosition: { x: 0, y: 1.68, z: -25 },
-    exitPosition: { x: 0, y: 1.68, z: -47 },
-    itemSpawns: [
-      { type: "fuse", position: { x: 7, y: 1.68, z: -24 } },
-      { type: "keycard", position: { x: -7, y: 1.68, z: -38 } },
-      { type: "key", position: { x: 0, y: 1.68, z: -15 } }
-    ]
-  }];
-}));
+    ],
+    relayPositions: [
+      { x: -2.45, y: 1.68, z: -9 },
+      { x: 2.45, y: 1.68, z: -22 },
+      { x: -2.45, y: 1.68, z: -35 }
+    ],
+    keycardPosition: { x: 8.35, y: 1.68, z: -13.1 },
+    mikhailPosition: { x: 9.55, y: 1.68, z: -43.1 },
+    exitPosition: { x: 0, y: 1.68, z: -50.35 }
+  }
+};
 
 const rooms = new Map();
 const socketRooms = new Map();
@@ -117,6 +111,7 @@ function createRoom(host) {
     players: new Map([[host.id, host]]), votes: new Map(),
     selectedMap: null, matchId: null, items: [],
     objectives: { fuseInstalled: false, keycardInstalled: false, puzzleCompleted: false },
+    facility: { relays: [false, false, false], keycardCollected: false, mikhailRescued: false, mikhailSacrificed: false },
     exit: { status: "locked" }, createdAt: Date.now()
   };
   rooms.set(room.id, room);
@@ -139,10 +134,9 @@ function startMatch(room, force = false) {
   room.matchId = randomUUID();
   room.status = "playing";
   room.objectives = { fuseInstalled: false, keycardInstalled: false, puzzleCompleted: false };
+  room.facility = { relays: [false, false, false], keycardCollected: false, mikhailRescued: false, mikhailSacrificed: false };
   room.exit = { status: "locked" };
-  room.items = config.itemSpawns.map(item => ({
-    id: randomUUID(), type: item.type, position: { ...item.position }, collected: false
-  }));
+  room.items = [];
 
   players.forEach((p, index) => {
     p.role = index === killerIndex ? "KILLER" : "SURVIVOR";
@@ -162,7 +156,7 @@ function startMatch(room, force = false) {
       players: players.map(other => safePlayer(other, false)),
       yourInventory: [...p.inventory],
       items: room.items.map(({ id, type, position }) => ({ id, type, position })),
-      objectives: { ...room.objectives }, exit: { ...room.exit }
+      objectives: { ...room.objectives }, facility: { ...room.facility, relays: [...room.facility.relays] }, exit: { ...room.exit }
     });
   }
   broadcastLobby(room);
@@ -171,7 +165,7 @@ function startMatch(room, force = false) {
 
 function maybeUnlockExit(room) {
   const o = room.objectives;
-  if (o.fuseInstalled && o.keycardInstalled && o.puzzleCompleted && room.exit.status !== "unlocked") {
+  if (room.facility.relays.every(Boolean) && room.facility.keycardCollected && room.exit.status !== "unlocked") {
     room.exit.status = "unlocked";
     io.to(room.id).emit("exit:unlocked", { status: "unlocked" });
     io.to(room.id).emit("match:update", matchPayload(room));
@@ -182,7 +176,7 @@ function matchPayload(room) {
   return {
     matchId: room.matchId, map: room.selectedMap,
     players: [...room.players.values()].map(p => safePlayer(p, false)),
-    objectives: { ...room.objectives }, exit: { ...room.exit },
+    objectives: { ...room.objectives }, facility: { ...room.facility, relays: [...room.facility.relays] }, exit: { ...room.exit },
     items: room.items.map(({ id, type, position, collected }) => ({ id, type, position, collected }))
   };
 }
@@ -343,6 +337,67 @@ io.on("connection", socket => {
     checkWin(room);
   });
 
+  socket.on("facility:relay-complete", (payload = {}, ack = () => {}) => {
+    const room = roomFor(socket);
+    const p = room?.players.get(socket.id);
+    const index = Number(payload.relayIndex);
+    if (!room || room.status !== "playing" || !p || p.role !== "SURVIVOR" || !p.alive || p.escaped || p.eliminated) {
+      return ack({ error: "Only active Survivors can restore facility relays." });
+    }
+    if (!Number.isInteger(index) || index < 0 || index >= 3) return ack({ error: "Invalid relay." });
+    if (room.facility.relays[index]) return ack({ success: true, alreadyComplete: true, facility: room.facility });
+    if (dist(p.position, MAP_CONFIG[room.selectedMap].relayPositions[index]) > 3.5) {
+      return ack({ error: "Move closer to the relay before completing it." });
+    }
+    room.facility.relays[index] = true;
+    ack({ success: true, facility: { ...room.facility, relays: [...room.facility.relays] } });
+    maybeUnlockExit(room);
+    io.to(room.id).emit("match:update", matchPayload(room));
+  });
+
+  socket.on("facility:keycard-pickup", (_payload = {}, ack = () => {}) => {
+    const room = roomFor(socket);
+    const p = room?.players.get(socket.id);
+    if (!room || room.status !== "playing" || !p || p.role !== "SURVIVOR" || !p.alive || p.escaped || p.eliminated) {
+      return ack({ error: "Only active Survivors can collect the access card." });
+    }
+    if (dist(p.position, MAP_CONFIG[room.selectedMap].keycardPosition) > 2.8) {
+      return ack({ error: "Move closer to the access card." });
+    }
+    room.facility.keycardCollected = true;
+    ack({ success: true });
+    maybeUnlockExit(room);
+    io.to(room.id).emit("match:update", matchPayload(room));
+  });
+
+  socket.on("facility:mikhail-rescue", (_payload = {}, ack = () => {}) => {
+    const room = roomFor(socket);
+    const p = room?.players.get(socket.id);
+    if (!room || room.status !== "playing" || !p || p.role !== "SURVIVOR" || !p.alive || p.escaped || p.eliminated) {
+      return ack({ error: "Only active Survivors can rescue Dr. Mikhail." });
+    }
+    if (dist(p.position, MAP_CONFIG[room.selectedMap].mikhailPosition) > 3.2) {
+      return ack({ error: "Move closer to the cryogenic capsule." });
+    }
+    room.facility.mikhailRescued = true;
+    ack({ success: true });
+    io.to(room.id).emit("match:update", matchPayload(room));
+  });
+
+  socket.on("facility:mikhail-sacrifice", (_payload = {}, ack = () => {}) => {
+    const room = roomFor(socket);
+    const p = room?.players.get(socket.id);
+    if (!room || room.status !== "playing" || !p || p.role !== "SURVIVOR" || !p.alive || !room.facility.mikhailRescued) {
+      return ack({ error: "Dr. Mikhail has not been rescued in this match." });
+    }
+    if (dist(p.position, MAP_CONFIG[room.selectedMap].exitPosition) > 5) {
+      return ack({ error: "The sacrifice can only be confirmed at the facility exit." });
+    }
+    room.facility.mikhailSacrificed = true;
+    ack({ success: true });
+    io.to(room.id).emit("match:update", matchPayload(room));
+  });
+
   socket.on("item:pickup", payload => {
     const room = roomFor(socket);
     if (!room || room.status !== "playing") return;
@@ -386,15 +441,17 @@ io.on("connection", socket => {
     socket.emit("puzzle:result", { success });
   });
 
-  socket.on("survivor:escape", () => {
+  socket.on("survivor:escape", (payload, ack = () => {}) => {
     const room = roomFor(socket);
-    if (!room || room.status !== "playing" || room.exit.status !== "unlocked") return;
+    if (!room || room.status !== "playing" || room.exit.status !== "unlocked") return ack({ error: "The facility exit is still locked." });
     const p = room.players.get(socket.id);
-    if (!p || p.role !== "SURVIVOR" || !p.alive || p.escaped || p.eliminated) return;
-    const config = MAP_CONFIG[room.selectedMap];
-    if (!p.inventory.includes("key") || dist(p.position, config.exitPosition) > 4) return;
+    if (!p || p.role !== "SURVIVOR" || !p.alive || p.escaped || p.eliminated) return ack({ error: "This Survivor cannot escape." });
+    if (!room.facility.mikhailSacrificed) return ack({ error: "Dr. Mikhail must complete his sacrifice first." });
+    if (dist(p.position, MAP_CONFIG[room.selectedMap].exitPosition) > 5) return ack({ error: "Reach the marked facility exit." });
     p.escaped = true; p.alive = false; p.movement = "idle";
+    ack({ success: true });
     io.to(room.id).emit("player:escaped", { playerId: p.id });
+    io.to(room.id).emit("match:update", matchPayload(room));
     checkWin(room);
   });
 
