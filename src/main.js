@@ -1229,7 +1229,7 @@ interactHint.addEventListener('click',activateNearestRelay);
 // HEALTH + CREATURE GRAB QUICK-TIME EVENT.
 let playerHealth=100,stamina=100,grabActive=false,grabTaps=0,grabTimer=0,grabStartedAt=0,playerDowned=false;
 const grabPanel=document.createElement('div');grabPanel.id='nightfall-grab';
- grabPanel.innerHTML='<div class="grab-center"><div class="grab-ring"><button type="button" aria-label="Нажимай E, чтобы вырваться"><b>E</b></button></div><p id="grab-instruction">НАЖИМАЙ E, ЧТОБЫ ВЫРВАТЬСЯ</p><small id="grab-count" aria-live="polite">0 / 12</small></div>';
+ grabPanel.innerHTML='<div class="grab-center"><div class="grab-ring"><i id="grab-progress" aria-hidden="true"></i><button type="button" aria-label="Нажимай E, чтобы вырваться"><b>E</b></button></div><p id="grab-instruction">НАЖИМАЙ E, ЧТОБЫ ВЫРВАТЬСЯ</p><small id="grab-count" aria-live="polite">0 / 12</small></div>';
  Object.assign(grabPanel.style,{position:'fixed',inset:'0',zIndex:'24',display:'none',alignItems:'center',justifyContent:'center',color:'#fff',font:'12px IBM Plex Mono,monospace',textAlign:'center',pointerEvents:'none',background:'transparent'});
  const grabCenter=grabPanel.querySelector('.grab-center');grabCenter.style.cssText='display:flex;flex-direction:column;align-items:center;gap:14px;text-shadow:0 2px 8px #000';
  const grabRing=grabPanel.querySelector('.grab-ring');grabRing.style.cssText='position:relative;width:116px;height:116px;border-radius:50%;display:grid;place-items:center;background:#ffffff18;filter:drop-shadow(0 0 12px #fff9);padding:5px';
