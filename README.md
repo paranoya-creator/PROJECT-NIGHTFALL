@@ -88,6 +88,8 @@ GitHub Actions runs the build, asset validation, browser smoke test and multipla
 
 The GitHub Pages workflow builds and publishes the browser client when Pages is configured to use **GitHub Actions**. The multiplayer backend is a separate service and must be deployed independently; a static Pages preview alone does not provide online multiplayer.
 
+The browser client includes an installable PWA manifest and an offline app-shell cache. On Android, open the published game in Chrome and choose **Install app** or **Add to Home screen** from the browser menu. The first visit must finish loading while online so the app shell and assets can be cached. Offline mode does not provide multiplayer; online rooms still require the separately hosted Socket.IO server.
+
 ## Asset and release notes
 
 - The creature GLB and character/prop archives are staged for integration; a model is not considered active in-game until its optimized file is present under `public/assets` and the asset validator confirms it.
