@@ -62,11 +62,7 @@ try {
     assert.equal(joined.success, true);
   }
 
-  const maps = [
-    "Amusement Park", "High School", "Forest Camp", "Restaurant",
-    "Shopping Mall", "Hotel", "Abandoned High-Rise", "Subway Station"
-  ];
-  players.forEach((socket, index) => socket.emit("map:vote", { map: maps[index] }));
+  players.forEach(socket => socket.emit("map:vote", { map: "Research Facility 01" }));
 
   const startEvents = players.map(socket => waitEvent(socket, "match:started"));
   players.forEach(socket => socket.emit("player:ready", { ready: true }));
@@ -98,7 +94,69 @@ try {
   assert.equal(eliminated.playerId, target.id, "Killer melee should eliminate an in-range Survivor");
 
   await waitEvent(players[0], "state:snapshot");
-  
+
+  // The actual Research Facility objective chain is server-authoritative.
+  const facilityIndex = players.findIndex((socket, index) => {
+    if (starts[index].yourRole !== "SURVIVOR") return false;
+    const self = starts[index].players.find(p => p.id === socket.id);
+    return self && self.position.z <= -30;
+  });
+  assert.notEqual(facilityIndex, -1, "one Survivor must spawn near the third relay");
+  const facilityPlayer = players[facilityIndex];
+  const facilityStart = starts[facilityIndex].players.find(p => p.id === facilityPlayer.id).position;
+  const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+  async function moveTo(from, to) {
+    const distance = Math.hypot(to.x-from.x,to.y-from.y,to.z-from.z);
+    const steps = Math.max(1, Math.ceil(distance / 1.15));
+    for (let step=1; step<=steps; step++) {
+      const t=step/steps;
+      await delay(205);
+      facilityPlayer.emit("player:input", {
+        position:{x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t,z:from.z+(to.z-from.z)*t},
+        rotation:{yaw:0,pitch:0},movement:"sprinting",flashlight:false
+      });
+    }
+    await delay(80);
+  }
+  const relayPositions=[
+    {x:-2.45,y:1.68,z:-9},
+    {x:2.45,y:1.68,z:-22},
+    {x:-2.45,y:1.68,z:-35}
+  ];
+  const deniedRelay=await new Promise(resolve=>killer.emit("facility:relay-complete",{relayIndex:0},resolve));
+  assert.ok(deniedRelay?.error,"Killer must not be allowed to restore relays");
+  let facilityPosition={...facilityStart};
+  const relayOrder=[2,1,0];
+  for(const relayIndex of relayOrder){
+    if(Math.hypot(facilityPosition.x-relayPositions[relayIndex].x,facilityPosition.z-relayPositions[relayIndex].z)>3.5){
+      await moveTo(facilityPosition,relayPositions[relayIndex]);
+      facilityPosition={...relayPositions[relayIndex]};
+    }
+    const result=await emitAck(facilityPlayer,"facility:relay-complete",{relayIndex});
+    assert.equal(result.success,true,"Relay "+relayIndex+" should complete in interaction range");
+  }
+  const accessCard={x:8.35,y:1.68,z:-13.1};
+  await moveTo(facilityPosition,accessCard);
+  facilityPosition=accessCard;
+  const exitUnlocked=waitEvent(facilityPlayer,"exit:unlocked");
+  const cardResult=await emitAck(facilityPlayer,"facility:keycard-pickup",{});
+  assert.equal(cardResult.success,true,"Survivor should collect the access card in range");
+  const unlocked=await exitUnlocked;
+  assert.equal(unlocked.status,"unlocked","three relays plus access card must unlock the exit");
+  const mikhailPosition={x:9.55,y:1.68,z:-43.1};
+  await moveTo(facilityPosition,mikhailPosition);
+  facilityPosition=mikhailPosition;
+  const rescueResult=await emitAck(facilityPlayer,"facility:mikhail-rescue",{});
+  assert.equal(rescueResult.success,true,"Survivor should rescue Dr. Mikhail at the capsule");
+  const exitPosition={x:0,y:1.68,z:-50.35};
+  await moveTo(facilityPosition,exitPosition);
+  const sacrificeResult=await emitAck(facilityPlayer,"facility:mikhail-sacrifice",{});
+  assert.equal(sacrificeResult.success,true,"Mikhail sacrifice should be confirmed at the exit");
+  const escapedEvent=waitEvent(facilityPlayer,"player:escaped");
+  const escapeResult=await emitAck(facilityPlayer,"survivor:escape",{});
+  assert.equal(escapeResult.success,true,"Survivor should escape after the exit sequence");
+  assert.equal((await escapedEvent).playerId,facilityPlayer.id);
+
   // Host-only test start must work with two players.
   const duo = await Promise.all([connectPlayer("DuoA"), connectPlayer("DuoB")]);
   const duoRoom = await emitAck(duo[0], "room:create", { name: "DuoA" });
@@ -110,7 +168,7 @@ try {
   assert.equal(duoResults.filter(s => s.yourRole === "KILLER").length, 1);
   assert.equal(duoResults.filter(s => s.yourRole === "SURVIVOR").length, 1);
 
-  console.log("Multiplayer integration checks passed: 8-player auto-start, private roles, 25 TPS snapshots, Killer melee, and 2-player Force Start.");
+  console.log("Multiplayer integration checks passed: 8-player auto-start, private roles, snapshots, Killer melee, server-authoritative three-relay/access-card/Mikhail/escape chain, and 2-player Force Start.");
 } finally {
   for (const socket of sockets) socket.disconnect();
   server.kill("SIGTERM");
