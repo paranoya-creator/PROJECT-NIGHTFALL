@@ -1665,6 +1665,7 @@ if(new URLSearchParams(location.search).has('qa')){
  window.__NIGHTFALL_QA__={
   snapshot:()=>({started,cinemaActive,position:{x:camera.position.x,y:camera.position.y,z:camera.position.z},yaw,pitch,joystick:{x:jx,y:jy},flashlight:flashlight.visible,flashlightBeam:flashlightBeam.visible,flashlightButtonPressed:mobileFlashButton?.getAttribute('aria-pressed')==='true',sprinting:mobileSprint,health:playerHealth,injury:injuryLevel,grabActive,grabTaps,grabPanelVisible:grabPanel.style.display==='flex',audioContext:audioContext?.state||'unavailable',models:{...characterAssetState}}),
   testGrabStart:()=>beginCreatureGrab(),
+  testGrabTap:()=>struggle(),
   testFootstep:()=>playFootstep(false),
   testDoor:()=>playDoorSound(),
   testScreamer:()=>playCreatureScreamer(),
