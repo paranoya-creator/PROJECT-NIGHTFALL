@@ -1229,12 +1229,14 @@ interactHint.addEventListener('click',activateNearestRelay);
 // HEALTH + CREATURE GRAB QUICK-TIME EVENT.
 let playerHealth=100,stamina=100,grabActive=false,grabTaps=0,grabTimer=0,grabStartedAt=0,playerDowned=false;
 const grabPanel=document.createElement('div');grabPanel.id='nightfall-grab';
- grabPanel.innerHTML='<div class="grab-center"><div class="grab-ring"><button type="button" aria-label="Нажимай E, чтобы вырваться"><b>E</b></button></div><p>НАЖИМАЙ E, ЧТОБЫ ВЫРВАТЬСЯ</p><small id="grab-count">0 / 12</small></div>';
+ grabPanel.innerHTML='<div class="grab-center"><div class="grab-ring"><button type="button" aria-label="Нажимай E, чтобы вырваться"><b>E</b></button></div><p id="grab-instruction">НАЖИМАЙ E, ЧТОБЫ ВЫРВАТЬСЯ</p><div class="grab-track" aria-hidden="true"><i id="grab-progress"></i></div><small id="grab-count" aria-live="polite">0 / 12</small></div>';
  Object.assign(grabPanel.style,{position:'fixed',inset:'0',zIndex:'24',display:'none',alignItems:'center',justifyContent:'center',color:'#fff',font:'12px IBM Plex Mono,monospace',textAlign:'center',pointerEvents:'none',background:'transparent'});
  const grabCenter=grabPanel.querySelector('.grab-center');grabCenter.style.cssText='display:flex;flex-direction:column;align-items:center;gap:14px;text-shadow:0 2px 8px #000';
  const grabRing=grabPanel.querySelector('.grab-ring');grabRing.style.cssText='width:116px;height:116px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#fff 0deg,#ffffff30 0deg 360deg);filter:drop-shadow(0 0 12px #fff9);padding:5px';
  const grabButton=grabPanel.querySelector('button');grabButton.style.cssText='width:106px;height:106px;border-radius:50%;border:2px solid #fff;background:#10151dcc;color:#fff;font:800 48px Arial,sans-serif;touch-action:manipulation;pointer-events:auto;cursor:pointer';
  grabPanel.querySelector('p').style.cssText='margin:0;font-weight:700;letter-spacing:1.5px;font-size:11px';
+ const grabTrack=grabPanel.querySelector('.grab-track');grabTrack.style.cssText='width:min(220px,62vw);height:7px;border:1px solid #ffffff99;background:#ffffff24;overflow:hidden;border-radius:99px';
+ grabPanel.querySelector('#grab-progress').style.cssText='display:block;width:0;height:100%;background:#fff;box-shadow:0 0 10px #fff;transition:width .12s';
  grabPanel.querySelector('#grab-count').style.cssText='color:#fff;font-weight:700;font-size:12px';
  document.body.appendChild(grabPanel);
 const healthHud=document.createElement('div');healthHud.id='nightfall-health';healthHud.innerHTML='<b>VITALS</b><span id="health-value">100%</span><i><em id="health-fill"></em></i><small id="injury-state">NO ACTIVE INJURY</small>';
@@ -1348,7 +1350,7 @@ const mobileFlashButton=document.querySelector('#mobile-flash');mobileFlashButto
 // for taps even when PointerEvent delivery is interrupted by browser gesture handling.
 mobileFlashButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();mobileAction(mobileFlashButton,toggleFlashlight)});
 const mobileInteractButton=document.querySelector('#mobile-interact');
-mobileInteractButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();mobileAction(mobileInteractButton,activateNearestRelay)});
+mobileInteractButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();mobileAction(mobileInteractButton,()=>grabActive?struggle():activateNearestRelay())});
 const keys={};addEventListener('keydown',e=>{if((e.code==='KeyE'||e.code==='Space')&&grabActive&&!e.repeat){e.preventDefault();struggle();}else if(e.code==='KeyE'&&started&&recordPanel.style.display!=='flex')activateNearestRelay();if(e.code==='Escape'){if(settingsPanel.style.display==='flex')closeGameSettings();recordPanel.style.display='none';specimenPanel.style.display='none';mikhailPanel.style.display='none';if(activeRelayPuzzle){activeRelayPuzzle=null;relayPuzzlePanel.style.display='none';}}keys[e.code]=true;if(e.code==='KeyF'&&started)toggleFlashlight();});addEventListener('keyup',e=>keys[e.code]=false);
 let yaw=0,pitch=0,started=false,drag=false,lastX=0,lastY=0;
 if(!mobileDevice){
@@ -1662,7 +1664,8 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){const breath=Math.sin(t*.0
  camera.position.y=1.68+Math.sin(t*.008)*.012*moving+(grabActive?Math.sin(t*.045)*.045:0);multiplayer.sendInput({position:{x:camera.position.x,y:camera.position.y,z:camera.position.z},rotation:{yaw,pitch},movement:sprintNow?'sprinting':(moving>.08?'walking':'idle'),flashlight:flashlight.visible})}if(!webglContextLost&&(!mobileDevice||t-lastMobileRender>=25)){renderer.render(scene,camera);lastMobileRender=t}}requestAnimationFrame(animate);
 if(new URLSearchParams(location.search).has('qa')){
  window.__NIGHTFALL_QA__={
-  snapshot:()=>({started,cinemaActive,position:{x:camera.position.x,y:camera.position.y,z:camera.position.z},yaw,pitch,joystick:{x:jx,y:jy},flashlight:flashlight.visible,flashlightBeam:flashlightBeam.visible,flashlightButtonPressed:mobileFlashButton?.getAttribute('aria-pressed')==='true',sprinting:mobileSprint,audioContext:audioContext?.state||'unavailable',models:{...characterAssetState}}),
+  snapshot:()=>({started,cinemaActive,position:{x:camera.position.x,y:camera.position.y,z:camera.position.z},yaw,pitch,joystick:{x:jx,y:jy},flashlight:flashlight.visible,flashlightBeam:flashlightBeam.visible,flashlightButtonPressed:mobileFlashButton?.getAttribute('aria-pressed')==='true',sprinting:mobileSprint,health:playerHealth,injury:injuryLevel,grabActive,grabTaps,grabPanelVisible:grabPanel.style.display==='flex',audioContext:audioContext?.state||'unavailable',models:{...characterAssetState}}),
+  testGrabStart:()=>beginCreatureGrab(),
   testFootstep:()=>playFootstep(false),
   testDoor:()=>playDoorSound(),
   testScreamer:()=>playCreatureScreamer(),
