@@ -1,9 +1,6 @@
 import { io } from "socket.io-client";
 
-const MAPS = [
-  "Amusement Park", "High School", "Forest Camp", "Restaurant",
-  "Shopping Mall", "Hotel", "Abandoned High-Rise", "Subway Station"
-];
+const MAPS = ["Research Facility 01"];
 
 const css = `
 #nf-lobby{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(3,5,8,.94);color:#e8edf2;font:12px/1.5 "IBM Plex Mono",monospace;overflow:auto}
