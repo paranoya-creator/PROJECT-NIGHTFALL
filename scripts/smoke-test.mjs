@@ -78,6 +78,13 @@ try{
   await page.waitForTimeout(100);
   await page.evaluate(()=>window.__NIGHTFALL_QA__.testFootstep());
   await page.evaluate(()=>window.__NIGHTFALL_QA__.testDoor());
+  await page.evaluate(()=>window.__NIGHTFALL_QA__.testGrabStart());
+  const grabStarted=await page.evaluate(()=>window.__NIGHTFALL_QA__.snapshot());
+  if(!grabStarted.grabActive||!grabStarted.grabPanelVisible)throw new Error('Creature grab QTE did not open.');
+  for(let i=0;i<12;i++)await page.locator('#mobile-interact').click({force:true});
+  const grabEscaped=await page.evaluate(()=>window.__NIGHTFALL_QA__.snapshot());
+  if(grabEscaped.grabActive||grabEscaped.grabPanelVisible)throw new Error('Mobile interaction button did not complete the creature escape QTE.');
+  if(grabEscaped.health!==75||grabEscaped.injury!=='medium')throw new Error('Successful escape did not apply the expected health and injury state.');
   if(errors.length)throw new Error('Browser runtime errors: '+errors.join(' | '));
   await context.close();
 
