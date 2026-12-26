@@ -1130,11 +1130,24 @@ function startRelayPuzzle(relay){
  relayPuzzlePanel.querySelector('.relay-description').textContent=activeRelayPuzzle.description;
  relayPuzzlePanel.style.display='flex';refreshRelayPuzzle();document.exitPointerLock?.();
 }
-function finishRelayPuzzle(){
- const relay=activeRelayPuzzle?.relay;if(!relay)return;
- relay.active=true;relay.lamp.material=relayDone;relayCount++;activeRelayPuzzle=null;relayPuzzlePanel.style.display='none';playSfx('latch',.48);playSfx('discovery',.34);
+function applyRelayCompletion(relay){
+ if(!relay||relay.active)return;
+ relay.active=true;relay.lamp.material=relayDone;relayCount=relayData.filter(item=>item.active).length;
+ activeRelayPuzzle=null;relayPuzzlePanel.style.display='none';playSfx('latch',.48);playSfx('discovery',.34);
  objectiveText.textContent='POWER RELAYS  '+relayCount+' / 3';soundPulse(720,.2,.1);emitNoise(42,'THE RESTORED RELAY');
  if(relayCount===3){tryUnlockExit();interactHint.style.display='none';}
+}
+function finishRelayPuzzle(){
+ const relay=activeRelayPuzzle?.relay;if(!relay)return;
+ if(multiplayer.isInMatch()){
+  if(multiplayer.getRole()!=='SURVIVOR'){objectiveText.textContent='THE KILLER CANNOT RESTORE FACILITY SYSTEMS';return;}
+  multiplayer.completeRelay(relay.index,response=>{
+   if(!response?.success){objectiveText.textContent=response?.error||'RELAY SYNC FAILED — TRY AGAIN';return;}
+   applyRelayCompletion(relay);
+  });
+  return;
+ }
+ applyRelayCompletion(relay);
 }
 relayPuzzlePanel.querySelectorAll('[data-control]').forEach(button=>button.addEventListener('click',()=>{
  if(!activeRelayPuzzle)return;
@@ -1162,10 +1175,18 @@ endingScreen.querySelector('button').style.cssText='margin-top:20px;padding:14px
 document.body.appendChild(endingScreen);
 function completeMission(){
  if(missionComplete)return;
- missionComplete=true;started=false;objectiveText.textContent='MISSION 01 COMPLETE';
- interactHint.style.display='none';mikhailCutscene.style.display='none';
- document.exitPointerLock?.();endingScreen.style.display='flex';
- soundPulse(220,.45,.06);
+ const showEnding=()=>{
+  missionComplete=true;started=false;objectiveText.textContent='MISSION 01 COMPLETE';
+  interactHint.style.display='none';mikhailCutscene.style.display='none';
+  document.exitPointerLock?.();endingScreen.style.display='flex';
+  soundPulse(220,.45,.06);
+ };
+ if(multiplayer.isInMatch()){
+  if(multiplayer.getRole()!=='SURVIVOR')return;
+  multiplayer.escape(response=>{if(response?.success)showEnding();else objectiveText.textContent=response?.error||'ESCAPE NOT CONFIRMED BY SERVER';});
+  return;
+ }
+ showEnding();
 }
 endingScreen.querySelector('#ending-restart').addEventListener('click',()=>location.reload());
 let relayCount=0,keycardCollected=false,medkitCharges=0;
@@ -1205,6 +1226,19 @@ const kitCrossV=new THREE.Mesh(new THREE.BoxGeometry(.07,.012,.2),red);kitCrossV
 const kitCrossH=new THREE.Mesh(new THREE.BoxGeometry(.2,.012,.07),red);kitCrossH.position.y=.15;medkit.add(kitCrossH);
 const kitGlow=new THREE.PointLight(0x9b343b,.38,2);kitGlow.position.y=.35;medkit.add(kitGlow);
 function tryUnlockExit(){if(relayCount===3&&keycardCollected&&!exitOpen){exitOpen=true;objectiveText.textContent='ACCESS GRANTED — REACH THE EXIT';}else if(relayCount===3&&!keycardCollected){objectiveText.textContent='POWER RESTORED — FIND THE ACCESS CARD';}}
+function applyFacilitySnapshot(facility,exit){
+ if(!facility)return;
+ if(Array.isArray(facility.relays)){
+  facility.relays.forEach((complete,index)=>{if(complete&&relayData[index]&&!relayData[index].active){relayData[index].active=true;relayData[index].lamp.material=relayDone;}});
+  relayCount=relayData.filter(relay=>relay.active).length;
+  objectiveText.textContent='POWER RELAYS  '+relayCount+' / 3';
+ }
+ if(facility.keycardCollected&&!keycardCollected){keycardCollected=true;keycard.visible=false;deconDoorOpen=true;refreshInventory();}
+ if(facility.mikhailRescued&&!mikhailRescued)rescueMikhail();
+ if(facility.mikhailSacrificed&&!mikhailDead){mikhailDead=true;mikhail.rotation.x=1.28;mikhail.position.y=-.2;objectiveText.textContent='MIKHAIL IS GONE — REACH THE EXIT';}
+ if(exit?.status==='unlocked'&&!exitOpen){exitOpen=true;objectiveText.textContent='ACCESS GRANTED — REACH THE EXIT';}
+}
+window.addEventListener('nightfall:match-update',event=>applyFacilitySnapshot(event.detail?.facility,event.detail?.exit));
 refreshInventory();
 function activateNearestRelay(){
  if(activeRelayPuzzle)return;
@@ -1219,9 +1253,22 @@ function activateNearestRelay(){
  if(nearest){startRelayPuzzle(nearest);return;}
  if(!archiveRecordFound&&camera.position.distanceTo(archiveTerminal.position)<2.5)openArchiveRecord();
  if(!specimenLogFound&&camera.position.distanceTo(observationConsole.position)<2.5)openSpecimenLog();
- if(!keycardCollected&&camera.position.distanceTo(keycard.position)<2.25){keycardCollected=true;keycard.visible=false;deconDoorOpen=true;refreshInventory();playSfx('pickup',.58);playSfx('latch',.38);soundPulse(720,.09,.06);objectiveText.textContent='ACCESS CARD RECOVERED — DECONTAMINATION UNLOCKED';tryUnlockExit();return;}
+ if(!keycardCollected&&camera.position.distanceTo(keycard.position)<2.25){
+  const applyKeycard=()=>{keycardCollected=true;keycard.visible=false;deconDoorOpen=true;refreshInventory();playSfx('pickup',.58);playSfx('latch',.38);soundPulse(720,.09,.06);objectiveText.textContent='ACCESS CARD RECOVERED — DECONTAMINATION UNLOCKED';tryUnlockExit();};
+  if(multiplayer.isInMatch()){
+   if(multiplayer.getRole()!=='SURVIVOR'){objectiveText.textContent='THE KILLER CANNOT TAKE THE ACCESS CARD';return;}
+   multiplayer.collectKeycard(response=>{if(!response?.success)objectiveText.textContent=response?.error||'ACCESS CARD SYNC FAILED';});
+  }else applyKeycard();
+  return;
+ }
  if(medkitCharges<1&&camera.position.distanceTo(medkit.position)<2.25){medkitCharges=1;medkit.visible=false;refreshInventory();playSfx('pickup',.5);soundPulse(520,.12,.05);objectiveText.textContent='MED KIT RECOVERED — ONE EMERGENCY USE';return;}
- if(!mikhailRescued&&camera.position.distanceTo(mikhailCapsule.position)<2.7)rescueMikhail();
+ if(!mikhailRescued&&camera.position.distanceTo(mikhailCapsule.position)<2.7){
+  if(multiplayer.isInMatch()){
+   if(multiplayer.getRole()!=='SURVIVOR'){objectiveText.textContent='THE KILLER CANNOT RESCUE DR. MIKHAIL';return;}
+   multiplayer.rescueMikhail(response=>{if(!response?.success)objectiveText.textContent=response?.error||'CAPSULE SYNC FAILED';});
+  }else rescueMikhail();
+  return;
+ }
 }
 interactHint.addEventListener('click',activateNearestRelay);
 
@@ -1608,6 +1655,7 @@ if(mikhailRescued&&!mikhailDead&&!mikhailScenePlayed){const breath=Math.sin(t*.0
  }
  else {
    mikhail.rotation.x=1.28;mikhail.position.y=-.2;mikhailDead=true;
+   if(multiplayer.isInMatch()&&multiplayer.getRole()==='SURVIVOR')multiplayer.confirmMikhailSacrifice(response=>{if(!response?.success)objectiveText.textContent=response?.error||'MIKHAIL STATUS NOT SYNCED';});
    camera.position.x=0;camera.position.y=1.68;
    creatureMode='waiting';creature.position.set(0,0,-42.5);
    mikhailCutscene.querySelector('.scene-line').textContent='MIKHAIL IS GONE. HIS LAST WORDS ECHO IN THE DARK.';
