@@ -88,6 +88,17 @@ try {
       const db = Math.hypot(b.position.x-killerPosition.x,b.position.y-killerPosition.y,b.position.z-killerPosition.z);
       return da-db;
     })[0];
+
+  // Server must reject teleportation and out-of-map movement coordinates.
+  killer.emit("player:input", {
+    position: { x: 1000, y: 1.68, z: 1000 },
+    rotation: { yaw: 0, pitch: 0 }, movement: "sprinting", flashlight: false
+  });
+  await new Promise(resolve => setTimeout(resolve, 80));
+  const antiCheatSnapshot = await waitEvent(killer, "state:snapshot");
+  const antiCheatPlayer = antiCheatSnapshot.players.find(p => p.id === killer.id);
+  assert.deepEqual(antiCheatPlayer.position, killerPosition, "server must reject teleport/out-of-bounds movement");
+
   const eliminatedEvent = waitEvent(killer, "player:eliminated");
   killer.emit("killer:attack", { targetId: target.id });
   const eliminated = await eliminatedEvent;
