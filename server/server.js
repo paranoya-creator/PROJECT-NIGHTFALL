@@ -300,16 +300,27 @@ io.on("connection", socket => {
     const p = room.players.get(socket.id);
     if (!p || !p.alive || p.escaped || p.eliminated) return;
     const now = Date.now();
-    const elapsed = clamp((now - p.lastInputAt) / 1000, 0, 0.2);
+    // Client sends input every 40 ms. Ignore faster packets instead of letting
+    // packet spam repeatedly refresh the movement allowance.
+    const sinceLastInput = now - p.lastInputAt;
+    if (sinceLastInput < 20) return;
+    const elapsed = clamp(sinceLastInput / 1000, 0, 0.25);
     const position = payload?.position;
     const movement = payload?.movement;
     const allowed = ["idle", "walking", "sprinting", "crouching", "hiding"];
     if (!position || !finite(position.x) || !finite(position.y) || !finite(position.z) || !allowed.includes(movement)) return;
+
+    // Research Facility 01 is a single-level map. Keep players inside its
+    // playable envelope and prevent flying/vertical position spoofing.
+    if (position.x < -14 || position.x > 14 || position.z < -56 || position.z > 6 ||
+        position.y < 1.2 || position.y > 2.1) return;
+
     const speed = { idle: 0.4, walking: 4.8, sprinting: 7.2, crouching: 2.1, hiding: 0 }[movement];
-    const maxDistance = speed * elapsed + 0.2;
+    const maxDistance = speed * elapsed + 0.08;
     const proposed = { x: position.x, y: position.y, z: position.z };
     const delta = dist(p.position, proposed);
-    if (delta <= maxDistance) p.position = proposed;
+    if (delta > maxDistance) return;
+    p.position = proposed;
     if (payload.rotation && finite(payload.rotation.yaw) && finite(payload.rotation.pitch)) {
       p.rotation = {
         yaw: clamp(payload.rotation.yaw, -Math.PI * 4, Math.PI * 4),
